@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowLeft, Calendar, MessageCircle, User, ImageIcon, X } from "lucide-react";
+import { ArrowLeft, Calendar, MessageCircle, User, ImageIcon, X, Pencil } from "lucide-react";
 import type { Session } from "next-auth";
 
 import { addComment } from "@/app/actions/comment";
@@ -22,6 +22,7 @@ type FeedbackWithRelations = {
   type: "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
   voteScore: number;
   createdAt: Date;
+  authorId: string;
   platform: { name: string; slug: string };
   author: { name: string | null; email: string | null };
   screenshots: { id: string; filename: string }[];
@@ -81,6 +82,8 @@ export function FeedbackDetail({
   session: Session | null;
   error?: string;
 }) {
+  const canEdit = session?.user?.id === feedback.authorId;
+
   return (
     <motion.div
       variants={containerVariants}
@@ -101,7 +104,17 @@ export function FeedbackDetail({
 
       {/* Header */}
       <motion.div variants={itemVariants} className="space-y-4">
-        <h1 className="text-3xl font-bold tracking-tight">{feedback.title}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-3xl font-bold tracking-tight">{feedback.title}</h1>
+          {canEdit && (
+            <Button asChild variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-foreground">
+              <Link href={`/feedback/${feedback.id}/edit`}>
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </Link>
+            </Button>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={feedback.status} />

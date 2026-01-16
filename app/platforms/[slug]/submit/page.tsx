@@ -91,7 +91,7 @@ export default function SubmitFeedbackPage() {
           transition={{ delay: 0.3 }}
           className="flex flex-wrap gap-3"
         >
-          <Button type="submit" disabled={isPending} className="gap-2">
+          <Button type="submit" variant="elegant" disabled={isPending} className="gap-2">
             {isPending ? (
               "Submitting..."
             ) : (

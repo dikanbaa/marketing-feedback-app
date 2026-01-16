@@ -18,6 +18,8 @@ type DuplicateItem = {
   reason: string;
 };
 
+type FeedbackType = "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
+
 const feedbackTypes = [
   { value: "BUG", label: "Bug", icon: AlertCircle, color: "text-type-bug" },
   { value: "FEATURE", label: "Feature", icon: Lightbulb, color: "text-type-feature" },
@@ -28,12 +30,25 @@ const feedbackTypes = [
 export function FeedbackForm(props: {
   platformSlug: string;
   onScreenshotsChange?: (files: File[]) => void;
+  initialTitle?: string;
+  initialType?: FeedbackType;
+  initialDescription?: string;
+  showAiTools?: boolean;
+  showScreenshots?: boolean;
 }) {
-  const { platformSlug, onScreenshotsChange } = props;
+  const {
+    platformSlug,
+    onScreenshotsChange,
+    initialTitle = "",
+    initialType = "OTHER",
+    initialDescription = "",
+    showAiTools = true,
+    showScreenshots = true,
+  } = props;
 
-  const [title, setTitle] = React.useState("");
-  const [type, setType] = React.useState<"BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER">("OTHER");
-  const [description, setDescription] = React.useState("");
+  const [title, setTitle] = React.useState(initialTitle);
+  const [type, setType] = React.useState<FeedbackType>(initialType);
+  const [description, setDescription] = React.useState(initialDescription);
   const [screenshots, setScreenshots] = React.useState<File[]>([]);
 
   function handleScreenshotsChange(files: File[]) {
@@ -59,6 +74,7 @@ export function FeedbackForm(props: {
   }, [questions, answers]);
 
   function analyze() {
+    if (!showAiTools) return;
     const t = title.trim();
     const d = description.trim();
     if (t.length < 4 || d.length < 10) return;
@@ -184,134 +200,142 @@ export function FeedbackForm(props: {
         />
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.22 }}
-      >
-        <ScreenshotUpload value={screenshots} onChange={handleScreenshotsChange} />
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
-        className="flex flex-wrap items-center gap-3"
-      >
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={analyze}
-          disabled={isAnalyzing || title.trim().length < 4 || description.trim().length < 10}
-          className="gap-2"
+      {showScreenshots && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.22 }}
         >
-          {isAnalyzing ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Analyzing...
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-4 w-4" />
-              Analyze with AI
-            </>
+          <ScreenshotUpload value={screenshots} onChange={handleScreenshotsChange} />
+        </motion.div>
+      )}
+
+      {showAiTools && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="flex flex-wrap items-center gap-3"
+        >
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={analyze}
+            disabled={isAnalyzing || title.trim().length < 4 || description.trim().length < 10}
+            className="gap-2"
+          >
+            {isAnalyzing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Analyzing...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Analyze with AI
+              </>
+            )}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Catches duplicates and suggests clarifying questions
+          </p>
+        </motion.div>
+      )}
+
+      {showAiTools && (
+        <AnimatePresence mode="wait">
+          {duplicates.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Card className="border-status-review/30 bg-status-review/5">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base text-status-review">
+                    <AlertCircle className="h-4 w-4" />
+                    Possible duplicates found
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {duplicates.map((d, index) => (
+                    <motion.div
+                      key={d.id}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.1 }}
+                      className="rounded-lg border bg-card p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Link
+                          className="font-medium text-primary underline-offset-4 hover:underline"
+                          href={`/feedback/${d.id}`}
+                          target="_blank"
+                        >
+                          {d.title}
+                        </Link>
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {(d.confidence * 100).toFixed(0)}% match
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">{d.reason}</p>
+                    </motion.div>
+                  ))}
+                </CardContent>
+              </Card>
+            </motion.div>
           )}
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          Catches duplicates and suggests clarifying questions
-        </p>
-      </motion.div>
+        </AnimatePresence>
+      )}
 
-      <AnimatePresence mode="wait">
-        {duplicates.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Card className="border-status-review/30 bg-status-review/5">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base text-status-review">
-                  <AlertCircle className="h-4 w-4" />
-                  Possible duplicates found
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {duplicates.map((d, index) => (
-                  <motion.div
-                    key={d.id}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="rounded-lg border bg-card p-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Link
-                        className="font-medium text-primary underline-offset-4 hover:underline"
-                        href={`/feedback/${d.id}`}
-                        target="_blank"
-                      >
-                        {d.title}
-                      </Link>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {(d.confidence * 100).toFixed(0)}% match
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{d.reason}</p>
-                  </motion.div>
-                ))}
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {showAiTools && (
+        <AnimatePresence mode="wait">
+          {questions.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Card className="border-primary/30 bg-primary/5">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base text-primary">
+                    <Lightbulb className="h-4 w-4" />
+                    Quick questions to strengthen your submission
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {questions.map((q, index) => (
+                    <motion.div
+                      key={q}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.1 }}
+                      className="space-y-2"
+                    >
+                      <label className="text-sm font-medium">{q}</label>
+                      <Input
+                        value={answers[q] ?? ""}
+                        onChange={(e) =>
+                          setAnswers((prev) => ({ ...prev, [q]: e.target.value }))
+                        }
+                        placeholder="Your answer..."
+                        className="transition-shadow focus:shadow-md focus:shadow-primary/5"
+                      />
+                    </motion.div>
+                  ))}
+                  <p className="text-xs text-muted-foreground">
+                    Answers will be appended to your submission.
+                  </p>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
 
-      <AnimatePresence mode="wait">
-        {questions.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Card className="border-primary/30 bg-primary/5">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base text-primary">
-                  <Lightbulb className="h-4 w-4" />
-                  Quick questions to strengthen your submission
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {questions.map((q, index) => (
-                  <motion.div
-                    key={q}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="space-y-2"
-                  >
-                    <label className="text-sm font-medium">{q}</label>
-                    <Input
-                      value={answers[q] ?? ""}
-                      onChange={(e) =>
-                        setAnswers((prev) => ({ ...prev, [q]: e.target.value }))
-                      }
-                      placeholder="Your answer..."
-                      className="transition-shadow focus:shadow-md focus:shadow-primary/5"
-                    />
-                  </motion.div>
-                ))}
-                <p className="text-xs text-muted-foreground">
-                  Answers will be appended to your submission.
-                </p>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <input type="hidden" name="clarifications" value={clarifications} />
+      {showAiTools && <input type="hidden" name="clarifications" value={clarifications} />}
     </div>
   );
 }

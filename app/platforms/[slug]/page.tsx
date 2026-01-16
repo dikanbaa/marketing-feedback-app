@@ -62,7 +62,7 @@ export default async function PlatformPage(props: {
             {platform.description ?? "Feedback and ideas"}
           </p>
         </div>
-        <Button asChild size="lg" className="group gap-2">
+        <Button asChild size="lg" variant="elegant" className="group gap-2">
           <Link href={`/platforms/${platform.slug}/submit`}>
             <Plus className="h-4 w-4" />
             Submit feedback
@@ -79,7 +79,7 @@ export default async function PlatformPage(props: {
             <p className="text-muted-foreground">
               No feedback yet. Be the first to submit an idea.
             </p>
-            <Button asChild>
+            <Button asChild variant="elegant">
               <Link href={`/platforms/${platform.slug}/submit`}>
                 Submit feedback
               </Link>

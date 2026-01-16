@@ -6,6 +6,10 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
 
+const MAX_SCREENSHOTS = 5;
+const MAX_SIZE = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
 const createFeedbackSchema = z.object({
   platformSlug: z.string().min(1),
   title: z.string().min(4).max(120),
@@ -13,6 +17,27 @@ const createFeedbackSchema = z.object({
   type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "OTHER"]).default("OTHER"),
   clarifications: z.string().max(6000).optional().or(z.literal("")),
 });
+
+async function processScreenshots(formData: FormData) {
+  const files = formData.getAll("screenshots");
+  const screenshots: { filename: string; mimeType: string; data: Buffer; size: number }[] = [];
+
+  for (const file of files.slice(0, MAX_SCREENSHOTS)) {
+    if (!(file instanceof File) || file.size === 0) continue;
+    if (!ALLOWED_TYPES.includes(file.type)) continue;
+    if (file.size > MAX_SIZE) continue;
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    screenshots.push({
+      filename: file.name,
+      mimeType: file.type,
+      data: buffer,
+      size: file.size,
+    });
+  }
+
+  return screenshots;
+}
 
 export async function createFeedback(formData: FormData) {
   const session = await requireSession();
@@ -35,6 +60,8 @@ export async function createFeedback(formData: FormData) {
   });
   if (!platform) redirect("/platforms");
 
+  const screenshots = await processScreenshots(formData);
+
   const description =
     parsed.data.clarifications && parsed.data.clarifications.trim().length > 0
       ? `${parsed.data.description}\n\n---\nClarifications\n${parsed.data.clarifications.trim()}\n`
@@ -47,6 +74,9 @@ export async function createFeedback(formData: FormData) {
       type: parsed.data.type,
       platformId: platform.id,
       authorId: session.user.id,
+      screenshots: {
+        create: screenshots,
+      },
     },
     select: { id: true },
   });

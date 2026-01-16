@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
 
 type DuplicateItem = {
   id: string;
@@ -24,12 +25,21 @@ const feedbackTypes = [
   { value: "OTHER", label: "Other", icon: null, color: "text-type-other" },
 ] as const;
 
-export function FeedbackForm(props: { platformSlug: string }) {
-  const { platformSlug } = props;
+export function FeedbackForm(props: {
+  platformSlug: string;
+  onScreenshotsChange?: (files: File[]) => void;
+}) {
+  const { platformSlug, onScreenshotsChange } = props;
 
   const [title, setTitle] = React.useState("");
   const [type, setType] = React.useState<"BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER">("OTHER");
   const [description, setDescription] = React.useState("");
+  const [screenshots, setScreenshots] = React.useState<File[]>([]);
+
+  function handleScreenshotsChange(files: File[]) {
+    setScreenshots(files);
+    onScreenshotsChange?.(files);
+  }
 
   const [isAnalyzing, startTransition] = React.useTransition();
   const [duplicates, setDuplicates] = React.useState<DuplicateItem[]>([]);
@@ -172,6 +182,14 @@ export function FeedbackForm(props: { platformSlug: string }) {
           className="min-h-40 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
           required
         />
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.22 }}
+      >
+        <ScreenshotUpload value={screenshots} onChange={handleScreenshotsChange} />
       </motion.div>
 
       <motion.div

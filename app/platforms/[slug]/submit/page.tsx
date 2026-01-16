@@ -17,6 +17,7 @@ export default function SubmitFeedbackPage() {
   const error = searchParams.get("error");
 
   const [isPending, startTransition] = React.useTransition();
+  const screenshotsRef = React.useRef<File[]>([]);
 
   return (
     <motion.div
@@ -67,6 +68,9 @@ export default function SubmitFeedbackPage() {
       {/* Form */}
       <form
         action={(formData) => {
+          screenshotsRef.current.forEach((file) => {
+            formData.append("screenshots", file);
+          });
           startTransition(() => {
             createFeedback(formData);
           });
@@ -74,7 +78,12 @@ export default function SubmitFeedbackPage() {
         className="space-y-8"
       >
         <input type="hidden" name="platformSlug" value={slug} />
-        <FeedbackForm platformSlug={slug} />
+        <FeedbackForm
+          platformSlug={slug}
+          onScreenshotsChange={(files) => {
+            screenshotsRef.current = files;
+          }}
+        />
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}

@@ -117,12 +117,27 @@ model Feedback {
   duplicateOf   Feedback? @relation("FeedbackDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
   duplicates    Feedback[] @relation("FeedbackDuplicates")
 
-  votes    Vote[]
-  comments Comment[]
+  votes       Vote[]
+  comments    Comment[]
+  screenshots Screenshot[]
 
   @@index([platformId, createdAt])
   @@index([authorId, createdAt])
   @@index([duplicateOfId])
+}
+
+model Screenshot {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  data      Bytes
+  size      Int
+  createdAt DateTime @default(now())
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  @@index([feedbackId])
 }
 
 model Vote {

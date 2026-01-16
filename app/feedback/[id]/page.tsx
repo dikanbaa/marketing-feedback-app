@@ -20,6 +20,7 @@ export default async function FeedbackDetailPage(props: {
     include: {
       platform: { select: { name: true, slug: true } },
       author: { select: { name: true, email: true } },
+      screenshots: { select: { id: true, filename: true }, orderBy: { createdAt: "asc" } },
     },
   });
   if (!feedback) notFound();

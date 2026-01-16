@@ -125,7 +125,7 @@ export default function Home() {
             </span>
             <br />
             <span className="bg-gradient-to-r from-primary via-chart-2 to-primary bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient">
-              your platforms
+              our platforms
             </span>
           </h1>
           <p className="max-w-2xl text-lg text-muted-foreground sm:text-xl">

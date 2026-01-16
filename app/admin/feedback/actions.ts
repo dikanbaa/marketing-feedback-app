@@ -14,6 +14,8 @@ const statusSchema = z.enum([
   "IN_PROGRESS",
   "COMPLETED",
   "DECLINED",
+  "FIXED",
+  "SHIPPED",
 ]);
 
 export async function updateFeedbackStatus(input: {

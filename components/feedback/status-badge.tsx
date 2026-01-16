@@ -8,6 +8,8 @@ import {
   Clock,
   Eye,
   Loader2,
+  Rocket,
+  Wrench,
   XCircle,
 } from "lucide-react";
 
@@ -53,6 +55,18 @@ const STATUS_CONFIG: Record<
     icon: CheckCircle2,
     className: "text-status-completed",
     bgClassName: "bg-status-completed/10 border-status-completed/20",
+  },
+  FIXED: {
+    label: "Fixed",
+    icon: Wrench,
+    className: "text-status-fixed",
+    bgClassName: "bg-status-fixed/10 border-status-fixed/20",
+  },
+  SHIPPED: {
+    label: "Shipped",
+    icon: Rocket,
+    className: "text-status-shipped",
+    bgClassName: "bg-status-shipped/10 border-status-shipped/20",
   },
   DECLINED: {
     label: "Declined",

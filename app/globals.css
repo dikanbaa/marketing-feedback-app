@@ -51,6 +51,8 @@
   --color-status-progress: var(--status-progress);
   --color-status-completed: var(--status-completed);
   --color-status-declined: var(--status-declined);
+  --color-status-fixed: var(--status-fixed);
+  --color-status-shipped: var(--status-shipped);
   /* Type colors */
   --color-type-bug: var(--type-bug);
   --color-type-feature: var(--type-feature);
@@ -105,6 +107,8 @@
   --status-progress: oklch(0.55 0.15 195);
   --status-completed: oklch(0.55 0.18 145);
   --status-declined: oklch(0.50 0.12 25);
+  --status-fixed: oklch(0.55 0.18 160);
+  --status-shipped: oklch(0.55 0.16 210);
   /* Type colors */
   --type-bug: oklch(0.55 0.20 25);
   --type-feature: oklch(0.55 0.18 290);
@@ -158,6 +162,8 @@
   --status-progress: oklch(0.72 0.15 195);
   --status-completed: oklch(0.70 0.18 145);
   --status-declined: oklch(0.65 0.15 25);
+  --status-fixed: oklch(0.70 0.18 160);
+  --status-shipped: oklch(0.72 0.16 210);
   /* Type colors */
   --type-bug: oklch(0.70 0.20 25);
   --type-feature: oklch(0.70 0.18 290);

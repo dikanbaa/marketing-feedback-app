@@ -1,0 +1,53 @@
+name: production-build-push-deploy
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-deploy-pulse:
+    runs-on: arc-runner-pulse-ui
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Login to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: use2salesaiacrdev.azurecr.io
+          username: ${{ secrets.GHA_DEPLOY_TOKEN_USERNAME }}
+          password: ${{ secrets.GHA_DEPLOY_TOKEN_PWD }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: use2salesaiacrdev.azurecr.io/pulse/ui:main
+          build-args: |
+            DATABASE_URL=${{ secrets.PULSE_PROD_DATABASE_URL }}
+            NEXTAUTH_URL=${{ vars.PULSE_PROD_NEXTAUTH_URL }}
+            NEXT_PUBLIC_API_URL=${{ vars.PULSE_PROD_NEXT_PUBLIC_API_URL }}
+            WELL_KNOWN_URL=${{ vars.PULSE_PROD_WELL_KNOWN_URL }}
+            NEXT_PUBLIC_AUTH_URL=${{ vars.PULSE_PROD_NEXT_PUBLIC_AUTH_URL }}
+            NEXT_PUBLIC_SESSION_URL=${{ vars.PULSE_PROD_NEXT_PUBLIC_SESSION_URL }}
+            NEXT_PUBLIC_REDIRECT_URL=${{ vars.PULSE_PROD_NEXT_PUBLIC_REDIRECT_URL }}
+            OPENAI_MODEL=${{ vars.PULSE_OPENAI_MODEL }}
+            NEXT_PUBLIC_CLIENT_ID=${{ secrets.PULSE_PROD_NEXT_PUBLIC_CLIENT_ID }}
+            NEXT_PUBLIC_JWT_SECRET=${{ secrets.PULSE_PROD_NEXT_PUBLIC_JWT_SECRET }}
+            NEXTAUTH_SECRET=${{ secrets.PULSE_PROD_NEXTAUTH_SECRET }}
+            CLIENT_SECRET=${{ secrets.PULSE_PROD_CLIENT_SECRET }}
+            OPENAI_API_KEY=${{ secrets.PULSE_PROD_OPENAI_API_KEY }}
+
+      - name: Restart Kubernetes Deployment
+        env:
+          KUBE_HOST: ${{ secrets.KUBE_HOST }}
+          KUBE_CERTIFICATE: ${{ secrets.PROD_KUBE_CERTIFICATE }}
+          KUBE_TOKEN: ${{ secrets.PROD_KUBE_TOKEN }}
+        run: /home/runner/entrypoint-kubectl.sh -n main rollout restart deployments pulse-ui

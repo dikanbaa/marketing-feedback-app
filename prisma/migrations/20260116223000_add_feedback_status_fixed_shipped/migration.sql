@@ -1,0 +1,2 @@
+ALTER TYPE "FeedbackStatus" ADD VALUE 'FIXED';
+ALTER TYPE "FeedbackStatus" ADD VALUE 'SHIPPED';

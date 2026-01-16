@@ -26,6 +26,8 @@ enum FeedbackStatus {
   IN_PROGRESS
   COMPLETED
   DECLINED
+  FIXED
+  SHIPPED
 }
 
 model User {

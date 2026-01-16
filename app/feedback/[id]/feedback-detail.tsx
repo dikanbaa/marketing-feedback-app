@@ -1,0 +1,281 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { motion } from "motion/react";
+import { ArrowLeft, Calendar, MessageCircle, User } from "lucide-react";
+import type { Session } from "next-auth";
+
+import { addComment } from "@/app/actions/comment";
+import { StatusBadge } from "@/components/feedback/status-badge";
+import { TypeBadge } from "@/components/feedback/type-badge";
+import { VoteButtons } from "@/components/feedback/vote-buttons";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+
+type FeedbackWithRelations = {
+  id: string;
+  title: string;
+  description: string;
+  status: "NEW" | "UNDER_REVIEW" | "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DECLINED";
+  type: "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
+  voteScore: number;
+  createdAt: Date;
+  platform: { name: string; slug: string };
+  author: { name: string | null; email: string | null };
+};
+
+type CommentWithUser = {
+  id: string;
+  content: string;
+  isOfficial: boolean;
+  createdAt: Date;
+  user: { name: string | null; email: string | null };
+};
+
+function formatDate(d: Date) {
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+  }).format(d);
+}
+
+const containerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: "spring" as const,
+      stiffness: 260,
+      damping: 20,
+    },
+  },
+};
+
+export function FeedbackDetail({
+  feedback,
+  comments,
+  canVote,
+  existingVote,
+  session,
+  error,
+}: {
+  feedback: FeedbackWithRelations;
+  comments: CommentWithUser[];
+  canVote: boolean;
+  existingVote: { value: number } | null;
+  session: Session | null;
+  error?: string;
+}) {
+  return (
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-6"
+    >
+      {/* Back link */}
+      <motion.div variants={itemVariants}>
+        <Link
+          href={`/platforms/${feedback.platform.slug}`}
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to {feedback.platform.name}
+        </Link>
+      </motion.div>
+
+      {/* Header */}
+      <motion.div variants={itemVariants} className="space-y-4">
+        <h1 className="text-3xl font-bold tracking-tight">{feedback.title}</h1>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusBadge status={feedback.status} />
+          <TypeBadge type={feedback.type} />
+          <span className="h-4 w-px bg-border" />
+          <VoteButtons
+            feedbackId={feedback.id}
+            initialScore={feedback.voteScore}
+            initialUserVote={
+              existingVote?.value === 1
+                ? 1
+                : existingVote?.value === -1
+                  ? -1
+                  : null
+            }
+            canVote={canVote}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar className="h-4 w-4" />
+            {formatDate(feedback.createdAt)}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <User className="h-4 w-4" />
+            {feedback.author.name ?? feedback.author.email ?? "Unknown"}
+          </span>
+        </div>
+      </motion.div>
+
+      {/* Description Card */}
+      <motion.div variants={itemVariants}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Description</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="whitespace-pre-wrap text-foreground/90 leading-relaxed">
+              {feedback.description}
+            </p>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Discussion Card */}
+      <motion.div variants={itemVariants}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <MessageCircle className="h-5 w-5" />
+              Discussion
+              {comments.length > 0 && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                  {comments.length}
+                </span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {error === "comment_invalid" && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+                Please enter a comment.
+              </div>
+            )}
+
+            {session?.user ? (
+              <CommentForm
+                feedbackId={feedback.id}
+                isAdmin={session.user.role === "ADMIN"}
+              />
+            ) : (
+              <div className="rounded-lg border bg-secondary/30 p-4 text-center text-sm text-muted-foreground">
+                <Link className="text-primary underline underline-offset-4" href="/login">
+                  Sign in
+                </Link>{" "}
+                to join the discussion.
+              </div>
+            )}
+
+            {comments.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No comments yet. Start the conversation!
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {comments.map((comment, index) => (
+                  <motion.div
+                    key={comment.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    className={`rounded-lg border p-4 ${
+                      comment.isOfficial
+                        ? "border-primary/30 bg-primary/5"
+                        : "bg-card"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-medium text-foreground">
+                        {comment.user.name ?? comment.user.email ?? "Unknown"}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {formatDate(comment.createdAt)}
+                      </span>
+                      {comment.isOfficial && (
+                        <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+                          Official
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
+                      {comment.content}
+                    </p>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function CommentForm({
+  feedbackId,
+  isAdmin,
+}: {
+  feedbackId: string;
+  isAdmin: boolean;
+}) {
+  const [isPending, startTransition] = React.useTransition();
+  const formRef = React.useRef<HTMLFormElement>(null);
+
+  return (
+    <form
+      ref={formRef}
+      action={(formData) => {
+        startTransition(async () => {
+          await addComment({
+            feedbackId,
+            content: String(formData.get("content") ?? ""),
+            isOfficial: formData.get("isOfficial") === "on" && isAdmin,
+          });
+          formRef.current?.reset();
+        });
+      }}
+      className="space-y-4"
+    >
+      <Textarea
+        name="content"
+        placeholder="Share your thoughts..."
+        className="min-h-24 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
+        required
+        disabled={isPending}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {isAdmin ? (
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              name="isOfficial"
+              className="h-4 w-4 rounded border-input accent-primary"
+              disabled={isPending}
+            />
+            Mark as official response
+          </label>
+        ) : (
+          <div />
+        )}
+        <Button type="submit" disabled={isPending}>
+          {isPending ? "Posting..." : "Post comment"}
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,142 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/authz";
+
+const statusSchema = z.enum([
+  "NEW",
+  "UNDER_REVIEW",
+  "PLANNED",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "DECLINED",
+]);
+
+export async function updateFeedbackStatus(input: {
+  feedbackId: string;
+  status: string;
+}) {
+  await requireAdmin();
+  const parsed = z
+    .object({ feedbackId: z.string().min(1), status: statusSchema })
+    .safeParse(input);
+  if (!parsed.success) redirect(`/admin/feedback/${input.feedbackId}?error=invalid`);
+
+  await prisma.feedback.update({
+    where: { id: parsed.data.feedbackId },
+    data: { status: parsed.data.status },
+  });
+
+  revalidatePath(`/feedback/${parsed.data.feedbackId}`);
+  revalidatePath(`/admin/feedback/${parsed.data.feedbackId}`);
+  revalidatePath("/admin/feedback");
+  redirect(`/admin/feedback/${parsed.data.feedbackId}`);
+}
+
+export async function mergeDuplicate(input: {
+  sourceFeedbackId: string;
+  targetFeedbackId: string;
+}) {
+  await requireAdmin();
+  const parsed = z
+    .object({
+      sourceFeedbackId: z.string().min(1),
+      targetFeedbackId: z.string().min(1),
+    })
+    .safeParse(input);
+  if (!parsed.success) redirect(`/admin/feedback/${input.sourceFeedbackId}?error=invalid`);
+
+  const { sourceFeedbackId, targetFeedbackId } = parsed.data;
+  if (sourceFeedbackId === targetFeedbackId) {
+    redirect(`/admin/feedback/${sourceFeedbackId}?error=self_merge`);
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const [source, target] = await Promise.all([
+      tx.feedback.findUnique({
+        where: { id: sourceFeedbackId },
+        select: { id: true, platformId: true },
+      }),
+      tx.feedback.findUnique({
+        where: { id: targetFeedbackId },
+        select: { id: true, platformId: true },
+      }),
+    ]);
+
+    if (!source || !target) throw new Error("Feedback not found");
+    if (source.platformId !== target.platformId) throw new Error("Platform mismatch");
+
+    const sourceVotes = await tx.vote.findMany({
+      where: { feedbackId: sourceFeedbackId },
+      select: { userId: true, value: true },
+    });
+
+    for (const v of sourceVotes) {
+      await tx.vote.upsert({
+        where: {
+          userId_feedbackId: { userId: v.userId, feedbackId: targetFeedbackId },
+        },
+        update: {},
+        create: { userId: v.userId, feedbackId: targetFeedbackId, value: v.value },
+      });
+    }
+
+    await tx.vote.deleteMany({ where: { feedbackId: sourceFeedbackId } });
+
+    await tx.feedback.update({
+      where: { id: sourceFeedbackId },
+      data: { duplicateOfId: targetFeedbackId },
+    });
+
+    const [targetSum, sourceSum] = await Promise.all([
+      tx.vote.aggregate({
+        where: { feedbackId: targetFeedbackId },
+        _sum: { value: true },
+      }),
+      tx.vote.aggregate({
+        where: { feedbackId: sourceFeedbackId },
+        _sum: { value: true },
+      }),
+    ]);
+
+    await Promise.all([
+      tx.feedback.update({
+        where: { id: targetFeedbackId },
+        data: { voteScore: targetSum._sum.value ?? 0 },
+      }),
+      tx.feedback.update({
+        where: { id: sourceFeedbackId },
+        data: { voteScore: sourceSum._sum.value ?? 0 },
+      }),
+    ]);
+  });
+
+  revalidatePath(`/admin/feedback/${sourceFeedbackId}`);
+  revalidatePath(`/admin/feedback/${targetFeedbackId}`);
+  revalidatePath("/admin/feedback");
+  revalidatePath(`/feedback/${sourceFeedbackId}`);
+  revalidatePath(`/feedback/${targetFeedbackId}`);
+
+  redirect(`/admin/feedback/${sourceFeedbackId}`);
+}
+
+export async function clearDuplicate(input: { feedbackId: string }) {
+  await requireAdmin();
+  const parsed = z.object({ feedbackId: z.string().min(1) }).safeParse(input);
+  if (!parsed.success) redirect("/admin/feedback");
+
+  await prisma.feedback.update({
+    where: { id: parsed.data.feedbackId },
+    data: { duplicateOfId: null },
+  });
+
+  revalidatePath(`/admin/feedback/${parsed.data.feedbackId}`);
+  revalidatePath("/admin/feedback");
+  revalidatePath(`/feedback/${parsed.data.feedbackId}`);
+  redirect(`/admin/feedback/${parsed.data.feedbackId}`);
+}
+

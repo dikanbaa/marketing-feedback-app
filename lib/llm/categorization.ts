@@ -19,7 +19,6 @@ export async function suggestFeedbackType(input: {
 
   const res = await client.beta.chat.completions.parse({
     model,
-    temperature: 0,
     messages: [
       { role: "system", content: system },
       {

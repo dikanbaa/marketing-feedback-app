@@ -22,7 +22,6 @@ export async function generateClarifyingQuestions(input: {
 
   const res = await client.beta.chat.completions.parse({
     model,
-    temperature: 0.3,
     messages: [
       { role: "system", content: system },
       {

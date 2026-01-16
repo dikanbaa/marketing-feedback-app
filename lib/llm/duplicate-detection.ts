@@ -35,7 +35,6 @@ export async function detectDuplicates(input: {
 
   const res = await client.beta.chat.completions.parse({
     model,
-    temperature: 0.2,
     messages: [
       { role: "system", content: system },
       { role: "user", content: JSON.stringify(user) },

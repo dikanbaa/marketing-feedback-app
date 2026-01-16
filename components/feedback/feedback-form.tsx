@@ -3,9 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { AlertCircle, Lightbulb, Loader2, Sparkles } from "lucide-react";
+import { AlertCircle, Check, Lightbulb, Loader2, Sparkles } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +17,12 @@ type DuplicateItem = {
   reason: string;
 };
 
+type ClarifyingQuestion = {
+  question: string;
+  type: "text" | "choice";
+  choices?: string[];
+};
+
 type FeedbackType = "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
 
 const feedbackTypes = [
@@ -26,6 +31,8 @@ const feedbackTypes = [
   { value: "IMPROVEMENT", label: "Improvement", icon: Sparkles, color: "text-type-improvement" },
   { value: "OTHER", label: "Other", icon: null, color: "text-type-other" },
 ] as const;
+
+type AnalysisState = "idle" | "analyzing" | "done";
 
 export function FeedbackForm(props: {
   platformSlug: string;
@@ -56,69 +63,107 @@ export function FeedbackForm(props: {
     onScreenshotsChange?.(files);
   }
 
-  const [isAnalyzing, startTransition] = React.useTransition();
+  const [analysisState, setAnalysisState] = React.useState<AnalysisState>("idle");
   const [duplicates, setDuplicates] = React.useState<DuplicateItem[]>([]);
-  const [questions, setQuestions] = React.useState<string[]>([]);
+  const [questions, setQuestions] = React.useState<ClarifyingQuestion[]>([]);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
+  const [hasAnalyzed, setHasAnalyzed] = React.useState(false);
+
+  const analysisRef = React.useRef<AbortController | null>(null);
 
   const clarifications = React.useMemo(() => {
     const lines: string[] = [];
     for (const q of questions) {
-      const a = (answers[q] ?? "").trim();
+      const a = (answers[q.question] ?? "").trim();
       if (!a) continue;
-      lines.push(`Q: ${q}`);
+      lines.push(`Q: ${q.question}`);
       lines.push(`A: ${a}`);
       lines.push("");
     }
     return lines.join("\n").trim();
   }, [questions, answers]);
 
-  function analyze() {
-    if (!showAiTools) return;
+  const canAnalyze = title.trim().length >= 4 && description.trim().length >= 10;
+
+  async function runAnalysis() {
+    if (!showAiTools || !canAnalyze) return;
+
+    analysisRef.current?.abort();
+    analysisRef.current = new AbortController();
+
+    setAnalysisState("analyzing");
     const t = title.trim();
     const d = description.trim();
-    if (t.length < 4 || d.length < 10) return;
 
-    startTransition(async () => {
-      try {
-        const [dupesRes, clarifyRes, categorizeRes] = await Promise.all([
-          fetch("/api/llm/duplicates", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ platformSlug, title: t, description: d }),
-          }),
-          fetch("/api/llm/clarify", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ title: t, description: d }),
-          }),
-          fetch("/api/llm/categorize", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ title: t, description: d }),
-          }),
-        ]);
+    try {
+      const [dupesRes, clarifyRes, categorizeRes] = await Promise.all([
+        fetch("/api/llm/duplicates", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ platformSlug, title: t, description: d }),
+          signal: analysisRef.current.signal,
+        }),
+        fetch("/api/llm/clarify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ title: t, description: d }),
+          signal: analysisRef.current.signal,
+        }),
+        fetch("/api/llm/categorize", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ title: t, description: d }),
+          signal: analysisRef.current.signal,
+        }),
+      ]);
 
-        if (dupesRes.ok) {
-          const json = (await dupesRes.json()) as { duplicates?: DuplicateItem[] };
-          setDuplicates(Array.isArray(json.duplicates) ? json.duplicates : []);
-        }
-        if (clarifyRes.ok) {
-          const json = (await clarifyRes.json()) as { questions?: string[] };
-          const qs = Array.isArray(json.questions) ? json.questions : [];
-          setQuestions(qs);
-          setAnswers((prev) => {
-            const next: Record<string, string> = {};
-            for (const q of qs) next[q] = prev[q] ?? "";
-            return next;
-          });
-        }
-        if (categorizeRes.ok) {
-          const json = (await categorizeRes.json()) as { type?: typeof type };
-          if (json.type && type === "OTHER") setType(json.type);
-        }
-      } catch {
+      if (dupesRes.ok) {
+        const json = (await dupesRes.json()) as { duplicates?: DuplicateItem[] };
+        setDuplicates(Array.isArray(json.duplicates) ? json.duplicates : []);
       }
+      if (clarifyRes.ok) {
+        const json = (await clarifyRes.json()) as { questions?: ClarifyingQuestion[] };
+        const qs = Array.isArray(json.questions) ? json.questions : [];
+        setQuestions(qs);
+        setAnswers((prev) => {
+          const next: Record<string, string> = {};
+          for (const q of qs) next[q.question] = prev[q.question] ?? "";
+          return next;
+        });
+      }
+      if (categorizeRes.ok) {
+        const json = (await categorizeRes.json()) as { type?: typeof type };
+        if (json.type && type === "OTHER") setType(json.type);
+      }
+
+      setHasAnalyzed(true);
+      setAnalysisState("done");
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      setAnalysisState("idle");
+    }
+  }
+
+  function handleDescriptionBlur() {
+    if (showAiTools && canAnalyze && !hasAnalyzed) {
+      runAnalysis();
+    }
+  }
+
+  function handleTitleBlur() {
+    if (showAiTools && canAnalyze && !hasAnalyzed) {
+      runAnalysis();
+    }
+  }
+
+  function setAnswer(question: string, value: string) {
+    setAnswers((prev) => ({ ...prev, [question]: value }));
+  }
+
+  function toggleChoice(question: string, choice: string) {
+    setAnswers((prev) => {
+      const current = prev[question] ?? "";
+      return { ...prev, [question]: current === choice ? "" : choice };
     });
   }
 
@@ -135,6 +180,7 @@ export function FeedbackForm(props: {
           name="title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
+          onBlur={handleTitleBlur}
           placeholder="Add bulk export to the Customer Portal"
           className="transition-shadow focus:shadow-md focus:shadow-primary/5"
           required
@@ -194,6 +240,7 @@ export function FeedbackForm(props: {
           name="description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
+          onBlur={handleDescriptionBlur}
           placeholder="What are you trying to do? What's the expected behavior? Include steps if helpful."
           className="min-h-40 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
           required
@@ -211,35 +258,33 @@ export function FeedbackForm(props: {
       )}
 
       {showAiTools && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          className="flex flex-wrap items-center gap-3"
-        >
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={analyze}
-            disabled={isAnalyzing || title.trim().length < 4 || description.trim().length < 10}
-            className="gap-2"
-          >
-            {isAnalyzing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Analyzing...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Analyze with AI
-              </>
-            )}
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            Catches duplicates and suggests clarifying questions
-          </p>
-        </motion.div>
+        <AnimatePresence mode="wait">
+          {analysisState === "analyzing" && (
+            <motion.div
+              key="analyzing"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Checking your submission...
+            </motion.div>
+          )}
+
+          {analysisState === "done" && questions.length === 0 && duplicates.length === 0 && (
+            <motion.div
+              key="all-good"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="flex items-center gap-2 text-sm text-status-completed"
+            >
+              <Check className="h-4 w-4" />
+              Your feedback looks clear and actionable
+            </motion.div>
+          )}
+        </AnimatePresence>
       )}
 
       {showAiTools && (
@@ -298,36 +343,61 @@ export function FeedbackForm(props: {
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3 }}
             >
-              <Card className="border-primary/30 bg-primary/5">
+              <Card className="border-border/50 bg-muted/30">
                 <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2 text-base text-primary">
-                    <Lightbulb className="h-4 w-4" />
-                    Quick questions to strengthen your submission
+                  <CardTitle className="flex items-center justify-between gap-2 text-base">
+                    <span className="flex items-center gap-2 text-foreground">
+                      <Lightbulb className="h-4 w-4 text-primary" />
+                      A few quick questions
+                    </span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      Optional
+                    </span>
                   </CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    These help engineers understand your request better, but feel free to skip any.
+                  </p>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5">
                   {questions.map((q, index) => (
                     <motion.div
-                      key={q}
+                      key={q.question}
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: index * 0.1 }}
                       className="space-y-2"
                     >
-                      <label className="text-sm font-medium">{q}</label>
-                      <Input
-                        value={answers[q] ?? ""}
-                        onChange={(e) =>
-                          setAnswers((prev) => ({ ...prev, [q]: e.target.value }))
-                        }
-                        placeholder="Your answer..."
-                        className="transition-shadow focus:shadow-md focus:shadow-primary/5"
-                      />
+                      <label className="text-sm font-medium">{q.question}</label>
+                      {q.type === "choice" && q.choices && q.choices.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {q.choices.map((choice) => {
+                            const isSelected = answers[q.question] === choice;
+                            return (
+                              <button
+                                key={choice}
+                                type="button"
+                                onClick={() => toggleChoice(q.question, choice)}
+                                className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
+                                  isSelected
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-border bg-card hover:border-primary/50 hover:bg-primary/5"
+                                }`}
+                              >
+                                {choice}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <Input
+                          value={answers[q.question] ?? ""}
+                          onChange={(e) => setAnswer(q.question, e.target.value)}
+                          placeholder="Your answer (optional)"
+                          className="transition-shadow focus:shadow-md focus:shadow-primary/5"
+                        />
+                      )}
                     </motion.div>
                   ))}
-                  <p className="text-xs text-muted-foreground">
-                    Answers will be appended to your submission.
-                  </p>
                 </CardContent>
               </Card>
             </motion.div>

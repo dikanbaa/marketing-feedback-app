@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { auth } from "@/auth";
-import { generateClarifyingQuestions } from "@/lib/llm/clarifying-questions";
+import { generateClarifyingQuestions, type ClarifyingQuestion } from "@/lib/llm/clarifying-questions";
 
 export const runtime = "nodejs";
 
@@ -23,11 +23,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
 
-  const questions = await generateClarifyingQuestions({
+  const questions: ClarifyingQuestion[] = await generateClarifyingQuestions({
     title: parsed.data.title,
     description: parsed.data.description,
   });
 
   return NextResponse.json({ questions });
 }
-

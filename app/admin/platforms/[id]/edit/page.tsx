@@ -24,10 +24,17 @@ export default async function EditPlatformPage(props: {
   const { id } = await props.params;
   const { error } = await props.searchParams;
 
-  const platform = await prisma.platform.findUnique({
-    where: { id },
-    include: { githubRepos: { orderBy: [{ owner: "asc" }, { repo: "asc" }] } },
-  });
+  const [platform, platformRepos] = await Promise.all([
+    prisma.platform.findUnique({
+      where: { id },
+      select: { id: true, name: true, slug: true, description: true, color: true },
+    }),
+    prisma.platformGithubRepo.findMany({
+      where: { platformId: id },
+      orderBy: [{ owner: "asc" }, { repo: "asc" }],
+      select: { id: true, owner: true, repo: true },
+    }),
+  ]);
   if (!platform) notFound();
 
   const githubEnabled = isGithubConfigured();
@@ -116,13 +123,13 @@ export default async function EditPlatformPage(props: {
             <Button type="submit">Add repo</Button>
           </form>
 
-          {platform.githubRepos.length === 0 ? (
+          {platformRepos.length === 0 ? (
             <div className="rounded-md border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
               No repos connected yet.
             </div>
           ) : (
             <div className="space-y-2">
-              {platform.githubRepos.map((repo) => (
+              {platformRepos.map((repo) => (
                 <div
                   key={repo.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"

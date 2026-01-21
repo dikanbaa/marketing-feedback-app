@@ -36,12 +36,10 @@ export async function updateFeedbackStatus(input: {
       title: true,
       description: true,
       status: true,
+      platformId: true,
       platform: {
         select: {
           name: true,
-          githubRepos: {
-            select: { id: true, owner: true, repo: true },
-          },
         },
       },
       githubIssues: { select: { platformGithubRepoId: true } },
@@ -58,35 +56,42 @@ export async function updateFeedbackStatus(input: {
     data: { status: parsed.data.status },
   });
 
-  if (shouldCreateIssues && feedback.platform.githubRepos.length > 0) {
-    const existingRepoIds = new Set(
-      feedback.githubIssues.map((issue) => issue.platformGithubRepoId)
-    );
+  if (shouldCreateIssues) {
+    const platformRepos = await prisma.platformGithubRepo.findMany({
+      where: { platformId: feedback.platformId },
+      select: { id: true, owner: true, repo: true },
+    });
 
-    for (const repo of feedback.platform.githubRepos) {
-      if (existingRepoIds.has(repo.id)) continue;
+    if (platformRepos.length > 0) {
+      const existingRepoIds = new Set(
+        feedback.githubIssues.map((issue) => issue.platformGithubRepoId)
+      );
 
-      const result = await createGithubIssue({
-        owner: repo.owner,
-        repo: repo.repo,
-        title: feedback.title,
-        body: buildGithubIssueBody({
-          platformName: feedback.platform.name,
-          feedbackId: feedback.id,
-          description: feedback.description,
-        }),
-      });
+      for (const repo of platformRepos) {
+        if (existingRepoIds.has(repo.id)) continue;
 
-      if (!result) continue;
+        const result = await createGithubIssue({
+          owner: repo.owner,
+          repo: repo.repo,
+          title: feedback.title,
+          body: buildGithubIssueBody({
+            platformName: feedback.platform.name,
+            feedbackId: feedback.id,
+            description: feedback.description,
+          }),
+        });
 
-      await prisma.feedbackGithubIssue.create({
-        data: {
-          feedbackId: feedback.id,
-          platformGithubRepoId: repo.id,
-          githubIssueNumber: result.number,
-          githubIssueUrl: result.url,
-        },
-      });
+        if (!result) continue;
+
+        await prisma.feedbackGithubIssue.create({
+          data: {
+            feedbackId: feedback.id,
+            platformGithubRepoId: repo.id,
+            githubIssueNumber: result.number,
+            githubIssueUrl: result.url,
+          },
+        });
+      }
     }
   }
 

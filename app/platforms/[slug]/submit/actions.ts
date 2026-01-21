@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
@@ -18,16 +19,18 @@ const createFeedbackSchema = z.object({
   clarifications: z.string().max(6000).optional().or(z.literal("")),
 });
 
+type ScreenshotCreateInput = Prisma.ScreenshotCreateWithoutFeedbackInput;
+
 async function processScreenshots(formData: FormData) {
   const files = formData.getAll("screenshots");
-  const screenshots: { filename: string; mimeType: string; data: Buffer; size: number }[] = [];
+  const screenshots: ScreenshotCreateInput[] = [];
 
   for (const file of files.slice(0, MAX_SCREENSHOTS)) {
     if (!(file instanceof File) || file.size === 0) continue;
     if (!ALLOWED_TYPES.includes(file.type)) continue;
     if (file.size > MAX_SIZE) continue;
 
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const buffer = Buffer.from(await file.arrayBuffer()) as Buffer<ArrayBuffer>;
     screenshots.push({
       filename: file.name,
       mimeType: file.type,

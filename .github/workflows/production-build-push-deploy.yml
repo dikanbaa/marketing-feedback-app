@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-and-deploy-pulse:
-    runs-on: arc-runner-pulse-ui
+    runs-on: arc-runner-pulse
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

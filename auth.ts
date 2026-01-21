@@ -40,6 +40,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: profile.sub,
           name: fullName,
           email: profile.email,
+          role: "USER",
         };
       },
     },

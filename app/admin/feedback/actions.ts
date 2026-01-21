@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/authz";
+import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
 
 const statusSchema = z.enum([
   "NEW",
@@ -28,10 +29,66 @@ export async function updateFeedbackStatus(input: {
     .safeParse(input);
   if (!parsed.success) redirect(`/admin/feedback/${input.feedbackId}?error=invalid`);
 
+  const feedback = await prisma.feedback.findUnique({
+    where: { id: parsed.data.feedbackId },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      status: true,
+      platform: {
+        select: {
+          name: true,
+          githubRepos: {
+            select: { id: true, owner: true, repo: true },
+          },
+        },
+      },
+      githubIssues: { select: { platformGithubRepoId: true } },
+    },
+  });
+
+  if (!feedback) redirect(`/admin/feedback/${parsed.data.feedbackId}?error=invalid`);
+
+  const shouldCreateIssues =
+    parsed.data.status === "PLANNED" && feedback.status !== "PLANNED";
+
   await prisma.feedback.update({
     where: { id: parsed.data.feedbackId },
     data: { status: parsed.data.status },
   });
+
+  if (shouldCreateIssues && feedback.platform.githubRepos.length > 0) {
+    const existingRepoIds = new Set(
+      feedback.githubIssues.map((issue) => issue.platformGithubRepoId)
+    );
+
+    for (const repo of feedback.platform.githubRepos) {
+      if (existingRepoIds.has(repo.id)) continue;
+
+      const result = await createGithubIssue({
+        owner: repo.owner,
+        repo: repo.repo,
+        title: feedback.title,
+        body: buildGithubIssueBody({
+          platformName: feedback.platform.name,
+          feedbackId: feedback.id,
+          description: feedback.description,
+        }),
+      });
+
+      if (!result) continue;
+
+      await prisma.feedbackGithubIssue.create({
+        data: {
+          feedbackId: feedback.id,
+          platformGithubRepoId: repo.id,
+          githubIssueNumber: result.number,
+          githubIssueUrl: result.url,
+        },
+      });
+    }
+  }
 
   revalidatePath(`/feedback/${parsed.data.feedbackId}`);
   revalidatePath(`/admin/feedback/${parsed.data.feedbackId}`);

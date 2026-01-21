@@ -84,6 +84,10 @@ Required environment variables:
 | `CLIENT_SECRET` | Okta OAuth client secret |
 | `WELL_KNOWN_URL` | Okta OpenID Connect discovery URL |
 | `OPENAI_API_KEY` | OpenAI API key for AI features |
+| `GITHUB_APP_ID` | GitHub App ID for issue creation |
+| `GITHUB_APP_INSTALLATION_ID` | GitHub App installation ID |
+| `GITHUB_APP_PRIVATE_KEY` | GitHub App private key (PEM) |
+| `GITHUB_TOKEN` | GitHub personal access token (fallback) |
 
 ### 4. Set up the database
 

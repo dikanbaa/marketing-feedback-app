@@ -96,7 +96,8 @@ model Platform {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  feedback Feedback[]
+  feedback    Feedback[]
+  githubRepos PlatformGithubRepo[]
 }
 
 model Feedback {
@@ -122,10 +123,41 @@ model Feedback {
   votes       Vote[]
   comments    Comment[]
   screenshots Screenshot[]
+  githubIssues FeedbackGithubIssue[]
 
   @@index([platformId, createdAt])
   @@index([authorId, createdAt])
   @@index([duplicateOfId])
+}
+
+model PlatformGithubRepo {
+  id         String   @id @default(cuid())
+  owner      String
+  repo       String
+  createdAt  DateTime @default(now())
+  platformId String
+  platform   Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  feedbackIssues FeedbackGithubIssue[]
+
+  @@unique([platformId, owner, repo])
+  @@index([platformId])
+}
+
+model FeedbackGithubIssue {
+  id                   String   @id @default(cuid())
+  githubIssueNumber    Int
+  githubIssueUrl       String
+  createdAt            DateTime @default(now())
+  feedbackId           String
+  platformGithubRepoId String
+
+  feedback           Feedback           @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  platformGithubRepo PlatformGithubRepo @relation(fields: [platformGithubRepoId], references: [id], onDelete: Cascade)
+
+  @@unique([feedbackId, platformGithubRepoId])
+  @@index([feedbackId])
+  @@index([platformGithubRepoId])
 }
 
 model Screenshot {

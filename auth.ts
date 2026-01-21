@@ -28,9 +28,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       idToken: true,
       checks: ["pkce", "state"],
       profile(profile) {
+        // Prefer first + last name from OIDC claims, fall back to name or username
+        const firstName = profile.given_name as string | undefined;
+        const lastName = profile.family_name as string | undefined;
+        const fullName =
+          firstName && lastName
+            ? `${firstName} ${lastName}`
+            : (profile.name as string | undefined) || profile.preferred_username;
+
         return {
           id: profile.sub,
-          name: profile.name || profile.preferred_username,
+          name: fullName,
           email: profile.email,
         };
       },
@@ -47,6 +55,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.name = user.name;
       }
 
       if (!token.id && token.sub) {
@@ -70,6 +79,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = (token.id ?? token.sub) as string;
         session.user.role = token.role as "USER" | "ADMIN";
+        session.user.name = token.name as string | null | undefined;
       }
       session.access_token = token.access_token as string | undefined;
       if (token.error) {

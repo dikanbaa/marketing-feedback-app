@@ -26,10 +26,10 @@ type ClarifyingQuestion = {
 type FeedbackType = "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
 
 const feedbackTypes = [
-  { value: "BUG", label: "Bug", icon: AlertCircle, color: "text-type-bug" },
-  { value: "FEATURE", label: "Feature", icon: Lightbulb, color: "text-type-feature" },
-  { value: "IMPROVEMENT", label: "Improvement", icon: Sparkles, color: "text-type-improvement" },
-  { value: "OTHER", label: "Other", icon: null, color: "text-type-other" },
+  { value: "BUG", label: "Report a Bug", icon: AlertCircle, color: "text-type-bug" },
+  { value: "FEATURE", label: "Suggest a new Feature", icon: Lightbulb, color: "text-type-feature" },
+  { value: "IMPROVEMENT", label: "Suggest An Improvement to an Existing Feature", icon: Sparkles, color: "text-type-improvement" },
+  { value: "OTHER", label: "Give Us Other Feedback", icon: null, color: "text-type-other" },
 ] as const;
 
 type AnalysisState = "idle" | "analyzing" | "done";

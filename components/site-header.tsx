@@ -93,7 +93,7 @@ export function SiteHeader() {
           {session?.user ? (
             <>
               <span className="hidden text-sm text-muted-foreground sm:inline">
-                {session.user.email}
+                {session.user.name ?? session.user.email}
               </span>
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                 <Button asChild variant="secondary" size="sm">

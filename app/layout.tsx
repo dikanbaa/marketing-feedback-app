@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pulse",
+  title: "Feedback Center",
   description: "Internal feedback and ideas tracker",
 };
 

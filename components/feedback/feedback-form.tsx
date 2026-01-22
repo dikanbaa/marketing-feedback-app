@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { AlertCircle, Check, Lightbulb, Loader2, Sparkles } from "lucide-react";
+import { AlertCircle, Check, Lightbulb, Loader2, MessageSquare, Sparkles } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,7 @@ const feedbackTypes = [
   { value: "BUG", label: "Report a Bug", icon: AlertCircle, color: "text-type-bug" },
   { value: "FEATURE", label: "Suggest a new Feature", icon: Lightbulb, color: "text-type-feature" },
   { value: "IMPROVEMENT", label: "Suggest An Improvement to an Existing Feature", icon: Sparkles, color: "text-type-improvement" },
-  { value: "OTHER", label: "Give Us Other Feedback", icon: null, color: "text-type-other" },
+  { value: "OTHER", label: "Give Us Other Feedback", icon: MessageSquare, color: "text-type-other" },
 ] as const;
 
 type AnalysisState = "idle" | "analyzing" | "done";
@@ -195,7 +195,7 @@ export function FeedbackForm(props: {
       >
         <label className="text-sm font-medium">Type</label>
         <input type="hidden" name="type" value={type} />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {feedbackTypes.map((t) => {
             const isSelected = type === t.value;
             const Icon = t.icon;
@@ -204,7 +204,7 @@ export function FeedbackForm(props: {
                 key={t.value}
                 type="button"
                 onClick={() => setType(t.value)}
-                className={`relative flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium transition-all ${
+                className={`relative flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-all ${
                   isSelected
                     ? "border-primary bg-primary/5 text-primary"
                     : "border-border bg-card hover:border-primary/30 hover:bg-primary/5"
@@ -212,10 +212,10 @@ export function FeedbackForm(props: {
               >
                 {Icon && (
                   <Icon
-                    className={`h-4 w-4 ${isSelected ? t.color : "text-muted-foreground"}`}
+                    className={`h-5 w-5 shrink-0 ${isSelected ? t.color : "text-muted-foreground"}`}
                   />
                 )}
-                {t.label}
+                <span>{t.label}</span>
                 {isSelected && (
                   <motion.div
                     layoutId="type-indicator"

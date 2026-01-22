@@ -44,6 +44,7 @@ jobs:
             NEXTAUTH_SECRET=${{ secrets.PULSE_PROD_NEXTAUTH_SECRET }}
             CLIENT_SECRET=${{ secrets.PULSE_PROD_CLIENT_SECRET }}
             OPENAI_API_KEY=${{ secrets.PULSE_PROD_OPENAI_API_KEY }}
+            NEXT_PUBLIC_SESSION_URL=${{ vars.PULSE_NEXT_PUBLIC_SESSION_URL }}
 
       - name: Restart Kubernetes Deployment
         env:

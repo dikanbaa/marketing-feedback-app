@@ -12,6 +12,8 @@ import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import { loadUnreadCount, selectUnreadCount } from "@/lib/store/slices/notifications-slice";
 
 const navItems = [
   { href: "/platforms", label: "Platforms" },
@@ -22,8 +24,9 @@ const adminNavItem = { href: "/admin", label: "Admin" };
 export function SiteHeader() {
   const { data: session } = useSession();
   const pathname = usePathname();
+  const dispatch = useAppDispatch();
   const [scrolled, setScrolled] = React.useState(false);
-  const [unreadCount, setUnreadCount] = React.useState(0);
+  const unreadCount = useAppSelector(selectUnreadCount);
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -34,34 +37,8 @@ export function SiteHeader() {
   }, []);
 
   React.useEffect(() => {
-    if (!session?.user) {
-      setUnreadCount(0);
-      return;
-    }
-
-    let active = true;
-
-    const loadUnread = async () => {
-      try {
-        const response = await fetch("/api/notifications/unread-count", {
-          cache: "no-store",
-        });
-        if (!response.ok) return;
-        const data = (await response.json()) as { count?: number };
-        if (active) {
-          setUnreadCount(typeof data.count === "number" ? data.count : 0);
-        }
-      } catch {
-        if (active) setUnreadCount(0);
-      }
-    };
-
-    loadUnread();
-
-    return () => {
-      active = false;
-    };
-  }, [session?.user, pathname]);
+    dispatch(loadUnreadCount(session?.user?.id ?? null));
+  }, [dispatch, session?.user?.id, pathname]);
 
   const isAdmin = session?.user?.role === "ADMIN";
 

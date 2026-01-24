@@ -28,7 +28,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       idToken: true,
       checks: ["pkce", "state"],
       profile(profile) {
-        // Prefer first + last name from OIDC claims, fall back to name or username
         const firstName = profile.given_name as string | undefined;
         const lastName = profile.family_name as string | undefined;
         const fullName =

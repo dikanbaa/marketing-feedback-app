@@ -45,7 +45,6 @@ export async function voteOnFeedback(input: {
       });
     }
 
-    // Keep the denormalized score consistent: `voteScore` is the *like count*.
     const likeCount = await tx.vote.count({
       where: { feedbackId, value: 1 },
     });

@@ -10,39 +10,23 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
 import { FadeIn } from "@/components/ui/animated-container";
-
-export type FeedbackFormCheckState = {
-  maxTitleLength: number;
-  maxDescriptionLength: number;
-  titleLength: number;
-  descriptionLength: number;
-  canAnalyze: boolean;
-  isAnalyzing: boolean;
-  isChecked: boolean;
-  hasCheckError: boolean;
-  duplicatesCount: number;
-  questionsCount: number;
-};
-
-export type FeedbackFormHandle = {
-  runAnalysis: () => Promise<void>;
-  getCheckState: () => FeedbackFormCheckState;
-};
-
-type DuplicateItem = {
-  id: string;
-  title: string;
-  confidence: number;
-  reason: string;
-};
-
-type ClarifyingQuestion = {
-  question: string;
-  type: "text" | "choice";
-  choices?: string[];
-};
-
-type FeedbackType = "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
+import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import {
+  buildAnalysisKey,
+  initializeForm,
+  invalidateAnalysis,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_TITLE_LENGTH,
+  resetForm,
+  selectFeedbackFormCheckState,
+  selectFeedbackFormState,
+  setAnswer,
+  setDescription,
+  setTitle,
+  setType,
+  toggleChoice,
+  type FeedbackType,
+} from "@/lib/store/slices/feedback-form-slice";
 
 const feedbackTypes = [
   { value: "BUG", label: "Report a Bug", icon: AlertCircle, color: "text-type-bug" },
@@ -58,15 +42,9 @@ const ANALYSIS_STEPS = [
   "Putting a tidy bow on it",
 ] as const;
 
-type AnalysisState = "idle" | "analyzing" | "done";
-
-const MAX_TITLE_LENGTH = 120;
-const MAX_DESCRIPTION_LENGTH = 6000;
-
 type FeedbackFormProps = {
   platformSlug: string;
   onScreenshotsChange?: (files: File[]) => void;
-  onCheckStateChange?: (state: FeedbackFormCheckState) => void;
   showValidation?: boolean;
   initialTitle?: string;
   initialType?: FeedbackType;
@@ -75,14 +53,10 @@ type FeedbackFormProps = {
   showScreenshots?: boolean;
 };
 
-export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormProps>(function FeedbackForm(
-  props,
-  ref,
-) {
+export function FeedbackForm(props: FeedbackFormProps) {
   const {
     platformSlug,
     onScreenshotsChange,
-    onCheckStateChange,
     showValidation = false,
     initialTitle = "",
     initialType = "OTHER",
@@ -91,57 +65,63 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
     showScreenshots = true,
   } = props;
 
-  const [title, setTitle] = React.useState(initialTitle);
-  const [type, setType] = React.useState<FeedbackType>(initialType);
-  const [description, setDescription] = React.useState(initialDescription);
+  const dispatch = useAppDispatch();
+  const formState = useAppSelector(selectFeedbackFormState);
+  const checkState = useAppSelector(selectFeedbackFormCheckState);
+
+  const isHydrated = formState.platformSlug === platformSlug;
+  const title = isHydrated ? formState.title : initialTitle;
+  const description = isHydrated ? formState.description : initialDescription;
+  const type = isHydrated ? formState.type : initialType;
+  const aiEnabled = isHydrated ? formState.showAiTools : showAiTools;
+  const analysisState = isHydrated ? formState.analysisState : "idle";
+  const analysisError = isHydrated ? formState.analysisError : false;
+  const duplicates = isHydrated ? formState.duplicates : [];
+  const questions = isHydrated ? formState.questions : [];
+  const answers = isHydrated ? formState.answers : {};
+
   const [screenshots, setScreenshots] = React.useState<File[]>([]);
+  const [analysisStepIndex, setAnalysisStepIndex] = React.useState(0);
+
+  const computedCheckState = isHydrated
+    ? checkState
+    : {
+        maxTitleLength: MAX_TITLE_LENGTH,
+        maxDescriptionLength: MAX_DESCRIPTION_LENGTH,
+        titleLength: title.trim().length,
+        descriptionLength: description.trim().length,
+        canAnalyze: title.trim().length > 0 && description.trim().length > 0,
+        isAnalyzing: false,
+        isChecked: !aiEnabled,
+        hasCheckError: false,
+        duplicatesCount: 0,
+        questionsCount: 0,
+      };
+
+  const { titleLength, descriptionLength, isChecked } = computedCheckState;
+
+  const titleMissing = computedCheckState.titleLength === 0;
+  const descriptionMissing = computedCheckState.descriptionLength === 0;
+
+  React.useEffect(() => {
+    dispatch(
+      initializeForm({
+        platformSlug,
+        initialTitle,
+        initialDescription,
+        initialType,
+        showAiTools,
+      }),
+    );
+    return () => {
+      dispatch(resetForm());
+    };
+  }, [dispatch, platformSlug, initialTitle, initialDescription, initialType, showAiTools]);
 
   function handleScreenshotsChange(files: File[]) {
     setScreenshots(files);
     onScreenshotsChange?.(files);
   }
-
-  const [analysisState, setAnalysisState] = React.useState<AnalysisState>("idle");
-  const [analysisError, setAnalysisError] = React.useState(false);
-  const [duplicates, setDuplicates] = React.useState<DuplicateItem[]>([]);
-  const [questions, setQuestions] = React.useState<ClarifyingQuestion[]>([]);
-  const [answers, setAnswers] = React.useState<Record<string, string>>({});
-  const [lastAnalyzedKey, setLastAnalyzedKey] = React.useState<string | null>(null);
-  const [analysisStepIndex, setAnalysisStepIndex] = React.useState(0);
-
-  const analysisRef = React.useRef<AbortController | null>(null);
-
-  const analysisKey = React.useMemo(
-    () => `${platformSlug}\n${title.trim()}\n${description.trim()}`,
-    [platformSlug, title, description],
-  );
-
-  const titleLength = title.trim().length;
-  const descriptionLength = description.trim().length;
-  const canAnalyze = titleLength > 0 && descriptionLength > 0;
-  const isChecked = !showAiTools || (canAnalyze && lastAnalyzedKey === analysisKey);
-  const checkState = React.useMemo<FeedbackFormCheckState>(
-    () => ({
-      maxTitleLength: MAX_TITLE_LENGTH,
-      maxDescriptionLength: MAX_DESCRIPTION_LENGTH,
-      titleLength,
-      descriptionLength,
-      canAnalyze,
-      isAnalyzing: analysisState === "analyzing",
-      isChecked,
-      hasCheckError: isChecked && analysisError,
-      duplicatesCount: isChecked ? duplicates.length : 0,
-      questionsCount: isChecked ? questions.length : 0,
-    }),
-    [analysisError, analysisState, canAnalyze, descriptionLength, duplicates.length, isChecked, questions.length, titleLength],
-  );
-
-  const titleMissing = titleLength === 0;
-  const descriptionMissing = descriptionLength === 0;
-
-  React.useEffect(() => {
-    onCheckStateChange?.(checkState);
-  }, [checkState, onCheckStateChange]);
 
   React.useEffect(() => {
     if (analysisState !== "analyzing") {
@@ -156,18 +136,6 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
     return () => clearInterval(interval);
   }, [analysisState]);
 
-  function invalidateAnalysis(nextKey: string) {
-    if (!showAiTools) return;
-    if (!lastAnalyzedKey) return;
-    if (lastAnalyzedKey === nextKey) return;
-    analysisRef.current?.abort();
-    setAnalysisState("idle");
-    setAnalysisError(false);
-    setDuplicates([]);
-    setQuestions([]);
-    setLastAnalyzedKey(null);
-  }
-
   const clarifications = React.useMemo(() => {
     const lines: string[] = [];
     for (const q of questions) {
@@ -179,88 +147,6 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
     }
     return lines.join("\n").trim();
   }, [questions, answers]);
-
-  async function runAnalysis() {
-    if (!showAiTools || !canAnalyze) return;
-
-    analysisRef.current?.abort();
-    analysisRef.current = new AbortController();
-
-    setAnalysisState("analyzing");
-    setAnalysisError(false);
-    const t = title.trim();
-    const d = description.trim();
-
-    try {
-      const [dupesRes, clarifyRes, categorizeRes] = await Promise.all([
-        fetch("/api/llm/duplicates", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ platformSlug, title: t, description: d }),
-          signal: analysisRef.current.signal,
-        }),
-        fetch("/api/llm/clarify", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title: t, description: d }),
-          signal: analysisRef.current.signal,
-        }),
-        fetch("/api/llm/categorize", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title: t, description: d }),
-          signal: analysisRef.current.signal,
-        }),
-      ]);
-
-      if (dupesRes.ok) {
-        const json = (await dupesRes.json()) as { duplicates?: DuplicateItem[] };
-        setDuplicates(Array.isArray(json.duplicates) ? json.duplicates : []);
-      }
-      if (clarifyRes.ok) {
-        const json = (await clarifyRes.json()) as { questions?: ClarifyingQuestion[] };
-        const qs = Array.isArray(json.questions) ? json.questions : [];
-        setQuestions(qs);
-        setAnswers((prev) => {
-          const next: Record<string, string> = {};
-          for (const q of qs) next[q.question] = prev[q.question] ?? "";
-          return next;
-        });
-      }
-      if (categorizeRes.ok) {
-        const json = (await categorizeRes.json()) as { type?: typeof type };
-        if (json.type && type === "OTHER") setType(json.type);
-      }
-
-      setLastAnalyzedKey(analysisKey);
-      setAnalysisState("done");
-    } catch (e) {
-      if (e instanceof Error && e.name === "AbortError") return;
-      setAnalysisError(true);
-      setLastAnalyzedKey(analysisKey);
-      setAnalysisState("done");
-    }
-  }
-
-  function setAnswer(question: string, value: string) {
-    setAnswers((prev) => ({ ...prev, [question]: value }));
-  }
-
-  function toggleChoice(question: string, choice: string) {
-    setAnswers((prev) => {
-      const current = prev[question] ?? "";
-      return { ...prev, [question]: current === choice ? "" : choice };
-    });
-  }
-
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      runAnalysis,
-      getCheckState: () => checkState,
-    }),
-    [checkState, runAnalysis],
-  );
 
   const analysisStep = ANALYSIS_STEPS[analysisStepIndex % ANALYSIS_STEPS.length];
 
@@ -282,8 +168,8 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
           aria-invalid={showValidation && titleMissing}
           onChange={(e) => {
             const next = e.target.value;
-            invalidateAnalysis(`${platformSlug}\n${next.trim()}\n${description.trim()}`);
-            setTitle(next);
+            dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, next, description)));
+            dispatch(setTitle(next));
           }}
           placeholder="Add bulk export to the Customer Portal"
           className="transition-shadow focus:shadow-md focus:shadow-primary/5"
@@ -305,7 +191,7 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
               <button
                 key={t.value}
                 type="button"
-                onClick={() => setType(t.value)}
+                onClick={() => dispatch(setType(t.value))}
                 className={`relative flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-all ${
                   isSelected
                     ? "border-primary bg-primary/5 text-primary"
@@ -349,8 +235,8 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
           aria-invalid={showValidation && descriptionMissing}
           onChange={(e) => {
             const next = e.target.value;
-            invalidateAnalysis(`${platformSlug}\n${title.trim()}\n${next.trim()}`);
-            setDescription(next);
+            dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, title, next)));
+            dispatch(setDescription(next));
           }}
           placeholder="What are you trying to do? What's the expected behavior? Include steps if helpful."
           className="min-h-40 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
@@ -367,7 +253,7 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
         </FadeIn>
       )}
 
-      {showAiTools && (
+      {aiEnabled && (
         <AnimatePresence mode="wait">
           {analysisState === "analyzing" && (
             <motion.div
@@ -440,7 +326,7 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
         </AnimatePresence>
       )}
 
-      {showAiTools && (
+      {aiEnabled && (
         <AnimatePresence mode="wait">
           {isChecked && duplicates.length > 0 && (
             <motion.div
@@ -487,7 +373,7 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
         </AnimatePresence>
       )}
 
-      {showAiTools && (
+      {aiEnabled && (
         <AnimatePresence mode="wait">
           {isChecked && questions.length > 0 && (
             <motion.div
@@ -508,7 +394,7 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
                     </span>
                   </CardTitle>
                   <p className="text-sm text-muted-foreground">
-                    These help engineers understand your request better, but feel free to skip any.
+                    These help us understand your request better, but feel free to skip any.
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-5">
@@ -529,7 +415,14 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
                               <button
                                 key={choice}
                                 type="button"
-                                onClick={() => toggleChoice(q.question, choice)}
+                                onClick={() =>
+                                  dispatch(
+                                    toggleChoice({
+                                      question: q.question,
+                                      choice,
+                                    }),
+                                  )
+                                }
                                 className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
                                   isSelected
                                     ? "border-primary bg-primary text-primary-foreground"
@@ -544,7 +437,14 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
                       ) : (
                         <Input
                           value={answers[q.question] ?? ""}
-                          onChange={(e) => setAnswer(q.question, e.target.value)}
+                          onChange={(e) =>
+                            dispatch(
+                              setAnswer({
+                                question: q.question,
+                                value: e.target.value,
+                              }),
+                            )
+                          }
                           placeholder="Your answer (optional)"
                           className="transition-shadow focus:shadow-md focus:shadow-primary/5"
                         />
@@ -558,7 +458,7 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
         </AnimatePresence>
       )}
 
-      {showAiTools && <input type="hidden" name="clarifications" value={clarifications} />}
+      {aiEnabled && <input type="hidden" name="clarifications" value={clarifications} />}
     </div>
   );
-});
+}

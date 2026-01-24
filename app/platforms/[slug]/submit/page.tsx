@@ -7,11 +7,12 @@ import { motion } from "motion/react";
 import { ArrowLeft, Loader2, Send } from "lucide-react";
 
 import { createFeedback } from "@/app/platforms/[slug]/submit/actions";
-import type { FeedbackFormCheckState, FeedbackFormHandle } from "@/components/feedback/feedback-form";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { FadeIn } from "@/components/ui/animated-container";
+import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import { runAnalysis, selectFeedbackFormCheckState } from "@/lib/store/slices/feedback-form-slice";
 
 export default function SubmitFeedbackPage() {
   const params = useParams();
@@ -19,23 +20,12 @@ export default function SubmitFeedbackPage() {
   const slug = params.slug as string;
   const error = searchParams.get("error");
 
+  const dispatch = useAppDispatch();
   const [isPending, startTransition] = React.useTransition();
   const screenshotsRef = React.useRef<File[]>([]);
   const formRef = React.useRef<HTMLFormElement>(null);
-  const feedbackFormRef = React.useRef<FeedbackFormHandle>(null);
   const [showValidation, setShowValidation] = React.useState(false);
-  const [checkState, setCheckState] = React.useState<FeedbackFormCheckState>({
-    maxTitleLength: 120,
-    maxDescriptionLength: 6000,
-    titleLength: 0,
-    descriptionLength: 0,
-    canAnalyze: false,
-    isAnalyzing: false,
-    isChecked: false,
-    hasCheckError: false,
-    duplicatesCount: 0,
-    questionsCount: 0,
-  });
+  const checkState = useAppSelector(selectFeedbackFormCheckState);
 
   const isCheckStep = !checkState.isChecked;
   const submitLabel = checkState.duplicatesCount > 0 ? "Submit anyway" : "Submit feedback";
@@ -79,22 +69,16 @@ export default function SubmitFeedbackPage() {
 
       <form
         ref={formRef}
-        onSubmit={(e) => {
-          const gate = feedbackFormRef.current?.getCheckState();
-          if (!gate || gate.isChecked) return;
+        onSubmit={async (e) => {
+          if (checkState.isChecked) return;
           e.preventDefault();
           setShowValidation(true);
-          if (!gate.canAnalyze) return;
-          feedbackFormRef.current
-            ?.runAnalysis()
-            .then(() => {
-              const next = feedbackFormRef.current?.getCheckState();
-              if (!next) return;
-              if (next.isChecked && !next.hasCheckError && next.duplicatesCount === 0 && next.questionsCount === 0) {
-                formRef.current?.requestSubmit();
-              }
-            })
-            .catch(() => {});
+          if (!checkState.canAnalyze) return;
+          const next = await dispatch(runAnalysis());
+          if (!next) return;
+          if (next.isChecked && !next.hasCheckError && next.duplicatesCount === 0 && next.questionsCount === 0) {
+            formRef.current?.requestSubmit();
+          }
         }}
         action={(formData) => {
           screenshotsRef.current.forEach((file) => {
@@ -108,12 +92,10 @@ export default function SubmitFeedbackPage() {
       >
         <input type="hidden" name="platformSlug" value={slug} />
         <FeedbackForm
-          ref={feedbackFormRef}
           platformSlug={slug}
           onScreenshotsChange={(files) => {
             screenshotsRef.current = files;
           }}
-          onCheckStateChange={setCheckState}
           showValidation={showValidation}
         />
 
@@ -126,11 +108,11 @@ export default function SubmitFeedbackPage() {
                 disabled={isPending || checkState.isAnalyzing}
                 className="gap-2"
                 onClick={async () => {
-                  if (!feedbackFormRef.current || !formRef.current) return;
+                  if (!formRef.current) return;
                   setShowValidation(true);
                   if (!checkState.canAnalyze) return;
-                  await feedbackFormRef.current.runAnalysis();
-                  const next = feedbackFormRef.current.getCheckState();
+                  const next = await dispatch(runAnalysis());
+                  if (!next) return;
                   if (
                     next.isChecked &&
                     !next.hasCheckError &&

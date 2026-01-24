@@ -29,7 +29,7 @@ export async function generateClarifyingQuestions(input: {
 
   const system = [
     "You help improve feedback quality by asking clarifying questions.",
-    "Ask 0-3 questions ONLY if truly needed for engineers to act on the request.",
+    "Ask 0-3 questions ONLY if truly needed for engineers or product managers to act on the request.",
     "If the feedback is already clear and actionable, return an empty array.",
     "Use 'choice' type when there are clear categorical answers (e.g. browser, frequency, severity).",
     "Use 'text' type when the answer requires explanation.",

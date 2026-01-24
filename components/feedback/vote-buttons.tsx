@@ -4,9 +4,10 @@ import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ThumbsUp } from "lucide-react";
 
-import { voteOnFeedback } from "@/app/actions/vote";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import { hydrateVotes, selectVoteEntry, toggleVote } from "@/lib/store/slices/votes-slice";
 
 export function VoteButtons(props: {
   feedbackId: string;
@@ -16,29 +17,27 @@ export function VoteButtons(props: {
 }) {
   const { feedbackId, initialScore, initialUserVote, canVote } = props;
 
-  const [isPending, startTransition] = React.useTransition();
-  const [score, setScore] = React.useState(Math.max(0, initialScore));
-  const [userVote, setUserVote] = React.useState<1 | null>(initialUserVote);
+  const dispatch = useAppDispatch();
+  const voteEntry = useAppSelector((state) => selectVoteEntry(state, feedbackId));
+
+  const score = voteEntry?.score ?? Math.max(0, initialScore);
+  const userVote = voteEntry?.userVote ?? initialUserVote;
+  const isPending = voteEntry?.isPending ?? false;
+
+  React.useEffect(() => {
+    dispatch(
+      hydrateVotes([
+        {
+          feedbackId,
+          score: Math.max(0, initialScore),
+          userVote: initialUserVote,
+        },
+      ]),
+    );
+  }, [dispatch, feedbackId, initialScore, initialUserVote]);
 
   function onToggleLike() {
-    if (!canVote) return;
-
-    if (userVote === 1) {
-      setUserVote(null);
-      setScore((s) => Math.max(0, s - 1));
-    } else {
-      setUserVote(1);
-      setScore((s) => s + 1);
-    }
-
-    startTransition(async () => {
-      try {
-        const res = await voteOnFeedback({ feedbackId });
-        setScore(Math.max(0, res.voteScore));
-        setUserVote(res.userVote);
-      } catch {
-      }
-    });
+    dispatch(toggleVote({ feedbackId, canVote }));
   }
 
   return (

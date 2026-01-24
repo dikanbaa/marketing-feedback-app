@@ -7,10 +7,11 @@ import { ThumbsUp, MessageCircle, Clock } from "lucide-react";
 
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 
-import { voteOnFeedback } from "@/app/actions/vote";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { cn } from "@/lib/utils";
+import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import { hydrateVotes, selectVoteEntry, toggleVote } from "@/lib/store/slices/votes-slice";
 
 type FeedbackItem = {
   id: string;
@@ -68,6 +69,20 @@ export function FeedbackList({
   items: FeedbackItem[];
   canVote: boolean;
 }) {
+  const dispatch = useAppDispatch();
+
+  React.useEffect(() => {
+    dispatch(
+      hydrateVotes(
+        items.map((item) => ({
+          feedbackId: item.id,
+          score: item.voteScore,
+          userVote: item.userVote,
+        })),
+      ),
+    );
+  }, [dispatch, items]);
+
   return (
     <motion.div
       variants={containerVariants}
@@ -94,9 +109,11 @@ function FeedbackCard({
   canVote: boolean;
 }) {
   const router = useRouter();
-  const [score, setScore] = React.useState(Math.max(0, feedback.voteScore));
-  const [userVote, setUserVote] = React.useState<1 | null>(feedback.userVote);
-  const [isPending, startTransition] = React.useTransition();
+  const dispatch = useAppDispatch();
+  const voteEntry = useAppSelector((state) => selectVoteEntry(state, feedback.id));
+  const score = voteEntry?.score ?? Math.max(0, feedback.voteScore);
+  const userVote = voteEntry?.userVote ?? feedback.userVote;
+  const isPending = voteEntry?.isPending ?? false;
   const [isHovered, setIsHovered] = React.useState(false);
 
   function handleVote(e: React.MouseEvent) {
@@ -104,21 +121,7 @@ function FeedbackCard({
     e.stopPropagation();
 
     if (!canVote || isPending) return;
-
-    const isLiked = userVote === 1;
-    setUserVote(isLiked ? null : 1);
-    setScore((s) => Math.max(0, s + (isLiked ? -1 : 1)));
-
-    startTransition(async () => {
-      try {
-        const res = await voteOnFeedback({ feedbackId: feedback.id });
-        setScore(Math.max(0, res.voteScore));
-        setUserVote(res.userVote);
-      } catch {
-        setScore(Math.max(0, feedback.voteScore));
-        setUserVote(feedback.userVote);
-      }
-    });
+    dispatch(toggleVote({ feedbackId: feedback.id, canVote }));
   }
 
   function handleCardClick() {

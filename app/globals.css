@@ -71,20 +71,20 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.45 0.12 195);
+  --primary: #0a1264;
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.95 0.02 195);
-  --accent-foreground: oklch(0.25 0.08 195);
+  --accent: oklch(0.95 0.02 240);
+  --accent-foreground: oklch(0.25 0.08 240);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.45 0.12 195);
+  --ring: #0a1264;
   /* Charts - vibrant but harmonious */
-  --chart-1: oklch(0.55 0.15 195);
+  --chart-1: #005eff;
   --chart-2: oklch(0.65 0.18 145);
   --chart-3: oklch(0.70 0.15 80);
   --chart-4: oklch(0.60 0.20 340);
@@ -92,17 +92,17 @@
   /* Sidebar */
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.45 0.12 195);
+  --sidebar-primary: #0a1264;
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.02 195);
-  --sidebar-accent-foreground: oklch(0.25 0.08 195);
+  --sidebar-accent: oklch(0.95 0.02 240);
+  --sidebar-accent-foreground: oklch(0.25 0.08 240);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.45 0.12 195);
+  --sidebar-ring: #0a1264;
   /* Status colors - semantic and accessible */
   --status-new: oklch(0.55 0.15 250);
   --status-review: oklch(0.65 0.18 80);
   --status-planned: oklch(0.55 0.18 290);
-  --status-progress: oklch(0.55 0.15 195);
+  --status-progress: oklch(0.55 0.15 240);
   --status-completed: oklch(0.55 0.18 145);
   --status-declined: oklch(0.50 0.12 25);
   --status-fixed: oklch(0.55 0.18 160);
@@ -110,7 +110,7 @@
   /* Type colors */
   --type-bug: oklch(0.55 0.20 25);
   --type-feature: oklch(0.55 0.18 290);
-  --type-improvement: oklch(0.55 0.15 195);
+  --type-improvement: oklch(0.55 0.15 240);
   --type-other: oklch(0.50 0.08 260);
   /* Vote colors */
   --vote-up: oklch(0.55 0.18 145);
@@ -118,28 +118,28 @@
 }
 
 .dark {
-  /* Deep, rich dark theme with cyan/teal accent */
+  /* Deep, rich dark theme with Moody's blues */
   --background: oklch(0.13 0.015 260);
   --foreground: oklch(0.93 0.01 260);
   --card: oklch(0.17 0.015 260);
   --card-foreground: oklch(0.93 0.01 260);
   --popover: oklch(0.17 0.015 260);
   --popover-foreground: oklch(0.93 0.01 260);
-  /* Bright cyan primary for dark mode */
-  --primary: oklch(0.72 0.15 195);
+  /* Bright Blue 07 primary for dark mode */
+  --primary: #005eff;
   --primary-foreground: oklch(0.13 0.015 260);
   --secondary: oklch(0.22 0.015 260);
   --secondary-foreground: oklch(0.93 0.01 260);
   --muted: oklch(0.22 0.015 260);
   --muted-foreground: oklch(0.65 0.02 260);
-  --accent: oklch(0.25 0.04 195);
-  --accent-foreground: oklch(0.85 0.1 195);
+  --accent: oklch(0.25 0.04 240);
+  --accent-foreground: oklch(0.85 0.1 240);
   --destructive: oklch(0.65 0.22 25);
   --border: oklch(0.28 0.015 260);
   --input: oklch(0.25 0.015 260);
-  --ring: oklch(0.72 0.15 195);
+  --ring: #005eff;
   /* Charts */
-  --chart-1: oklch(0.72 0.15 195);
+  --chart-1: #005eff;
   --chart-2: oklch(0.70 0.18 145);
   --chart-3: oklch(0.78 0.15 80);
   --chart-4: oklch(0.72 0.20 340);
@@ -147,17 +147,17 @@
   /* Sidebar */
   --sidebar: oklch(0.15 0.015 260);
   --sidebar-foreground: oklch(0.93 0.01 260);
-  --sidebar-primary: oklch(0.72 0.15 195);
+  --sidebar-primary: #005eff;
   --sidebar-primary-foreground: oklch(0.13 0.015 260);
-  --sidebar-accent: oklch(0.25 0.04 195);
-  --sidebar-accent-foreground: oklch(0.85 0.1 195);
+  --sidebar-accent: oklch(0.25 0.04 240);
+  --sidebar-accent-foreground: oklch(0.85 0.1 240);
   --sidebar-border: oklch(0.28 0.015 260);
-  --sidebar-ring: oklch(0.72 0.15 195);
+  --sidebar-ring: #005eff;
   /* Status colors - brighter for dark mode */
   --status-new: oklch(0.70 0.15 250);
   --status-review: oklch(0.78 0.18 80);
   --status-planned: oklch(0.70 0.18 290);
-  --status-progress: oklch(0.72 0.15 195);
+  --status-progress: oklch(0.72 0.15 240);
   --status-completed: oklch(0.70 0.18 145);
   --status-declined: oklch(0.65 0.15 25);
   --status-fixed: oklch(0.70 0.18 160);
@@ -165,7 +165,7 @@
   /* Type colors */
   --type-bug: oklch(0.70 0.20 25);
   --type-feature: oklch(0.70 0.18 290);
-  --type-improvement: oklch(0.72 0.15 195);
+  --type-improvement: oklch(0.72 0.15 240);
   --type-other: oklch(0.65 0.08 260);
   /* Vote colors */
   --vote-up: oklch(0.70 0.18 145);

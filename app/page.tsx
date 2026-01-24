@@ -124,7 +124,7 @@ export default function Home() {
               Shape the future of
             </span>
             <br />
-            <span className="bg-gradient-to-r from-primary via-chart-2 to-primary bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient">
+            <span className="bg-gradient-to-r from-primary via-chart-1 to-primary bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient">
               our platforms
             </span>
           </h1>

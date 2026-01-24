@@ -15,7 +15,7 @@ const watchSchema = z.object({
 export const setFeedbackWatchState = createServerAction({
   auth: "session",
   schema: watchSchema,
-  onInvalidRedirect: (input: { feedbackId: string }) =>
+  onInvalidRedirect: (input: z.infer<typeof watchSchema>) =>
     `/feedback/${input.feedbackId}?error=watch_invalid`,
   handler: async ({ session, input }) => {
     await setWatchState(prisma, {

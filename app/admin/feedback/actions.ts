@@ -28,7 +28,7 @@ const updateFeedbackStatusSchema = z.object({
 export const updateFeedbackStatus = createServerAction({
   auth: "admin",
   schema: updateFeedbackStatusSchema,
-  onInvalidRedirect: (input: { feedbackId: string }) =>
+  onInvalidRedirect: (input: z.infer<typeof updateFeedbackStatusSchema>) =>
     `/admin/feedback/${input.feedbackId}?error=invalid`,
   handler: async ({ session, input }) => {
     const feedback = await prisma.feedback.findUnique({
@@ -142,7 +142,7 @@ const mergeDuplicateSchema = z.object({
 export const mergeDuplicate = createServerAction({
   auth: "admin",
   schema: mergeDuplicateSchema,
-  onInvalidRedirect: (input: { sourceFeedbackId: string }) =>
+  onInvalidRedirect: (input: z.infer<typeof mergeDuplicateSchema>) =>
     `/admin/feedback/${input.sourceFeedbackId}?error=invalid`,
   handler: async ({ input }) => {
     const { sourceFeedbackId, targetFeedbackId } = input;
@@ -217,10 +217,14 @@ export const mergeDuplicate = createServerAction({
   },
 });
 
+const clearDuplicateSchema = z.object({
+  feedbackId: feedbackIdSchema,
+});
+
 export const clearDuplicate = createServerAction({
   auth: "admin",
-  schema: z.object({ feedbackId: feedbackIdSchema }),
-  onInvalidRedirect: "/admin/feedback",
+  schema: clearDuplicateSchema,
+  onInvalidRedirect: (_input: z.infer<typeof clearDuplicateSchema>) => "/admin/feedback",
   handler: async ({ input }) => {
     await prisma.feedback.update({
       where: { id: input.feedbackId },

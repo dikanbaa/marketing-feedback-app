@@ -80,7 +80,7 @@ export function FeedbackDetail({
   error?: string;
   updateStatusAction: (input: {
     feedbackId: string;
-    status: string;
+    status: FeedbackStatus;
   }) => Promise<void>;
   mergeDuplicateAction: (input: {
     sourceFeedbackId: string;
@@ -180,9 +180,11 @@ export function FeedbackDetail({
         </h2>
         <form
           action={async (formData) => {
+            const status =
+              (formData.get("status") as FeedbackStatus | null) ?? feedback.status;
             await updateStatusAction({
               feedbackId: feedback.id,
-              status: String(formData.get("status") ?? ""),
+              status,
             });
           }}
           className="flex flex-wrap items-end gap-4"

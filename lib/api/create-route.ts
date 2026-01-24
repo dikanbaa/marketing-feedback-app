@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Session } from "next-auth";
 import type { z } from "zod";
 
 import { auth } from "@/auth";
@@ -6,7 +7,7 @@ import { auth } from "@/auth";
 type AuthedJsonHandlerInput<T> = {
   req: Request;
   input: T;
-  session: Awaited<ReturnType<typeof auth>>;
+  session: Session;
 };
 
 type CreateAuthedJsonRouteOptions<S extends z.ZodTypeAny, R> = {

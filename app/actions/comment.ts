@@ -17,7 +17,7 @@ const commentSchema = z.object({
 export const addComment = createServerAction({
   auth: "session",
   schema: commentSchema,
-  onInvalidRedirect: (input: { feedbackId: string }) =>
+  onInvalidRedirect: (input: z.infer<typeof commentSchema>) =>
     `/feedback/${input.feedbackId}?error=comment_invalid`,
   handler: async ({ session, input }) => {
     const isOfficial = input.isOfficial === true && session.user.role === "ADMIN";

@@ -9,27 +9,27 @@ import { Button } from "@/components/ui/button";
 const features = [
   {
     icon: MessageSquare,
-    title: "Centralized Feedback",
+    title: "Platform Boards",
     description:
-      "Collect ideas and bug reports in one place, organized by platform.",
+      "Each platform gets a board for bugs, ideas, and improvements.",
   },
   {
     icon: TrendingUp,
-    title: "Democratic Voting",
+    title: "Priority Voting",
     description:
-      "Let your team vote on what matters most to surface high-impact items.",
+      "Votes surface what the team wants fixed or built next.",
   },
   {
     icon: Users,
-    title: "Transparent Status",
+    title: "Clear Status",
     description:
-      "Track progress from new idea to completion with clear status updates.",
+      "Track items from New to Shipped with visible status changes.",
   },
   {
     icon: Zap,
-    title: "AI-Powered",
+    title: "Smart Triage",
     description:
-      "Smart duplicate detection and categorization to keep things organized.",
+      "Auto-categorize feedback and flag duplicates before they pile up.",
   },
 ];
 
@@ -110,16 +110,16 @@ export default function Home() {
         <motion.div variants={itemVariants} className="space-y-4">
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
             <span className="bg-gradient-to-br from-foreground via-foreground to-muted-foreground/70 bg-clip-text text-transparent">
-              Shape the future of
+              Make product feedback
             </span>
             <br />
             <span className="bg-gradient-to-r from-primary via-chart-1 to-primary bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient">
-              our platforms
+              easy to act on
             </span>
           </h1>
           <p className="max-w-2xl text-lg text-muted-foreground sm:text-xl">
-            Collect feedback from your team, vote on the best ideas, and
-            maintain a clear trail of decisions and progress.
+            Capture bugs, feature requests, and ideas in one place. Vote on
+            priorities and track work from New to Shipped.
           </p>
         </motion.div>
 

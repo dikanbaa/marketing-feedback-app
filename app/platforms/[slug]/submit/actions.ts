@@ -13,8 +13,8 @@ const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 const createFeedbackSchema = z.object({
   platformSlug: z.string().min(1),
-  title: z.string().min(4).max(120),
-  description: z.string().min(10).max(6000),
+  title: z.string().min(1).max(120),
+  description: z.string().min(1).max(6000),
   type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "OTHER"]).default("OTHER"),
   clarifications: z.string().max(6000).optional().or(z.literal("")),
 });

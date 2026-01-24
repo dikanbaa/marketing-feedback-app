@@ -10,6 +10,24 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
 
+export type FeedbackFormCheckState = {
+  maxTitleLength: number;
+  maxDescriptionLength: number;
+  titleLength: number;
+  descriptionLength: number;
+  canAnalyze: boolean;
+  isAnalyzing: boolean;
+  isChecked: boolean;
+  hasCheckError: boolean;
+  duplicatesCount: number;
+  questionsCount: number;
+};
+
+export type FeedbackFormHandle = {
+  runAnalysis: () => Promise<void>;
+  getCheckState: () => FeedbackFormCheckState;
+};
+
 type DuplicateItem = {
   id: string;
   title: string;
@@ -32,20 +50,39 @@ const feedbackTypes = [
   { value: "OTHER", label: "Give Us Other Feedback", icon: MessageSquare, color: "text-type-other" },
 ] as const;
 
+const ANALYSIS_STEPS = [
+  "Scanning for similar feedback",
+  "Looking for clarity boosts",
+  "Categorizing your idea",
+  "Putting a tidy bow on it",
+] as const;
+
 type AnalysisState = "idle" | "analyzing" | "done";
 
-export function FeedbackForm(props: {
+const MAX_TITLE_LENGTH = 120;
+const MAX_DESCRIPTION_LENGTH = 6000;
+
+type FeedbackFormProps = {
   platformSlug: string;
   onScreenshotsChange?: (files: File[]) => void;
+  onCheckStateChange?: (state: FeedbackFormCheckState) => void;
+  showValidation?: boolean;
   initialTitle?: string;
   initialType?: FeedbackType;
   initialDescription?: string;
   showAiTools?: boolean;
   showScreenshots?: boolean;
-}) {
+};
+
+export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormProps>(function FeedbackForm(
+  props,
+  ref,
+) {
   const {
     platformSlug,
     onScreenshotsChange,
+    onCheckStateChange,
+    showValidation = false,
     initialTitle = "",
     initialType = "OTHER",
     initialDescription = "",
@@ -64,12 +101,71 @@ export function FeedbackForm(props: {
   }
 
   const [analysisState, setAnalysisState] = React.useState<AnalysisState>("idle");
+  const [analysisError, setAnalysisError] = React.useState(false);
   const [duplicates, setDuplicates] = React.useState<DuplicateItem[]>([]);
   const [questions, setQuestions] = React.useState<ClarifyingQuestion[]>([]);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
-  const [hasAnalyzed, setHasAnalyzed] = React.useState(false);
+  const [lastAnalyzedKey, setLastAnalyzedKey] = React.useState<string | null>(null);
+  const [analysisStepIndex, setAnalysisStepIndex] = React.useState(0);
 
   const analysisRef = React.useRef<AbortController | null>(null);
+
+  const analysisKey = React.useMemo(
+    () => `${platformSlug}\n${title.trim()}\n${description.trim()}`,
+    [platformSlug, title, description],
+  );
+
+  const titleLength = title.trim().length;
+  const descriptionLength = description.trim().length;
+  const canAnalyze = titleLength > 0 && descriptionLength > 0;
+  const isChecked = !showAiTools || (canAnalyze && lastAnalyzedKey === analysisKey);
+  const checkState = React.useMemo<FeedbackFormCheckState>(
+    () => ({
+      maxTitleLength: MAX_TITLE_LENGTH,
+      maxDescriptionLength: MAX_DESCRIPTION_LENGTH,
+      titleLength,
+      descriptionLength,
+      canAnalyze,
+      isAnalyzing: analysisState === "analyzing",
+      isChecked,
+      hasCheckError: isChecked && analysisError,
+      duplicatesCount: isChecked ? duplicates.length : 0,
+      questionsCount: isChecked ? questions.length : 0,
+    }),
+    [analysisError, analysisState, canAnalyze, descriptionLength, duplicates.length, isChecked, questions.length, titleLength],
+  );
+
+  const titleMissing = titleLength === 0;
+  const descriptionMissing = descriptionLength === 0;
+
+  React.useEffect(() => {
+    onCheckStateChange?.(checkState);
+  }, [checkState, onCheckStateChange]);
+
+  React.useEffect(() => {
+    if (analysisState !== "analyzing") {
+      setAnalysisStepIndex(0);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setAnalysisStepIndex((prev) => (prev + 1) % ANALYSIS_STEPS.length);
+    }, 1600);
+
+    return () => clearInterval(interval);
+  }, [analysisState]);
+
+  function invalidateAnalysis(nextKey: string) {
+    if (!showAiTools) return;
+    if (!lastAnalyzedKey) return;
+    if (lastAnalyzedKey === nextKey) return;
+    analysisRef.current?.abort();
+    setAnalysisState("idle");
+    setAnalysisError(false);
+    setDuplicates([]);
+    setQuestions([]);
+    setLastAnalyzedKey(null);
+  }
 
   const clarifications = React.useMemo(() => {
     const lines: string[] = [];
@@ -83,8 +179,6 @@ export function FeedbackForm(props: {
     return lines.join("\n").trim();
   }, [questions, answers]);
 
-  const canAnalyze = title.trim().length >= 4 && description.trim().length >= 10;
-
   async function runAnalysis() {
     if (!showAiTools || !canAnalyze) return;
 
@@ -92,6 +186,7 @@ export function FeedbackForm(props: {
     analysisRef.current = new AbortController();
 
     setAnalysisState("analyzing");
+    setAnalysisError(false);
     const t = title.trim();
     const d = description.trim();
 
@@ -136,23 +231,13 @@ export function FeedbackForm(props: {
         if (json.type && type === "OTHER") setType(json.type);
       }
 
-      setHasAnalyzed(true);
+      setLastAnalyzedKey(analysisKey);
       setAnalysisState("done");
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") return;
-      setAnalysisState("idle");
-    }
-  }
-
-  function handleDescriptionBlur() {
-    if (showAiTools && canAnalyze && !hasAnalyzed) {
-      runAnalysis();
-    }
-  }
-
-  function handleTitleBlur() {
-    if (showAiTools && canAnalyze && !hasAnalyzed) {
-      runAnalysis();
+      setAnalysisError(true);
+      setLastAnalyzedKey(analysisKey);
+      setAnalysisState("done");
     }
   }
 
@@ -167,6 +252,17 @@ export function FeedbackForm(props: {
     });
   }
 
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      runAnalysis,
+      getCheckState: () => checkState,
+    }),
+    [checkState, runAnalysis],
+  );
+
+  const analysisStep = ANALYSIS_STEPS[analysisStepIndex % ANALYSIS_STEPS.length];
+
   return (
     <div className="space-y-6">
       <motion.div
@@ -175,16 +271,31 @@ export function FeedbackForm(props: {
         transition={{ delay: 0.1 }}
         className="space-y-2"
       >
-        <label className="text-sm font-medium">Title</label>
+        <div className="flex items-baseline justify-between gap-3">
+          <label className="text-sm font-medium">Title</label>
+          <span
+            className={`text-xs ${showValidation && titleMissing ? "text-destructive" : "text-muted-foreground"}`}
+          >
+            {titleLength}/{MAX_TITLE_LENGTH}
+          </span>
+        </div>
         <Input
           name="title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={handleTitleBlur}
+          maxLength={MAX_TITLE_LENGTH}
+          aria-invalid={showValidation && titleMissing}
+          onChange={(e) => {
+            const next = e.target.value;
+            invalidateAnalysis(`${platformSlug}\n${next.trim()}\n${description.trim()}`);
+            setTitle(next);
+          }}
           placeholder="Add bulk export to the Customer Portal"
           className="transition-shadow focus:shadow-md focus:shadow-primary/5"
           required
         />
+        {showValidation && titleMissing && (
+          <div className="text-xs text-destructive">Required</div>
+        )}
       </motion.div>
 
       <motion.div
@@ -235,16 +346,33 @@ export function FeedbackForm(props: {
         transition={{ delay: 0.2 }}
         className="space-y-2"
       >
-        <label className="text-sm font-medium">Description</label>
+        <div className="flex items-baseline justify-between gap-3">
+          <label className="text-sm font-medium">Description</label>
+          <span
+            className={`text-xs ${
+              showValidation && descriptionMissing ? "text-destructive" : "text-muted-foreground"
+            }`}
+          >
+            {descriptionLength}/{MAX_DESCRIPTION_LENGTH}
+          </span>
+        </div>
         <Textarea
           name="description"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          onBlur={handleDescriptionBlur}
+          maxLength={MAX_DESCRIPTION_LENGTH}
+          aria-invalid={showValidation && descriptionMissing}
+          onChange={(e) => {
+            const next = e.target.value;
+            invalidateAnalysis(`${platformSlug}\n${title.trim()}\n${next.trim()}`);
+            setDescription(next);
+          }}
           placeholder="What are you trying to do? What's the expected behavior? Include steps if helpful."
           className="min-h-40 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
           required
         />
+        {showValidation && descriptionMissing && (
+          <div className="text-xs text-destructive">Required</div>
+        )}
       </motion.div>
 
       {showScreenshots && (
@@ -265,14 +393,57 @@ export function FeedbackForm(props: {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="flex items-center gap-2 text-sm text-muted-foreground"
+              className="rounded-xl border border-border/60 bg-muted/30 p-4"
             >
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Checking your submission...
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div className="space-y-1">
+                    <div className="text-sm font-medium text-foreground">
+                      Giving your feedback a quick polish
+                    </div>
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={analysisStep}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {analysisStep}
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+                </div>
+                <Loader2 className="mt-1 h-4 w-4 animate-spin text-muted-foreground" />
+              </div>
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <motion.div
+                  className="h-full w-full rounded-full bg-gradient-to-r from-primary/0 via-primary/50 to-primary/0"
+                  style={{ backgroundSize: "200% 100%" }}
+                  animate={{ backgroundPositionX: ["0%", "200%"] }}
+                  transition={{ duration: 2.8, repeat: Infinity, ease: "linear" }}
+                />
+              </div>
             </motion.div>
           )}
 
-          {analysisState === "done" && questions.length === 0 && duplicates.length === 0 && (
+          {analysisState === "done" && isChecked && analysisError && (
+            <motion.div
+              key="analysis-error"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <AlertCircle className="h-4 w-4" />
+              We couldn’t check your submission right now. You can still submit.
+            </motion.div>
+          )}
+
+          {analysisState === "done" && isChecked && !analysisError && questions.length === 0 && duplicates.length === 0 && (
             <motion.div
               key="all-good"
               initial={{ opacity: 0, y: 10 }}
@@ -289,7 +460,7 @@ export function FeedbackForm(props: {
 
       {showAiTools && (
         <AnimatePresence mode="wait">
-          {duplicates.length > 0 && (
+          {isChecked && duplicates.length > 0 && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
@@ -336,7 +507,7 @@ export function FeedbackForm(props: {
 
       {showAiTools && (
         <AnimatePresence mode="wait">
-          {questions.length > 0 && (
+          {isChecked && questions.length > 0 && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
@@ -408,4 +579,4 @@ export function FeedbackForm(props: {
       {showAiTools && <input type="hidden" name="clarifications" value={clarifications} />}
     </div>
   );
-}
+});

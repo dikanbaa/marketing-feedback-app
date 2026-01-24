@@ -17,7 +17,7 @@ type GithubTokenCache = {
 
 let cachedToken: GithubTokenCache | null = null;
 
-function isValidEnvValue(value: string | undefined | null) {
+function isValidEnvValue(value: string | undefined | null): value is string {
   if (!value) return false;
   const normalized = value.trim();
   return normalized.length > 0 && normalized !== "replace-me";

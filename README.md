@@ -11,8 +11,8 @@ Pulse is an internal feedback platform for collecting, organizing, and prioritiz
 - Comment on feedback items with support for official responses
 
 **Voting System**
-- Upvote and downvote feedback to surface high-priority items
-- Vote scores help teams prioritize what to work on next
+- Like feedback to surface high-priority items
+- Like counts help teams prioritize what to work on next
 
 **Platform Organization**
 - Organize feedback by platform or product

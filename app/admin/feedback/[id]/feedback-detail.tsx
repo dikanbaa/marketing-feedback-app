@@ -11,7 +11,7 @@ import {
   GitMerge,
   RotateCcw,
   Save,
-  TrendingUp,
+  ThumbsUp,
   User,
 } from "lucide-react";
 
@@ -130,8 +130,8 @@ export function FeedbackDetail({
             {feedback.platform.name}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <TrendingUp className="h-4 w-4" />
-            {feedback.voteScore} votes
+            <ThumbsUp className="h-4 w-4" />
+            {feedback.voteScore} likes
           </span>
           <span className="inline-flex items-center gap-1.5">
             <User className="h-4 w-4" />
@@ -307,7 +307,7 @@ export function FeedbackDetail({
                 </div>
               </div>
               <p className="max-w-lg text-xs text-muted-foreground">
-                This transfers votes from this item to the target when possible
+                This transfers likes from this item to the target when possible
                 and marks this item as a duplicate. This action cannot be easily
                 undone.
               </p>

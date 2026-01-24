@@ -140,13 +140,7 @@ export function FeedbackDetail({
           <VoteButtons
             feedbackId={feedback.id}
             initialScore={feedback.voteScore}
-            initialUserVote={
-              existingVote?.value === 1
-                ? 1
-                : existingVote?.value === -1
-                  ? -1
-                  : null
-            }
+            initialUserVote={existingVote?.value === 1 ? 1 : null}
             canVote={canVote}
           />
           <span className="h-4 w-px bg-border" />

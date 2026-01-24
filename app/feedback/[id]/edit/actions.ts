@@ -9,8 +9,8 @@ import { requireSession } from "@/lib/authz";
 
 const updateFeedbackSchema = z.object({
   feedbackId: z.string().min(1),
-  title: z.string().min(4).max(120),
-  description: z.string().min(10).max(6000),
+  title: z.string().min(1).max(120),
+  description: z.string().min(1).max(6000),
   type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "OTHER"]),
 });
 

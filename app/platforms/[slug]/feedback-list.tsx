@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronUp, MessageCircle, Clock } from "lucide-react";
+import { ThumbsUp, MessageCircle, Clock } from "lucide-react";
 
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 
@@ -21,7 +20,7 @@ type FeedbackItem = {
   type: FeedbackType;
   voteScore: number;
   createdAt: Date;
-  userVote: number | null;
+  userVote: 1 | null;
   commentCount: number;
   authorName: string;
 };
@@ -76,12 +75,11 @@ export function FeedbackList({
       animate="visible"
       className="space-y-2"
     >
-      {items.map((feedback, index) => (
+      {items.map((feedback) => (
         <FeedbackCard
           key={feedback.id}
           feedback={feedback}
           canVote={canVote}
-          index={index}
         />
       ))}
     </motion.div>
@@ -91,17 +89,13 @@ export function FeedbackList({
 function FeedbackCard({
   feedback,
   canVote,
-  index,
 }: {
   feedback: FeedbackItem;
   canVote: boolean;
-  index: number;
 }) {
   const router = useRouter();
-  const [score, setScore] = React.useState(feedback.voteScore);
-  const [userVote, setUserVote] = React.useState<number | null>(
-    feedback.userVote
-  );
+  const [score, setScore] = React.useState(Math.max(0, feedback.voteScore));
+  const [userVote, setUserVote] = React.useState<1 | null>(feedback.userVote);
   const [isPending, startTransition] = React.useTransition();
   const [isHovered, setIsHovered] = React.useState(false);
 
@@ -111,19 +105,17 @@ function FeedbackCard({
 
     if (!canVote || isPending) return;
 
-    const newVote = userVote === 1 ? null : 1;
-    const scoreDiff = newVote === 1 ? (userVote === -1 ? 2 : 1) : -1;
-
-    setUserVote(newVote === 1 ? 1 : null);
-    setScore((s) => s + (userVote === 1 ? -1 : scoreDiff));
+    const isLiked = userVote === 1;
+    setUserVote(isLiked ? null : 1);
+    setScore((s) => Math.max(0, s + (isLiked ? -1 : 1)));
 
     startTransition(async () => {
       try {
-        const res = await voteOnFeedback({ feedbackId: feedback.id, value: 1 });
-        setScore(res.voteScore);
+        const res = await voteOnFeedback({ feedbackId: feedback.id });
+        setScore(Math.max(0, res.voteScore));
         setUserVote(res.userVote);
       } catch {
-        setScore(feedback.voteScore);
+        setScore(Math.max(0, feedback.voteScore));
         setUserVote(feedback.userVote);
       }
     });
@@ -161,7 +153,7 @@ function FeedbackCard({
                 animate={userVote === 1 ? { y: [0, -2, 0] } : {}}
                 transition={{ duration: 0.2 }}
               >
-                <ChevronUp
+                <ThumbsUp
                   className={cn(
                     "h-5 w-5 transition-colors",
                     userVote === 1 ? "text-vote-up" : "text-muted-foreground",
@@ -177,9 +169,7 @@ function FeedbackCard({
                   exit={{ opacity: 0, y: 8 }}
                   className={cn(
                     "text-base font-semibold tabular-nums",
-                    score > 0 && "text-vote-up",
-                    score < 0 && "text-vote-down",
-                    score === 0 && "text-muted-foreground"
+                    score > 0 ? "text-vote-up" : "text-muted-foreground"
                   )}
                 >
                   {score}

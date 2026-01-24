@@ -5,10 +5,15 @@ import { requireSession } from "@/lib/authz";
 
 export async function voteOnFeedback(input: {
   feedbackId: string;
-  value: 1 | -1;
+  /**
+   * Kept for backward compatibility with existing callers/data structures.
+   * Only `1` (like) is supported now.
+   */
+  value?: 1;
 }) {
   const session = await requireSession();
-  const { feedbackId, value } = input;
+  const { feedbackId } = input;
+  const value = 1 as const;
 
   const result = await prisma.$transaction(async (tx) => {
     const existing = await tx.vote.findUnique({
@@ -20,8 +25,7 @@ export async function voteOnFeedback(input: {
       },
     });
 
-    let delta = 0;
-    let nextUserVote: 1 | -1 | null = value;
+    let nextUserVote: 1 | null = 1;
 
     if (!existing) {
       await tx.vote.create({
@@ -31,22 +35,24 @@ export async function voteOnFeedback(input: {
           value,
         },
       });
-      delta = value;
-    } else if (existing.value === value) {
+    } else if (existing.value === 1) {
       await tx.vote.delete({ where: { id: existing.id } });
-      delta = -value;
       nextUserVote = null;
     } else {
       await tx.vote.update({
         where: { id: existing.id },
         data: { value },
       });
-      delta = value - existing.value;
     }
+
+    // Keep the denormalized score consistent: `voteScore` is the *like count*.
+    const likeCount = await tx.vote.count({
+      where: { feedbackId, value: 1 },
+    });
 
     const updated = await tx.feedback.update({
       where: { id: feedbackId },
-      data: { voteScore: { increment: delta } },
+      data: { voteScore: likeCount },
       select: { voteScore: true },
     });
 

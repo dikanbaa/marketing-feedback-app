@@ -90,7 +90,7 @@ export default async function PlatformPage(props: {
         <FeedbackList
           items={items.map((item) => ({
             ...item,
-            userVote: userVoteMap.get(item.id) ?? null,
+            userVote: userVoteMap.get(item.id) === 1 ? 1 : null,
             commentCount: item._count.comments,
             authorName: item.author.name ?? item.author.email ?? "Unknown",
           }))}

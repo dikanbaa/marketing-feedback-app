@@ -186,25 +186,19 @@ export async function mergeDuplicate(input: {
       data: { duplicateOfId: targetFeedbackId },
     });
 
-    const [targetSum, sourceSum] = await Promise.all([
-      tx.vote.aggregate({
-        where: { feedbackId: targetFeedbackId },
-        _sum: { value: true },
-      }),
-      tx.vote.aggregate({
-        where: { feedbackId: sourceFeedbackId },
-        _sum: { value: true },
-      }),
+    const [targetLikes, sourceLikes] = await Promise.all([
+      tx.vote.count({ where: { feedbackId: targetFeedbackId, value: 1 } }),
+      tx.vote.count({ where: { feedbackId: sourceFeedbackId, value: 1 } }),
     ]);
 
     await Promise.all([
       tx.feedback.update({
         where: { id: targetFeedbackId },
-        data: { voteScore: targetSum._sum.value ?? 0 },
+        data: { voteScore: targetLikes },
       }),
       tx.feedback.update({
         where: { id: sourceFeedbackId },
-        data: { voteScore: sourceSum._sum.value ?? 0 },
+        data: { voteScore: sourceLikes },
       }),
     ]);
   });

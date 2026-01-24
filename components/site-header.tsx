@@ -6,9 +6,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSession } from "next-auth/react";
+import { Bell } from "lucide-react";
 
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -21,6 +23,7 @@ export function SiteHeader() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const [scrolled, setScrolled] = React.useState(false);
+  const [unreadCount, setUnreadCount] = React.useState(0);
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -29,6 +32,36 @@ export function SiteHeader() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  React.useEffect(() => {
+    if (!session?.user) {
+      setUnreadCount(0);
+      return;
+    }
+
+    let active = true;
+
+    const loadUnread = async () => {
+      try {
+        const response = await fetch("/api/notifications/unread-count", {
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as { count?: number };
+        if (active) {
+          setUnreadCount(typeof data.count === "number" ? data.count : 0);
+        }
+      } catch {
+        if (active) setUnreadCount(0);
+      }
+    };
+
+    loadUnread();
+
+    return () => {
+      active = false;
+    };
+  }, [session?.user, pathname]);
 
   const isAdmin = session?.user?.role === "ADMIN";
 
@@ -92,6 +125,19 @@ export function SiteHeader() {
         <div className="flex items-center gap-3">
           {session?.user ? (
             <>
+              <Button asChild variant="ghost" size="icon-sm" className="relative">
+                <Link href="/notifications" aria-label="Notifications">
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <Badge
+                      variant="destructive"
+                      className="absolute -right-1 -top-1 h-5 min-w-5 rounded-full px-1 text-[10px] leading-[18px]"
+                    >
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </Badge>
+                  )}
+                </Link>
+              </Button>
               <span className="hidden text-sm text-muted-foreground sm:inline">
                 {session.user.name ?? session.user.email}
               </span>

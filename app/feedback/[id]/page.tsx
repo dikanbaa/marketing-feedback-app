@@ -26,17 +26,33 @@ export default async function FeedbackDetailPage(props: {
   if (!feedback) notFound();
 
   const canVote = !!session?.user;
-  const existingVote = session?.user
-    ? await prisma.vote.findUnique({
-        where: {
-          userId_feedbackId: {
-            userId: session.user.id,
-            feedbackId: feedback.id,
+  const [existingVote, watcherCount, isWatching] = await Promise.all([
+    session?.user
+      ? prisma.vote.findUnique({
+          where: {
+            userId_feedbackId: {
+              userId: session.user.id,
+              feedbackId: feedback.id,
+            },
           },
-        },
-        select: { value: true },
-      })
-    : null;
+          select: { value: true },
+        })
+      : Promise.resolve(null),
+    prisma.feedbackWatcher.count({
+      where: { feedbackId: feedback.id },
+    }),
+    session?.user
+      ? prisma.feedbackWatcher.findUnique({
+          where: {
+            userId_feedbackId: {
+              userId: session.user.id,
+              feedbackId: feedback.id,
+            },
+          },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+  ]);
 
   const comments = await prisma.comment.findMany({
     where: { feedbackId: feedback.id },
@@ -54,6 +70,8 @@ export default async function FeedbackDetailPage(props: {
       existingVote={existingVote}
       session={session}
       error={error}
+      watcherCount={watcherCount}
+      isWatching={!!isWatching}
     />
   );
 }

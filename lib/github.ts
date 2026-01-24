@@ -17,6 +17,12 @@ type GithubTokenCache = {
 
 let cachedToken: GithubTokenCache | null = null;
 
+function isValidEnvValue(value: string | undefined | null) {
+  if (!value) return false;
+  const normalized = value.trim();
+  return normalized.length > 0 && normalized !== "replace-me";
+}
+
 function normalizePrivateKey(value: string) {
   return value.includes("\\n") ? value.replace(/\\n/g, "\n") : value;
 }
@@ -25,15 +31,27 @@ export function isGithubConfigured() {
   const appId = process.env.GITHUB_APP_ID;
   const installationId = process.env.GITHUB_APP_INSTALLATION_ID;
   const privateKeyRaw = process.env.GITHUB_APP_PRIVATE_KEY;
-  if (appId && installationId && privateKeyRaw) return true;
-  return Boolean(process.env.GITHUB_TOKEN);
+  if (
+    isValidEnvValue(appId) &&
+    isValidEnvValue(installationId) &&
+    isValidEnvValue(privateKeyRaw)
+  ) {
+    return true;
+  }
+  return isValidEnvValue(process.env.GITHUB_TOKEN);
 }
 
 async function getInstallationToken() {
   const appId = process.env.GITHUB_APP_ID;
   const installationId = process.env.GITHUB_APP_INSTALLATION_ID;
   const privateKeyRaw = process.env.GITHUB_APP_PRIVATE_KEY;
-  if (!appId || !installationId || !privateKeyRaw) return null;
+  if (
+    !isValidEnvValue(appId) ||
+    !isValidEnvValue(installationId) ||
+    !isValidEnvValue(privateKeyRaw)
+  ) {
+    return null;
+  }
 
   if (cachedToken && cachedToken.expiresAt > Date.now() + 30_000) {
     return cachedToken.value;
@@ -80,15 +98,19 @@ async function getGithubToken() {
   const appId = process.env.GITHUB_APP_ID;
   const installationId = process.env.GITHUB_APP_INSTALLATION_ID;
   const privateKeyRaw = process.env.GITHUB_APP_PRIVATE_KEY;
-  if (appId && installationId && privateKeyRaw) {
+  if (
+    isValidEnvValue(appId) &&
+    isValidEnvValue(installationId) &&
+    isValidEnvValue(privateKeyRaw)
+  ) {
     try {
-      return await getInstallationToken();
-    } catch {
-      return null;
-    }
+      const token = await getInstallationToken();
+      if (token) return token;
+    } catch {}
   }
 
-  return process.env.GITHUB_TOKEN ?? null;
+  const token = process.env.GITHUB_TOKEN ?? null;
+  return isValidEnvValue(token) ? token : null;
 }
 
 export async function createGithubIssue(

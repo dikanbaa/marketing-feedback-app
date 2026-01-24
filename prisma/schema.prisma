@@ -30,6 +30,11 @@ enum FeedbackStatus {
   SHIPPED
 }
 
+enum NotificationType {
+  STATUS_CHANGE
+  NEW_COMMENT
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -46,6 +51,8 @@ model User {
   feedback Feedback[]
   votes    Vote[]
   comments Comment[]
+  watching FeedbackWatcher[]
+  notifications Notification[]
 }
 
 model Account {
@@ -124,6 +131,8 @@ model Feedback {
   comments    Comment[]
   screenshots Screenshot[]
   githubIssues FeedbackGithubIssue[]
+  watchers    FeedbackWatcher[]
+  notifications Notification[]
 
   @@index([platformId, createdAt])
   @@index([authorId, createdAt])
@@ -202,8 +211,47 @@ model Comment {
 
   feedbackId String
   feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  notifications Notification[]
 
   @@index([feedbackId, createdAt])
   @@index([userId, createdAt])
+}
+
+model FeedbackWatcher {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, feedbackId])
+  @@index([feedbackId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Notification {
+  id         String            @id @default(cuid())
+  type       NotificationType
+  createdAt  DateTime          @default(now())
+  readAt     DateTime?
+  statusFrom FeedbackStatus?
+  statusTo   FeedbackStatus?
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  commentId  String?
+  comment    Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([feedbackId, createdAt])
+  @@index([commentId])
+  @@index([userId, readAt])
 }
 

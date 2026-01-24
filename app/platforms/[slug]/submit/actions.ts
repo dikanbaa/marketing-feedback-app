@@ -84,6 +84,13 @@ export async function createFeedback(formData: FormData) {
     select: { id: true },
   });
 
+  await prisma.feedbackWatcher.create({
+    data: {
+      feedbackId: feedback.id,
+      userId: session.user.id,
+    },
+  });
+
   redirect(`/feedback/${feedback.id}`);
 }
 

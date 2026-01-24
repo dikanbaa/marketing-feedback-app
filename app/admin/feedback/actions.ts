@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { NotificationType } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/authz";
@@ -23,7 +24,7 @@ export async function updateFeedbackStatus(input: {
   feedbackId: string;
   status: string;
 }) {
-  await requireAdmin();
+  const session = await requireAdmin();
   const parsed = z
     .object({ feedbackId: z.string().min(1), status: statusSchema })
     .safeParse(input);
@@ -37,6 +38,7 @@ export async function updateFeedbackStatus(input: {
       description: true,
       status: true,
       platformId: true,
+      authorId: true,
       platform: {
         select: {
           name: true,
@@ -50,10 +52,38 @@ export async function updateFeedbackStatus(input: {
 
   const shouldCreateIssues =
     parsed.data.status === "PLANNED" && feedback.status !== "PLANNED";
+  const statusChanged = feedback.status !== parsed.data.status;
 
-  await prisma.feedback.update({
-    where: { id: parsed.data.feedbackId },
-    data: { status: parsed.data.status },
+  await prisma.$transaction(async (tx) => {
+    await tx.feedback.update({
+      where: { id: parsed.data.feedbackId },
+      data: { status: parsed.data.status },
+    });
+
+    if (statusChanged) {
+      const watchers = await tx.feedbackWatcher.findMany({
+        where: { feedbackId: parsed.data.feedbackId },
+        select: { userId: true },
+      });
+
+      const recipientIds = new Set(
+        [feedback.authorId, ...watchers.map((watcher) => watcher.userId)].filter(
+          (id) => id !== session.user.id
+        )
+      );
+
+      if (recipientIds.size > 0) {
+        await tx.notification.createMany({
+          data: Array.from(recipientIds).map((userId) => ({
+            userId,
+            feedbackId: parsed.data.feedbackId,
+            type: NotificationType.STATUS_CHANGE,
+            statusFrom: feedback.status,
+            statusTo: parsed.data.status,
+          })),
+        });
+      }
+    }
   });
 
   if (shouldCreateIssues) {

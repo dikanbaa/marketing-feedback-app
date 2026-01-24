@@ -3,13 +3,25 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowLeft, Calendar, MessageCircle, User, ImageIcon, X, Pencil } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  MessageCircle,
+  User,
+  ImageIcon,
+  X,
+  Pencil,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import type { Session } from "next-auth";
 
 import { addComment } from "@/app/actions/comment";
+import { setFeedbackWatchState } from "@/app/actions/watch";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { VoteButtons } from "@/components/feedback/vote-buttons";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -74,6 +86,8 @@ export function FeedbackDetail({
   existingVote,
   session,
   error,
+  isWatching,
+  watcherCount,
 }: {
   feedback: FeedbackWithRelations;
   comments: CommentWithUser[];
@@ -81,8 +95,11 @@ export function FeedbackDetail({
   existingVote: { value: number } | null;
   session: Session | null;
   error?: string;
+  isWatching: boolean;
+  watcherCount: number;
 }) {
   const canEdit = session?.user?.id === feedback.authorId;
+  const [isWatchPending, startWatchTransition] = React.useTransition();
 
   return (
     <motion.div
@@ -132,6 +149,45 @@ export function FeedbackDetail({
             }
             canVote={canVote}
           />
+          <span className="h-4 w-px bg-border" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary" className="gap-1.5">
+              <Eye className="h-3.5 w-3.5" />
+              {watcherCount} watching
+            </Badge>
+            {session?.user ? (
+              <form
+                action={() => {
+                  startWatchTransition(async () => {
+                    await setFeedbackWatchState({
+                      feedbackId: feedback.id,
+                      watching: !isWatching,
+                    });
+                  });
+                }}
+              >
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant={isWatching ? "secondary" : "outline"}
+                  disabled={isWatchPending}
+                  className="gap-1.5"
+                >
+                  {isWatching ? (
+                    <>
+                      <Eye className="h-3.5 w-3.5" />
+                      Watching
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" />
+                      Watch
+                    </>
+                  )}
+                </Button>
+              </form>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">

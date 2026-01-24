@@ -9,11 +9,13 @@ import { useSession } from "next-auth/react";
 import { Bell } from "lucide-react";
 
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
+import lightLogo from "@/public/mdy_logo_rgb_black.png";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { loadUnreadCount, selectUnreadCount } from "@/lib/store/slices/notifications-slice";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems = [
   { href: "/platforms", label: "Platforms" },
@@ -67,7 +69,15 @@ export function SiteHeader() {
               transition={{ type: "spring", stiffness: 400, damping: 25 }}
             >
               <Image
-                className="h-auto w-[140px] transition-opacity duration-200 group-hover:opacity-80 sm:w-[160px]"
+                className="h-auto w-[140px] transition-opacity duration-200 group-hover:opacity-80 sm:w-[160px] dark:hidden"
+                src={lightLogo}
+                alt="Moody's logo"
+                width={200}
+                height={40}
+                priority
+              />
+              <Image
+                className="hidden h-auto w-[140px] transition-opacity duration-200 group-hover:opacity-80 sm:w-[160px] dark:block"
                 src={darkLogo}
                 alt="Moody's logo"
                 width={200}
@@ -100,6 +110,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {session?.user ? (
             <>
               <Button asChild variant="ghost" size="icon-sm" className="relative">

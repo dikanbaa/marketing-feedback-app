@@ -14,7 +14,7 @@ type Props = {
 export const NextAuthProvider = ({ children }: Props) => {
   return (
     <Provider store={store}>
-      <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark">
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         <SessionProvider>{children}</SessionProvider>
       </ThemeProvider>
     </Provider>

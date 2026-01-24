@@ -65,25 +65,23 @@
 
 :root {
   --radius: 0.625rem;
-  /* Warm, sophisticated light theme with teal accent */
-  --background: oklch(0.985 0.002 90);
-  --foreground: oklch(0.18 0.02 260);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 260);
+  --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 260);
-  /* Rich teal primary */
+  --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.45 0.12 195);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.008 260);
-  --secondary-foreground: oklch(0.25 0.02 260);
-  --muted: oklch(0.96 0.005 260);
-  --muted-foreground: oklch(0.48 0.02 260);
-  --accent: oklch(0.95 0.015 195);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.95 0.02 195);
   --accent-foreground: oklch(0.25 0.08 195);
-  --destructive: oklch(0.55 0.22 25);
-  --border: oklch(0.91 0.005 260);
-  --input: oklch(0.91 0.005 260);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
   --ring: oklch(0.45 0.12 195);
   /* Charts - vibrant but harmonious */
   --chart-1: oklch(0.55 0.15 195);
@@ -92,13 +90,13 @@
   --chart-4: oklch(0.60 0.20 340);
   --chart-5: oklch(0.55 0.18 290);
   /* Sidebar */
-  --sidebar: oklch(0.98 0.003 260);
-  --sidebar-foreground: oklch(0.18 0.02 260);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.45 0.12 195);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.01 195);
+  --sidebar-accent: oklch(0.95 0.02 195);
   --sidebar-accent-foreground: oklch(0.25 0.08 195);
-  --sidebar-border: oklch(0.91 0.005 260);
+  --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.45 0.12 195);
   /* Status colors - semantic and accessible */
   --status-new: oklch(0.55 0.15 250);

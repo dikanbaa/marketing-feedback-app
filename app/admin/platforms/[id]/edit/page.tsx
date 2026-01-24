@@ -24,7 +24,7 @@ export default async function EditPlatformPage(props: {
   const { id } = await props.params;
   const { error } = await props.searchParams;
 
-  const [platform, platformRepos] = await Promise.all([
+  const [platform, platformRepos, faqCount] = await Promise.all([
     prisma.platform.findUnique({
       where: { id },
       select: { id: true, name: true, slug: true, description: true, color: true },
@@ -34,6 +34,7 @@ export default async function EditPlatformPage(props: {
       orderBy: [{ owner: "asc" }, { repo: "asc" }],
       select: { id: true, owner: true, repo: true },
     }),
+    prisma.platformFaq.count({ where: { platformId: id } }),
   ]);
   if (!platform) notFound();
 
@@ -97,6 +98,18 @@ export default async function EditPlatformPage(props: {
           </Button>
         </div>
       </form>
+
+      <div className="space-y-2">
+        <h2 className="text-lg font-semibold tracking-tight">FAQs</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {faqCount === 0
+            ? "No FAQs yet."
+            : `${faqCount} FAQ${faqCount === 1 ? "" : "s"} configured.`}
+        </p>
+        <Button asChild size="sm" variant="secondary">
+          <Link href={`/admin/platforms/${platform.id}/faqs`}>Manage FAQs</Link>
+        </Button>
+      </div>
 
       {githubEnabled ? (
         <div className="space-y-4">

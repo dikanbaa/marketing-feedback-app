@@ -105,6 +105,22 @@ model Platform {
 
   feedback    Feedback[]
   githubRepos PlatformGithubRepo[]
+  faqs        PlatformFaq[]
+}
+
+model PlatformFaq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  platformId String
+  platform   Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@index([platformId, position])
+  @@index([platformId, createdAt])
 }
 
 model Feedback {

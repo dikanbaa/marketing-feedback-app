@@ -106,17 +106,6 @@ export default function Home() {
         animate="visible"
         className="space-y-8 pb-16 pt-8"
       >
-        {/* Badge */}
-        <motion.div variants={itemVariants}>
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-            </span>
-            Internal Feedback Platform
-          </span>
-        </motion.div>
-
         {/* Headline */}
         <motion.div variants={itemVariants} className="space-y-4">
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">

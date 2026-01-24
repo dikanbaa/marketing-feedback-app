@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
-import { FeedbackList } from "./feedback-list";
+import { PlatformTabs } from "./platform-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +21,22 @@ export default async function PlatformPage(props: {
   });
   if (!platform) notFound();
 
-  const items = await prisma.feedback.findMany({
-    where: { platformId: platform.id },
-    orderBy: [{ voteScore: "desc" }, { createdAt: "desc" }],
-    take: 20,
-    include: {
-      author: { select: { name: true, email: true } },
-      _count: { select: { comments: true } },
-    },
-  });
+  const [items, faqs] = await Promise.all([
+    prisma.feedback.findMany({
+      where: { platformId: platform.id },
+      orderBy: [{ voteScore: "desc" }, { createdAt: "desc" }],
+      take: 20,
+      include: {
+        author: { select: { name: true, email: true } },
+        _count: { select: { comments: true } },
+      },
+    }),
+    prisma.platformFaq.findMany({
+      where: { platformId: platform.id },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      select: { id: true, question: true, answer: true },
+    }),
+  ]);
 
   const userVotes = session?.user
     ? await prisma.vote.findMany({
@@ -70,33 +77,22 @@ export default async function PlatformPage(props: {
         </Button>
       </div>
 
-      {items.length === 0 ? (
-        <div className="rounded-xl border bg-card p-12 text-center">
-          <div className="mx-auto max-w-sm space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <Plus className="h-6 w-6 text-primary" />
-            </div>
-            <p className="text-muted-foreground">
-              No feedback yet. Be the first to submit an idea.
-            </p>
-            <Button asChild variant="elegant">
-              <Link href={`/platforms/${platform.slug}/submit`}>
-                Submit feedback
-              </Link>
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <FeedbackList
-          items={items.map((item) => ({
-            ...item,
-            userVote: userVoteMap.get(item.id) === 1 ? 1 : null,
-            commentCount: item._count.comments,
-            authorName: item.author.name ?? item.author.email ?? "Unknown",
-          }))}
-          canVote={!!session?.user}
-        />
-      )}
+      <PlatformTabs
+        feedbackItems={items.map((item) => ({
+          ...item,
+          userVote: userVoteMap.get(item.id) === 1 ? 1 : null,
+          commentCount: item._count.comments,
+          authorName: item.author.name ?? item.author.email ?? "Unknown",
+        }))}
+        canVote={!!session?.user}
+        faqs={faqs}
+        platformSlug={platform.slug}
+        manageFaqsHref={
+          session?.user.role === "ADMIN"
+            ? `/admin/platforms/${platform.id}/faqs`
+            : undefined
+        }
+      />
     </div>
   );
 }

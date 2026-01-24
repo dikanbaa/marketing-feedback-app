@@ -1,0 +1,123 @@
+"use client"
+
+import Link from "next/link"
+import { Plus } from "lucide-react"
+import type { FeedbackStatus, FeedbackType } from "@prisma/client"
+
+import { FeedbackList } from "./feedback-list"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
+type FeedbackItem = {
+  id: string
+  title: string
+  description: string
+  status: FeedbackStatus
+  type: FeedbackType
+  voteScore: number
+  createdAt: Date
+  userVote: 1 | null
+  commentCount: number
+  authorName: string
+}
+
+type FaqItem = {
+  id: string
+  question: string
+  answer: string
+}
+
+export function PlatformTabs({
+  feedbackItems,
+  canVote,
+  faqs,
+  platformSlug,
+  manageFaqsHref,
+}: {
+  feedbackItems: FeedbackItem[]
+  canVote: boolean
+  faqs: FaqItem[]
+  platformSlug: string
+  manageFaqsHref?: string
+}) {
+  const canManageFaqs = Boolean(manageFaqsHref)
+
+  return (
+    <Tabs defaultValue="feedback" className="space-y-6">
+      <TabsList>
+        <TabsTrigger value="feedback">Feedback</TabsTrigger>
+        <TabsTrigger value="faqs">FAQs</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="feedback">
+        {feedbackItems.length === 0 ? (
+          <div className="rounded-xl border bg-card p-12 text-center">
+            <div className="mx-auto max-w-sm space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <Plus className="h-6 w-6 text-primary" />
+              </div>
+              <p className="text-muted-foreground">
+                No feedback yet. Be the first to submit an idea.
+              </p>
+              <Button asChild variant="elegant">
+                <Link href={`/platforms/${platformSlug}/submit`}>
+                  Submit feedback
+                </Link>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <FeedbackList items={feedbackItems} canVote={canVote} />
+        )}
+      </TabsContent>
+
+      <TabsContent value="faqs">
+        <div className="space-y-4">
+          {canManageFaqs ? (
+            <div className="flex justify-end">
+              <Button asChild size="sm" variant="secondary">
+                <Link href={manageFaqsHref!}>Manage FAQs</Link>
+              </Button>
+            </div>
+          ) : null}
+
+          {faqs.length === 0 ? (
+            <div className="rounded-xl border bg-card p-10 text-center">
+              <div className="mx-auto max-w-md space-y-3">
+                <p className="text-muted-foreground">
+                  No FAQs yet. Submit feedback or check back soon.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button asChild variant="secondary">
+                    <Link href={`/platforms/${platformSlug}/submit`}>
+                      Submit feedback
+                    </Link>
+                  </Button>
+                  {canManageFaqs ? (
+                    <Button asChild>
+                      <Link href={manageFaqsHref!}>Add FAQ</Link>
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {faqs.map((faq) => (
+                <Card key={faq.id}>
+                  <CardHeader>
+                    <CardTitle>{faq.question}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0 text-sm text-muted-foreground">
+                    {faq.answer}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </TabsContent>
+    </Tabs>
+  )
+}

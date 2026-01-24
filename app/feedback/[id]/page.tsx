@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { getWatchState } from "@/lib/feedback/watchers";
 import { FeedbackDetail } from "./feedback-detail";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function FeedbackDetailPage(props: {
   if (!feedback) notFound();
 
   const canVote = !!session?.user;
-  const [existingVote, watcherCount, isWatching] = await Promise.all([
+  const [existingVote, watchState] = await Promise.all([
     session?.user
       ? prisma.vote.findUnique({
           where: {
@@ -38,20 +39,7 @@ export default async function FeedbackDetailPage(props: {
           select: { value: true },
         })
       : Promise.resolve(null),
-    prisma.feedbackWatcher.count({
-      where: { feedbackId: feedback.id },
-    }),
-    session?.user
-      ? prisma.feedbackWatcher.findUnique({
-          where: {
-            userId_feedbackId: {
-              userId: session.user.id,
-              feedbackId: feedback.id,
-            },
-          },
-          select: { id: true },
-        })
-      : Promise.resolve(null),
+    getWatchState(prisma, { feedbackId: feedback.id, userId: session?.user?.id }),
   ]);
 
   const comments = await prisma.comment.findMany({
@@ -70,8 +58,8 @@ export default async function FeedbackDetailPage(props: {
       existingVote={existingVote}
       session={session}
       error={error}
-      watcherCount={watcherCount}
-      isWatching={!!isWatching}
+      watcherCount={watchState.watcherCount}
+      isWatching={watchState.isWatching}
     />
   );
 }

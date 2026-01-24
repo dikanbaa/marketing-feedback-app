@@ -1,40 +1,36 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { prisma } from "@/lib/db";
-import { requireSession } from "@/lib/authz";
+import { createServerAction } from "@/lib/actions/create-server-action";
 
 const notificationSchema = z.object({
   notificationId: z.string().min(1),
 });
 
-export async function markNotificationRead(input: {
-  notificationId: string;
-}) {
-  const session = await requireSession();
-  const parsed = notificationSchema.safeParse(input);
-  if (!parsed.success) redirect("/notifications");
+export const markNotificationRead = createServerAction({
+  auth: "session",
+  schema: notificationSchema,
+  onInvalidRedirect: "/notifications",
+  handler: async ({ session, input }) => {
+    await prisma.notification.updateMany({
+      where: { id: input.notificationId, userId: session.user.id },
+      data: { readAt: new Date() },
+    });
 
-  await prisma.notification.updateMany({
-    where: { id: parsed.data.notificationId, userId: session.user.id },
-    data: { readAt: new Date() },
-  });
+    return { revalidatePaths: ["/notifications"], redirectTo: "/notifications" };
+  },
+});
 
-  revalidatePath("/notifications");
-  redirect("/notifications");
-}
+export const markAllNotificationsRead = createServerAction({
+  auth: "session",
+  handler: async ({ session }) => {
+    await prisma.notification.updateMany({
+      where: { userId: session.user.id, readAt: null },
+      data: { readAt: new Date() },
+    });
 
-export async function markAllNotificationsRead() {
-  const session = await requireSession();
-
-  await prisma.notification.updateMany({
-    where: { userId: session.user.id, readAt: null },
-    data: { readAt: new Date() },
-  });
-
-  revalidatePath("/notifications");
-  redirect("/notifications");
-}
+    return { revalidatePaths: ["/notifications"], redirectTo: "/notifications" };
+  },
+});

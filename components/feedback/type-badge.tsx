@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "motion/react";
 import { Bug, Lightbulb, Sparkles, HelpCircle } from "lucide-react";
 
 import type { FeedbackType } from "@prisma/client";
 
-import { cn } from "@/lib/utils";
+import { ConfigBadge } from "@/components/feedback/config-badge";
 
 const TYPE_CONFIG: Record<
   FeedbackType,
@@ -52,33 +51,12 @@ export function TypeBadge({
   showIcon?: boolean;
   animate?: boolean;
 }) {
-  const config = TYPE_CONFIG[type];
-  const Icon = config.icon;
-
-  const badge = (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
-        config.bgClassName,
-        config.className
-      )}
-    >
-      {showIcon && <Icon className="h-3 w-3" />}
-      {config.label}
-    </span>
+  return (
+    <ConfigBadge
+      value={type}
+      config={TYPE_CONFIG}
+      showIcon={showIcon}
+      animate={animate}
+    />
   );
-
-  if (animate) {
-    return (
-      <motion.span
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 25 }}
-      >
-        {badge}
-      </motion.span>
-    );
-  }
-
-  return badge;
 }

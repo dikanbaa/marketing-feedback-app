@@ -1,11 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/authz";
+import { createServerAction } from "@/lib/actions/create-server-action";
 import { buildGithubIssueBody, createGithubIssue, isGithubConfigured } from "@/lib/github";
 
 const platformSchema = z.object({
@@ -27,158 +25,187 @@ const repoSchema = z
   .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
 
 export async function createPlatform(formData: FormData) {
-  await requireAdmin();
-
-  const parsed = platformSchema.safeParse({
-    name: formData.get("name"),
-    slug: formData.get("slug"),
-    description: formData.get("description"),
-    color: formData.get("color"),
-  });
-
-  if (!parsed.success) {
-    redirect("/admin/platforms/new?error=invalid");
-  }
-
-  const { name, slug, description, color } = parsed.data;
-
-  try {
-    await prisma.platform.create({
-      data: {
-        name,
-        slug,
-        description: description || null,
-        color: color || null,
-      },
-    });
-  } catch {
-    redirect("/admin/platforms/new?error=conflict");
-  }
-
-  revalidatePath("/platforms");
-  revalidatePath("/admin/platforms");
-  redirect("/admin/platforms");
+  return createPlatformAction(formData);
 }
 
 export async function updatePlatform(platformId: string, formData: FormData) {
-  await requireAdmin();
+  return updatePlatformAction(platformId, formData);
+}
 
-  const parsed = platformSchema.safeParse({
+export async function deletePlatform(platformId: string) {
+  return deletePlatformAction(platformId);
+}
+
+export async function addPlatformGithubRepo(platformId: string, formData: FormData) {
+  return addPlatformGithubRepoAction(platformId, formData);
+}
+
+export async function removePlatformGithubRepo(platformId: string, repoId: string) {
+  return removePlatformGithubRepoAction(platformId, repoId);
+}
+
+const createPlatformAction = createServerAction({
+  auth: "admin",
+  schema: platformSchema,
+  parse: (formData: FormData) => ({
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description"),
     color: formData.get("color"),
-  });
+  }),
+  onInvalidRedirect: "/admin/platforms/new?error=invalid",
+  handler: async ({ input }) => {
+    const { name, slug, description, color } = input;
+    try {
+      await prisma.platform.create({
+        data: {
+          name,
+          slug,
+          description: description || null,
+          color: color || null,
+        },
+      });
+    } catch {
+      return { redirectTo: "/admin/platforms/new?error=conflict" };
+    }
 
-  if (!parsed.success) {
-    redirect(`/admin/platforms/${platformId}/edit?error=invalid`);
-  }
+    return {
+      revalidatePaths: ["/platforms", "/admin/platforms"],
+      redirectTo: "/admin/platforms",
+    };
+  },
+});
 
-  const { name, slug, description, color } = parsed.data;
+const updatePlatformAction = createServerAction({
+  auth: "admin",
+  schema: platformSchema,
+  parse: (_platformId: string, formData: FormData) => ({
+    name: formData.get("name"),
+    slug: formData.get("slug"),
+    description: formData.get("description"),
+    color: formData.get("color"),
+  }),
+  onInvalidRedirect: (platformId: string) =>
+    `/admin/platforms/${platformId}/edit?error=invalid`,
+  handler: async ({ input }, platformId: string) => {
+    const { name, slug, description, color } = input;
+    try {
+      await prisma.platform.update({
+        where: { id: platformId },
+        data: {
+          name,
+          slug,
+          description: description || null,
+          color: color || null,
+        },
+      });
+    } catch {
+      return { redirectTo: `/admin/platforms/${platformId}/edit?error=conflict` };
+    }
 
-  try {
-    await prisma.platform.update({
-      where: { id: platformId },
-      data: {
-        name,
-        slug,
-        description: description || null,
-        color: color || null,
-      },
-    });
-  } catch {
-    redirect(`/admin/platforms/${platformId}/edit?error=conflict`);
-  }
+    return {
+      revalidatePaths: [
+        "/platforms",
+        "/admin/platforms",
+        `/admin/platforms/${platformId}/edit`,
+        `/platforms/${slug}`,
+      ],
+      redirectTo: "/admin/platforms",
+    };
+  },
+});
 
-  revalidatePath("/platforms");
-  revalidatePath("/admin/platforms");
-  revalidatePath(`/admin/platforms/${platformId}/edit`);
-  revalidatePath(`/platforms/${slug}`);
-  redirect("/admin/platforms");
-}
+const deletePlatformAction = createServerAction({
+  auth: "admin",
+  handler: async (_ctx, platformId: string) => {
+    await prisma.platform.delete({ where: { id: platformId } });
+    return {
+      revalidatePaths: ["/platforms", "/admin/platforms"],
+      redirectTo: "/admin/platforms",
+    };
+  },
+});
 
-export async function deletePlatform(platformId: string) {
-  await requireAdmin();
-  await prisma.platform.delete({ where: { id: platformId } });
-  revalidatePath("/platforms");
-  revalidatePath("/admin/platforms");
-  redirect("/admin/platforms");
-}
-
-export async function addPlatformGithubRepo(platformId: string, formData: FormData) {
-  await requireAdmin();
-  if (!isGithubConfigured()) {
-    redirect(`/admin/platforms/${platformId}/edit?error=github_unconfigured`);
-  }
-
-  const parsed = z.object({ repo: repoSchema }).safeParse({
+const addPlatformGithubRepoAction = createServerAction({
+  auth: "admin",
+  schema: z.object({ repo: repoSchema }),
+  parse: (_platformId: string, formData: FormData) => ({
     repo: formData.get("repo"),
-  });
+  }),
+  onInvalidRedirect: (platformId: string) =>
+    `/admin/platforms/${platformId}/edit?error=repo_invalid`,
+  handler: async ({ input }, platformId: string) => {
+    if (!isGithubConfigured()) {
+      return { redirectTo: `/admin/platforms/${platformId}/edit?error=github_unconfigured` };
+    }
 
-  if (!parsed.success) {
-    redirect(`/admin/platforms/${platformId}/edit?error=repo_invalid`);
-  }
+    const [owner, repo] = input.repo.split("/");
 
-  const [owner, repo] = parsed.data.repo.split("/");
+    const platform = await prisma.platform.findUnique({
+      where: { id: platformId },
+      select: { name: true },
+    });
+    if (!platform) {
+      return { redirectTo: `/admin/platforms/${platformId}/edit?error=repo_invalid` };
+    }
 
-  const platform = await prisma.platform.findUnique({
-    where: { id: platformId },
-    select: { name: true },
-  });
+    let platformRepo:
+      | { id: string; platformId: string; owner: string; repo: string }
+      | null = null;
+    try {
+      platformRepo = await prisma.platformGithubRepo.create({
+        data: { platformId, owner, repo },
+      });
+    } catch {
+      return { redirectTo: `/admin/platforms/${platformId}/edit?error=repo_conflict` };
+    }
 
-  if (!platform) {
-    redirect(`/admin/platforms/${platformId}/edit?error=repo_invalid`);
-  }
-
-  const platformRepo = await prisma.platformGithubRepo
-    .create({
-      data: { platformId, owner, repo },
-    })
-    .catch(() => {
-      redirect(`/admin/platforms/${platformId}/edit?error=repo_conflict`);
+    const plannedFeedback = await prisma.feedback.findMany({
+      where: { platformId, status: "PLANNED" },
+      select: { id: true, title: true, description: true },
     });
 
-  const plannedFeedback = await prisma.feedback.findMany({
-    where: { platformId, status: "PLANNED" },
-    select: { id: true, title: true, description: true },
-  });
+    for (const feedback of plannedFeedback) {
+      const result = await createGithubIssue({
+        owner,
+        repo,
+        title: feedback.title,
+        body: buildGithubIssueBody({
+          platformName: platform.name,
+          feedbackId: feedback.id,
+          description: feedback.description,
+        }),
+      });
 
-  for (const feedback of plannedFeedback) {
-    const result = await createGithubIssue({
-      owner,
-      repo,
-      title: feedback.title,
-      body: buildGithubIssueBody({
-        platformName: platform.name,
-        feedbackId: feedback.id,
-        description: feedback.description,
-      }),
+      if (!result) continue;
+
+      await prisma.feedbackGithubIssue.create({
+        data: {
+          feedbackId: feedback.id,
+          platformGithubRepoId: platformRepo.id,
+          githubIssueNumber: result.number,
+          githubIssueUrl: result.url,
+        },
+      });
+    }
+
+    return {
+      revalidatePaths: [`/admin/platforms/${platformId}/edit`, "/admin/platforms"],
+      redirectTo: `/admin/platforms/${platformId}/edit`,
+    };
+  },
+});
+
+const removePlatformGithubRepoAction = createServerAction({
+  auth: "admin",
+  handler: async (_ctx, platformId: string, repoId: string) => {
+    await prisma.platformGithubRepo.deleteMany({
+      where: { id: repoId, platformId },
     });
-
-    if (!result) continue;
-
-    await prisma.feedbackGithubIssue.create({
-      data: {
-        feedbackId: feedback.id,
-        platformGithubRepoId: platformRepo.id,
-        githubIssueNumber: result.number,
-        githubIssueUrl: result.url,
-      },
-    });
-  }
-
-  revalidatePath(`/admin/platforms/${platformId}/edit`);
-  revalidatePath("/admin/platforms");
-  redirect(`/admin/platforms/${platformId}/edit`);
-}
-
-export async function removePlatformGithubRepo(platformId: string, repoId: string) {
-  await requireAdmin();
-  await prisma.platformGithubRepo.deleteMany({
-    where: { id: repoId, platformId },
-  });
-  revalidatePath(`/admin/platforms/${platformId}/edit`);
-  revalidatePath("/admin/platforms");
-  redirect(`/admin/platforms/${platformId}/edit`);
-}
+    return {
+      revalidatePaths: [`/admin/platforms/${platformId}/edit`, "/admin/platforms"],
+      redirectTo: `/admin/platforms/${platformId}/edit`,
+    };
+  },
+});
 

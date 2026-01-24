@@ -6,6 +6,7 @@ import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
+import { watchFeedback } from "@/lib/feedback/watchers";
 
 const MAX_SCREENSHOTS = 5;
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -84,12 +85,7 @@ export async function createFeedback(formData: FormData) {
     select: { id: true },
   });
 
-  await prisma.feedbackWatcher.create({
-    data: {
-      feedbackId: feedback.id,
-      userId: session.user.id,
-    },
-  });
+  await watchFeedback(prisma, { feedbackId: feedback.id, userId: session.user.id });
 
   redirect(`/feedback/${feedback.id}`);
 }

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import {
-  AlertTriangle,
   ArrowLeft,
   Calendar,
   Copy,
@@ -20,6 +19,7 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { Input } from "@/components/ui/input";
 
 type FeedbackData = {
@@ -146,16 +146,12 @@ export function FeedbackDetail({
 
       {/* Error message */}
       {error && (
-        <motion.div
-          variants={itemVariants}
-          className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-4"
-        >
-          <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-destructive" />
-          <p className="text-sm text-destructive">
+        <motion.div variants={itemVariants}>
+          <ErrorMessage showIcon className="rounded-xl">
             {error === "self_merge"
               ? "You cannot merge an item into itself."
               : "Something went wrong. Please try again."}
-          </p>
+          </ErrorMessage>
         </motion.div>
       )}
 

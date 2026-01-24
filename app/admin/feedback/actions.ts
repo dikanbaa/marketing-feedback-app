@@ -1,13 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { NotificationType } from "@prisma/client";
 
+import { createServerAction } from "@/lib/actions/create-server-action";
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/authz";
 import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
+import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
+import { feedbackIdSchema } from "@/lib/validations/schemas";
 
 const statusSchema = z.enum([
   "NEW",
@@ -20,211 +20,221 @@ const statusSchema = z.enum([
   "SHIPPED",
 ]);
 
-export async function updateFeedbackStatus(input: {
-  feedbackId: string;
-  status: string;
-}) {
-  const session = await requireAdmin();
-  const parsed = z
-    .object({ feedbackId: z.string().min(1), status: statusSchema })
-    .safeParse(input);
-  if (!parsed.success) redirect(`/admin/feedback/${input.feedbackId}?error=invalid`);
+const updateFeedbackStatusSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  status: statusSchema,
+});
 
-  const feedback = await prisma.feedback.findUnique({
-    where: { id: parsed.data.feedbackId },
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      status: true,
-      platformId: true,
-      authorId: true,
-      platform: {
-        select: {
-          name: true,
-        },
-      },
-      githubIssues: { select: { platformGithubRepoId: true } },
-    },
-  });
-
-  if (!feedback) redirect(`/admin/feedback/${parsed.data.feedbackId}?error=invalid`);
-
-  const shouldCreateIssues =
-    parsed.data.status === "PLANNED" && feedback.status !== "PLANNED";
-  const statusChanged = feedback.status !== parsed.data.status;
-
-  await prisma.$transaction(async (tx) => {
-    await tx.feedback.update({
-      where: { id: parsed.data.feedbackId },
-      data: { status: parsed.data.status },
-    });
-
-    if (statusChanged) {
-      const watchers = await tx.feedbackWatcher.findMany({
-        where: { feedbackId: parsed.data.feedbackId },
-        select: { userId: true },
-      });
-
-      const recipientIds = new Set(
-        [feedback.authorId, ...watchers.map((watcher) => watcher.userId)].filter(
-          (id) => id !== session.user.id
-        )
-      );
-
-      if (recipientIds.size > 0) {
-        await tx.notification.createMany({
-          data: Array.from(recipientIds).map((userId) => ({
-            userId,
-            feedbackId: parsed.data.feedbackId,
-            type: NotificationType.STATUS_CHANGE,
-            statusFrom: feedback.status,
-            statusTo: parsed.data.status,
-          })),
-        });
-      }
-    }
-  });
-
-  if (shouldCreateIssues) {
-    const platformRepos = await prisma.platformGithubRepo.findMany({
-      where: { platformId: feedback.platformId },
-      select: { id: true, owner: true, repo: true },
-    });
-
-    if (platformRepos.length > 0) {
-      const existingRepoIds = new Set(
-        feedback.githubIssues.map((issue) => issue.platformGithubRepoId)
-      );
-
-      for (const repo of platformRepos) {
-        if (existingRepoIds.has(repo.id)) continue;
-
-        const result = await createGithubIssue({
-          owner: repo.owner,
-          repo: repo.repo,
-          title: feedback.title,
-          body: buildGithubIssueBody({
-            platformName: feedback.platform.name,
-            feedbackId: feedback.id,
-            description: feedback.description,
-          }),
-        });
-
-        if (!result) continue;
-
-        await prisma.feedbackGithubIssue.create({
-          data: {
-            feedbackId: feedback.id,
-            platformGithubRepoId: repo.id,
-            githubIssueNumber: result.number,
-            githubIssueUrl: result.url,
+export const updateFeedbackStatus = createServerAction({
+  auth: "admin",
+  schema: updateFeedbackStatusSchema,
+  onInvalidRedirect: (input: { feedbackId: string }) =>
+    `/admin/feedback/${input.feedbackId}?error=invalid`,
+  handler: async ({ session, input }) => {
+    const feedback = await prisma.feedback.findUnique({
+      where: { id: input.feedbackId },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        status: true,
+        platformId: true,
+        authorId: true,
+        platform: {
+          select: {
+            name: true,
           },
+        },
+        githubIssues: { select: { platformGithubRepoId: true } },
+      },
+    });
+
+    if (!feedback) {
+      return { redirectTo: `/admin/feedback/${input.feedbackId}?error=invalid` };
+    }
+
+    const shouldCreateIssues =
+      input.status === "PLANNED" && feedback.status !== "PLANNED";
+    const statusChanged = feedback.status !== input.status;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.feedback.update({
+        where: { id: input.feedbackId },
+        data: { status: input.status },
+      });
+
+      if (statusChanged) {
+        const recipientIds = await getFeedbackRecipientIds(tx, {
+          feedbackId: input.feedbackId,
+          authorId: feedback.authorId,
+          actorUserId: session.user.id,
         });
+
+        if (recipientIds.length > 0) {
+          await tx.notification.createMany({
+            data: recipientIds.map((userId) => ({
+              userId,
+              feedbackId: input.feedbackId,
+              type: NotificationType.STATUS_CHANGE,
+              statusFrom: feedback.status,
+              statusTo: input.status,
+            })),
+          });
+        }
+      }
+    });
+
+    if (shouldCreateIssues) {
+      const platformRepos = await prisma.platformGithubRepo.findMany({
+        where: { platformId: feedback.platformId },
+        select: { id: true, owner: true, repo: true },
+      });
+
+      if (platformRepos.length > 0) {
+        const existingRepoIds = new Set(
+          feedback.githubIssues.map((issue) => issue.platformGithubRepoId)
+        );
+
+        for (const repo of platformRepos) {
+          if (existingRepoIds.has(repo.id)) continue;
+
+          const result = await createGithubIssue({
+            owner: repo.owner,
+            repo: repo.repo,
+            title: feedback.title,
+            body: buildGithubIssueBody({
+              platformName: feedback.platform.name,
+              feedbackId: feedback.id,
+              description: feedback.description,
+            }),
+          });
+
+          if (!result) continue;
+
+          await prisma.feedbackGithubIssue.create({
+            data: {
+              feedbackId: feedback.id,
+              platformGithubRepoId: repo.id,
+              githubIssueNumber: result.number,
+              githubIssueUrl: result.url,
+            },
+          });
+        }
       }
     }
-  }
 
-  revalidatePath(`/feedback/${parsed.data.feedbackId}`);
-  revalidatePath(`/admin/feedback/${parsed.data.feedbackId}`);
-  revalidatePath("/admin/feedback");
-  redirect(`/admin/feedback/${parsed.data.feedbackId}`);
-}
+    return {
+      revalidatePaths: [
+        `/feedback/${input.feedbackId}`,
+        `/admin/feedback/${input.feedbackId}`,
+        "/admin/feedback",
+      ],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
 
-export async function mergeDuplicate(input: {
-  sourceFeedbackId: string;
-  targetFeedbackId: string;
-}) {
-  await requireAdmin();
-  const parsed = z
-    .object({
-      sourceFeedbackId: z.string().min(1),
-      targetFeedbackId: z.string().min(1),
-    })
-    .safeParse(input);
-  if (!parsed.success) redirect(`/admin/feedback/${input.sourceFeedbackId}?error=invalid`);
+const mergeDuplicateSchema = z.object({
+  sourceFeedbackId: feedbackIdSchema,
+  targetFeedbackId: feedbackIdSchema,
+});
 
-  const { sourceFeedbackId, targetFeedbackId } = parsed.data;
-  if (sourceFeedbackId === targetFeedbackId) {
-    redirect(`/admin/feedback/${sourceFeedbackId}?error=self_merge`);
-  }
-
-  await prisma.$transaction(async (tx) => {
-    const [source, target] = await Promise.all([
-      tx.feedback.findUnique({
-        where: { id: sourceFeedbackId },
-        select: { id: true, platformId: true },
-      }),
-      tx.feedback.findUnique({
-        where: { id: targetFeedbackId },
-        select: { id: true, platformId: true },
-      }),
-    ]);
-
-    if (!source || !target) throw new Error("Feedback not found");
-    if (source.platformId !== target.platformId) throw new Error("Platform mismatch");
-
-    const sourceVotes = await tx.vote.findMany({
-      where: { feedbackId: sourceFeedbackId },
-      select: { userId: true, value: true },
-    });
-
-    for (const v of sourceVotes) {
-      await tx.vote.upsert({
-        where: {
-          userId_feedbackId: { userId: v.userId, feedbackId: targetFeedbackId },
-        },
-        update: {},
-        create: { userId: v.userId, feedbackId: targetFeedbackId, value: v.value },
-      });
+export const mergeDuplicate = createServerAction({
+  auth: "admin",
+  schema: mergeDuplicateSchema,
+  onInvalidRedirect: (input: { sourceFeedbackId: string }) =>
+    `/admin/feedback/${input.sourceFeedbackId}?error=invalid`,
+  handler: async ({ input }) => {
+    const { sourceFeedbackId, targetFeedbackId } = input;
+    if (sourceFeedbackId === targetFeedbackId) {
+      return { redirectTo: `/admin/feedback/${sourceFeedbackId}?error=self_merge` };
     }
 
-    await tx.vote.deleteMany({ where: { feedbackId: sourceFeedbackId } });
+    await prisma.$transaction(async (tx) => {
+      const [source, target] = await Promise.all([
+        tx.feedback.findUnique({
+          where: { id: sourceFeedbackId },
+          select: { id: true, platformId: true },
+        }),
+        tx.feedback.findUnique({
+          where: { id: targetFeedbackId },
+          select: { id: true, platformId: true },
+        }),
+      ]);
 
-    await tx.feedback.update({
-      where: { id: sourceFeedbackId },
-      data: { duplicateOfId: targetFeedbackId },
+      if (!source || !target) throw new Error("Feedback not found");
+      if (source.platformId !== target.platformId) throw new Error("Platform mismatch");
+
+      const sourceVotes = await tx.vote.findMany({
+        where: { feedbackId: sourceFeedbackId },
+        select: { userId: true, value: true },
+      });
+
+      for (const v of sourceVotes) {
+        await tx.vote.upsert({
+          where: {
+            userId_feedbackId: { userId: v.userId, feedbackId: targetFeedbackId },
+          },
+          update: {},
+          create: { userId: v.userId, feedbackId: targetFeedbackId, value: v.value },
+        });
+      }
+
+      await tx.vote.deleteMany({ where: { feedbackId: sourceFeedbackId } });
+
+      await tx.feedback.update({
+        where: { id: sourceFeedbackId },
+        data: { duplicateOfId: targetFeedbackId },
+      });
+
+      const [targetLikes, sourceLikes] = await Promise.all([
+        tx.vote.count({ where: { feedbackId: targetFeedbackId, value: 1 } }),
+        tx.vote.count({ where: { feedbackId: sourceFeedbackId, value: 1 } }),
+      ]);
+
+      await Promise.all([
+        tx.feedback.update({
+          where: { id: targetFeedbackId },
+          data: { voteScore: targetLikes },
+        }),
+        tx.feedback.update({
+          where: { id: sourceFeedbackId },
+          data: { voteScore: sourceLikes },
+        }),
+      ]);
     });
 
-    const [targetLikes, sourceLikes] = await Promise.all([
-      tx.vote.count({ where: { feedbackId: targetFeedbackId, value: 1 } }),
-      tx.vote.count({ where: { feedbackId: sourceFeedbackId, value: 1 } }),
-    ]);
+    return {
+      revalidatePaths: [
+        `/admin/feedback/${sourceFeedbackId}`,
+        `/admin/feedback/${targetFeedbackId}`,
+        "/admin/feedback",
+        `/feedback/${sourceFeedbackId}`,
+        `/feedback/${targetFeedbackId}`,
+      ],
+      redirectTo: `/admin/feedback/${sourceFeedbackId}`,
+    };
+  },
+});
 
-    await Promise.all([
-      tx.feedback.update({
-        where: { id: targetFeedbackId },
-        data: { voteScore: targetLikes },
-      }),
-      tx.feedback.update({
-        where: { id: sourceFeedbackId },
-        data: { voteScore: sourceLikes },
-      }),
-    ]);
-  });
+export const clearDuplicate = createServerAction({
+  auth: "admin",
+  schema: z.object({ feedbackId: feedbackIdSchema }),
+  onInvalidRedirect: "/admin/feedback",
+  handler: async ({ input }) => {
+    await prisma.feedback.update({
+      where: { id: input.feedbackId },
+      data: { duplicateOfId: null },
+    });
 
-  revalidatePath(`/admin/feedback/${sourceFeedbackId}`);
-  revalidatePath(`/admin/feedback/${targetFeedbackId}`);
-  revalidatePath("/admin/feedback");
-  revalidatePath(`/feedback/${sourceFeedbackId}`);
-  revalidatePath(`/feedback/${targetFeedbackId}`);
-
-  redirect(`/admin/feedback/${sourceFeedbackId}`);
-}
-
-export async function clearDuplicate(input: { feedbackId: string }) {
-  await requireAdmin();
-  const parsed = z.object({ feedbackId: z.string().min(1) }).safeParse(input);
-  if (!parsed.success) redirect("/admin/feedback");
-
-  await prisma.feedback.update({
-    where: { id: parsed.data.feedbackId },
-    data: { duplicateOfId: null },
-  });
-
-  revalidatePath(`/admin/feedback/${parsed.data.feedbackId}`);
-  revalidatePath("/admin/feedback");
-  revalidatePath(`/feedback/${parsed.data.feedbackId}`);
-  redirect(`/admin/feedback/${parsed.data.feedbackId}`);
-}
+    return {
+      revalidatePaths: [
+        `/admin/feedback/${input.feedbackId}`,
+        "/admin/feedback",
+        `/feedback/${input.feedbackId}`,
+      ],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
 

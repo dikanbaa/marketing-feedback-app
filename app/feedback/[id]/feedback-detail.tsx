@@ -24,7 +24,9 @@ import { VoteButtons } from "@/components/feedback/vote-buttons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { Textarea } from "@/components/ui/textarea";
+import { FadeIn } from "@/components/ui/animated-container";
 
 type FeedbackWithRelations = {
   id: string;
@@ -233,9 +235,7 @@ export function FeedbackDetail({
           </CardHeader>
           <CardContent className="space-y-6">
             {error === "comment_invalid" && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-                Please enter a comment.
-              </div>
+              <ErrorMessage>Please enter a comment.</ErrorMessage>
             )}
 
             {session?.user ? (
@@ -259,11 +259,9 @@ export function FeedbackDetail({
             ) : (
               <div className="space-y-4">
                 {comments.map((comment, index) => (
-                  <motion.div
+                  <FadeIn
                     key={comment.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    delay={index * 0.05}
                     className={`rounded-lg border p-4 ${
                       comment.isOfficial
                         ? "border-primary/30 bg-primary/5"
@@ -286,7 +284,7 @@ export function FeedbackDetail({
                     <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
                       {comment.content}
                     </p>
-                  </motion.div>
+                  </FadeIn>
                 ))}
               </div>
             )}

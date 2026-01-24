@@ -1,11 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { prisma } from "@/lib/db";
-import { requireSession } from "@/lib/authz";
+import { createServerAction } from "@/lib/actions/create-server-action";
 
 const updateFeedbackSchema = z.object({
   feedbackId: z.string().min(1),
@@ -15,40 +13,46 @@ const updateFeedbackSchema = z.object({
 });
 
 export async function updateFeedback(formData: FormData) {
-  const session = await requireSession();
+  return updateFeedbackAction(formData);
+}
 
-  const parsed = updateFeedbackSchema.safeParse({
+const updateFeedbackAction = createServerAction({
+  auth: "session",
+  schema: updateFeedbackSchema,
+  parse: (formData: FormData) => ({
     feedbackId: formData.get("feedbackId"),
     title: formData.get("title"),
     description: formData.get("description"),
     type: formData.get("type"),
-  });
+  }),
+  onInvalidRedirect: (formData: FormData) =>
+    `/feedback/${String(formData.get("feedbackId") ?? "")}/edit?error=invalid`,
+  handler: async ({ session, input }) => {
+    const feedback = await prisma.feedback.findUnique({
+      where: { id: input.feedbackId },
+      select: { authorId: true, platform: { select: { slug: true } } },
+    });
 
-  if (!parsed.success) {
-    redirect(`/feedback/${String(formData.get("feedbackId") ?? "")}/edit?error=invalid`);
-  }
+    if (!feedback) {
+      return { redirectTo: "/platforms" };
+    }
 
-  const feedback = await prisma.feedback.findUnique({
-    where: { id: parsed.data.feedbackId },
-    select: { authorId: true, platform: { select: { slug: true } } },
-  });
+    if (feedback.authorId !== session.user.id) {
+      return { redirectTo: `/feedback/${input.feedbackId}` };
+    }
 
-  if (!feedback) redirect("/platforms");
+    await prisma.feedback.update({
+      where: { id: input.feedbackId },
+      data: {
+        title: input.title,
+        description: input.description,
+        type: input.type,
+      },
+    });
 
-  if (feedback.authorId !== session.user.id) {
-    redirect(`/feedback/${parsed.data.feedbackId}`);
-  }
-
-  await prisma.feedback.update({
-    where: { id: parsed.data.feedbackId },
-    data: {
-      title: parsed.data.title,
-      description: parsed.data.description,
-      type: parsed.data.type,
-    },
-  });
-
-  revalidatePath(`/feedback/${parsed.data.feedbackId}`);
-  revalidatePath(`/platforms/${feedback.platform.slug}`);
-  redirect(`/feedback/${parsed.data.feedbackId}`);
-}
+    return {
+      revalidatePaths: [`/feedback/${input.feedbackId}`, `/platforms/${feedback.platform.slug}`],
+      redirectTo: `/feedback/${input.feedbackId}`,
+    };
+  },
+});

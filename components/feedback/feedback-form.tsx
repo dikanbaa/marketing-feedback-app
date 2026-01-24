@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
+import { FadeIn } from "@/components/ui/animated-container";
 
 export type FeedbackFormCheckState = {
   maxTitleLength: number;
@@ -265,12 +266,7 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
 
   return (
     <div className="space-y-6">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="space-y-2"
-      >
+      <FadeIn delay={0.1} className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <label className="text-sm font-medium">Title</label>
           <span
@@ -296,14 +292,9 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
         {showValidation && titleMissing && (
           <div className="text-xs text-destructive">Required</div>
         )}
-      </motion.div>
+      </FadeIn>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="space-y-2"
-      >
+      <FadeIn delay={0.15} className="space-y-2">
         <label className="text-sm font-medium">Type</label>
         <input type="hidden" name="type" value={type} />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -338,14 +329,9 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
             );
           })}
         </div>
-      </motion.div>
+      </FadeIn>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="space-y-2"
-      >
+      <FadeIn delay={0.2} className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <label className="text-sm font-medium">Description</label>
           <span
@@ -373,16 +359,12 @@ export const FeedbackForm = React.forwardRef<FeedbackFormHandle, FeedbackFormPro
         {showValidation && descriptionMissing && (
           <div className="text-xs text-destructive">Required</div>
         )}
-      </motion.div>
+      </FadeIn>
 
       {showScreenshots && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.22 }}
-        >
+        <FadeIn delay={0.22}>
           <ScreenshotUpload value={screenshots} onChange={handleScreenshotsChange} />
-        </motion.div>
+        </FadeIn>
       )}
 
       {showAiTools && (

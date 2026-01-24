@@ -1,49 +1,32 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { prisma } from "@/lib/db";
-import { requireSession } from "@/lib/authz";
+import { createServerAction } from "@/lib/actions/create-server-action";
+import { setWatchState } from "@/lib/feedback/watchers";
+import { feedbackIdSchema } from "@/lib/validations/schemas";
 
 const watchSchema = z.object({
-  feedbackId: z.string().min(1),
+  feedbackId: feedbackIdSchema,
   watching: z.boolean(),
 });
 
-export async function setFeedbackWatchState(input: {
-  feedbackId: string;
-  watching: boolean;
-}) {
-  const session = await requireSession();
-  const parsed = watchSchema.safeParse(input);
-  if (!parsed.success) redirect(`/feedback/${input.feedbackId}?error=watch_invalid`);
-
-  if (parsed.data.watching) {
-    await prisma.feedbackWatcher.upsert({
-      where: {
-        userId_feedbackId: {
-          userId: session.user.id,
-          feedbackId: parsed.data.feedbackId,
-        },
-      },
-      update: {},
-      create: {
-        userId: session.user.id,
-        feedbackId: parsed.data.feedbackId,
-      },
+export const setFeedbackWatchState = createServerAction({
+  auth: "session",
+  schema: watchSchema,
+  onInvalidRedirect: (input: { feedbackId: string }) =>
+    `/feedback/${input.feedbackId}?error=watch_invalid`,
+  handler: async ({ session, input }) => {
+    await setWatchState(prisma, {
+      feedbackId: input.feedbackId,
+      userId: session.user.id,
+      watching: input.watching,
     });
-  } else {
-    await prisma.feedbackWatcher.deleteMany({
-      where: {
-        userId: session.user.id,
-        feedbackId: parsed.data.feedbackId,
-      },
-    });
-  }
 
-  revalidatePath(`/feedback/${parsed.data.feedbackId}`);
-  revalidatePath("/notifications");
-  redirect(`/feedback/${parsed.data.feedbackId}`);
-}
+    return {
+      revalidatePaths: [`/feedback/${input.feedbackId}`, "/notifications"],
+      redirectTo: `/feedback/${input.feedbackId}`,
+    };
+  },
+});

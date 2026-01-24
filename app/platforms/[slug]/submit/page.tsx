@@ -10,6 +10,8 @@ import { createFeedback } from "@/app/platforms/[slug]/submit/actions";
 import type { FeedbackFormCheckState, FeedbackFormHandle } from "@/components/feedback/feedback-form";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
+import { FadeIn } from "@/components/ui/animated-container";
 
 export default function SubmitFeedbackPage() {
   const params = useParams();
@@ -59,25 +61,19 @@ export default function SubmitFeedbackPage() {
         </Link>
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="space-y-2"
-      >
+      <FadeIn delay={0.15} className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Submit feedback</h1>
         <p className="text-muted-foreground">
           Share your idea, report a bug, or suggest an improvement.
         </p>
-      </motion.div>
+      </FadeIn>
 
       {error && (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          Please check the fields and try again.
+          <ErrorMessage>Please check the fields and try again.</ErrorMessage>
         </motion.div>
       )}
 
@@ -121,12 +117,7 @@ export default function SubmitFeedbackPage() {
           showValidation={showValidation}
         />
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="flex flex-wrap gap-3"
-        >
+        <FadeIn delay={0.3} className="flex flex-wrap gap-3">
           {isCheckStep ? (
             <div className="space-y-1">
               <Button
@@ -175,7 +166,7 @@ export default function SubmitFeedbackPage() {
           <Button asChild type="button" variant="outline">
             <Link href={`/platforms/${slug}`}>Cancel</Link>
           </Button>
-        </motion.div>
+        </FadeIn>
       </form>
     </motion.div>
   );

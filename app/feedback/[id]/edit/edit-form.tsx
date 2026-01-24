@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { updateFeedback } from "./actions";
 
 type FeedbackEditData = {
@@ -34,9 +35,7 @@ export function EditFeedbackForm({
       className="space-y-8"
     >
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          Please check the fields and try again.
-        </div>
+        <ErrorMessage>Please check the fields and try again.</ErrorMessage>
       )}
       <input type="hidden" name="feedbackId" value={feedback.id} />
       <FeedbackForm

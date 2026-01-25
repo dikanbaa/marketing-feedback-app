@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Layers, MessageSquareText, Settings } from "lucide-react";
+import { BarChart3, Layers, MessageSquareText, Settings } from "lucide-react";
 
 const containerVariants = {
   hidden: {},
@@ -45,6 +45,14 @@ const adminSections = [
     color: "from-chart-2/20 to-chart-2/5",
     iconColor: "text-chart-2",
   },
+  {
+    href: "/admin/stats",
+    title: "Stats",
+    description: "Platform utilization, engagement, and trends.",
+    icon: BarChart3,
+    color: "from-chart-3/20 to-chart-3/5",
+    iconColor: "text-chart-3",
+  },
 ];
 
 export function AdminDashboard() {
@@ -71,7 +79,7 @@ export function AdminDashboard() {
       {/* Admin sections */}
       <motion.div
         variants={containerVariants}
-        className="grid gap-4 sm:grid-cols-2"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         {adminSections.map((section) => (
           <motion.div key={section.href} variants={itemVariants}>

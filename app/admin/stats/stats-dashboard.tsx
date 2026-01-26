@@ -41,6 +41,14 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type StatsData = {
@@ -91,6 +99,30 @@ export type StatsData = {
     votes: number;
     comments: number;
   }[];
+  activityFeed: {
+    id: string;
+    type: "feedback" | "vote" | "comment" | "watch";
+    createdAt: string;
+    user: { id: string; name: string | null; email: string | null; image: string | null };
+    feedback: {
+      id: string;
+      title: string;
+      platform: { name: string; slug: string };
+    };
+  }[];
+  userActivity: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    image: string | null;
+    feedbackCount: number;
+    voteCount: number;
+    commentCount: number;
+    watchCount: number;
+    activityTotal: number;
+    lastActiveAt: string | null;
+  }[];
+  activityWindowDays: number;
   range: {
     days: number;
     start: string;
@@ -122,6 +154,8 @@ const platformMetricMeta = {
 
 type RangeKey = keyof typeof rangeOptions;
 type PlatformMetricKey = keyof typeof platformMetricMeta;
+type ActivityEvent = StatsData["activityFeed"][number];
+type ActivityFilter = "all" | ActivityEvent["type"];
 
 function formatAxisDate(value: string) {
   const [year, month, day] = value.split("-");
@@ -152,10 +186,43 @@ function getRangeTotals(series: StatsData["activitySeries"]) {
   );
 }
 
+function formatRelativeTime(value?: string | null) {
+  if (!value) return "No recent activity";
+  const date = new Date(value);
+  const diffMs = Date.now() - date.getTime();
+  const minutes = Math.floor(diffMs / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function getUserLabel(user: { name?: string | null; email?: string | null }) {
+  return user.name ?? user.email ?? "Unknown";
+}
+
+function getUserInitials(user: { name?: string | null; email?: string | null }) {
+  const base = user.name ?? user.email ?? "User";
+  const trimmed = base.includes("@") ? base.split("@")[0] : base;
+  const parts = trimmed.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
+  }
+  return trimmed.slice(0, 2).toUpperCase();
+}
+
 export function StatsDashboard({ data }: { data: StatsData }) {
   const [range, setRange] = React.useState<RangeKey>("30d");
   const [platformMetric, setPlatformMetric] =
     React.useState<PlatformMetricKey>("feedback");
+  const [activityFilter, setActivityFilter] = React.useState<ActivityFilter>("all");
+  const [activityUserId, setActivityUserId] = React.useState<string>("all");
+  const [focusedUserId, setFocusedUserId] = React.useState<string>(
+    () => data.userActivity[0]?.id ?? ""
+  );
 
   const activityConfig: ChartConfig = React.useMemo(
     () => ({
@@ -176,6 +243,41 @@ export function StatsDashboard({ data }: { data: StatsData }) {
     () => getRangeTotals(data.activitySeries.slice(-30)),
     [data.activitySeries]
   );
+  const activityUsers = React.useMemo(() => {
+    const map = new Map<string, ActivityEvent["user"]>();
+    for (const event of data.activityFeed) {
+      if (!map.has(event.user.id)) {
+        map.set(event.user.id, event.user);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      getUserLabel(a).localeCompare(getUserLabel(b))
+    );
+  }, [data.activityFeed]);
+  const filteredActivityFeed = React.useMemo(() => {
+    return data.activityFeed.filter((event) => {
+      if (activityFilter !== "all" && event.type !== activityFilter) return false;
+      if (activityUserId !== "all" && event.user.id !== activityUserId) return false;
+      return true;
+    });
+  }, [activityFilter, activityUserId, data.activityFeed]);
+  const visibleActivityFeed = React.useMemo(
+    () => filteredActivityFeed.slice(0, 12),
+    [filteredActivityFeed]
+  );
+  const focusedUser = React.useMemo(
+    () =>
+      data.userActivity.find((user) => user.id === focusedUserId) ??
+      data.userActivity[0] ??
+      null,
+    [data.userActivity, focusedUserId]
+  );
+  const focusedUserFeed = React.useMemo(() => {
+    if (!focusedUser?.id) return [];
+    return data.activityFeed
+      .filter((event) => event.user.id === focusedUser.id)
+      .slice(0, 6);
+  }, [data.activityFeed, focusedUser?.id]);
 
   const summaryCards = [
     {
@@ -274,6 +376,13 @@ export function StatsDashboard({ data }: { data: StatsData }) {
   const resolvedRateLabel = `${rateFormatter.format(
     data.engagement.resolutionRate * 100
   )}%`;
+  const activityMeta = {
+    feedback: { label: "Submitted", tone: "bg-chart-1/10 text-chart-1", icon: FileText },
+    vote: { label: "Voted", tone: "bg-chart-2/10 text-chart-2", icon: ThumbsUp },
+    comment: { label: "Commented", tone: "bg-chart-3/10 text-chart-3", icon: MessageSquareText },
+    watch: { label: "Watching", tone: "bg-chart-4/10 text-chart-4", icon: Eye },
+  } as const;
+  const hasUserActivity = data.userActivity.length > 0;
 
   return (
     <div className="space-y-8">
@@ -585,6 +694,221 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                 )}
               </TabsContent>
             </Tabs>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <CardTitle>Activity feed</CardTitle>
+              <CardDescription>
+                Recent submissions, votes, comments, and watchers.
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={activityUserId} onValueChange={setActivityUserId}>
+                <SelectTrigger size="sm" className="min-w-[160px]">
+                  <SelectValue placeholder="All users" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All users</SelectItem>
+                  {activityUsers.map((user) => (
+                    <SelectItem key={user.id} value={user.id}>
+                      {getUserLabel(user)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Tabs
+                value={activityFilter}
+                onValueChange={(value) => setActivityFilter(value as ActivityFilter)}
+              >
+                <TabsList>
+                  <TabsTrigger value="all">All</TabsTrigger>
+                  <TabsTrigger value="feedback">Submissions</TabsTrigger>
+                  <TabsTrigger value="vote">Votes</TabsTrigger>
+                  <TabsTrigger value="comment">Comments</TabsTrigger>
+                  <TabsTrigger value="watch">Watching</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {visibleActivityFeed.length ? (
+              <div className="space-y-3">
+                {visibleActivityFeed.map((event) => {
+                  const meta = activityMeta[event.type];
+                  const userLabel = getUserLabel(event.user);
+                  const Icon = meta.icon;
+                  return (
+                    <div
+                      key={event.id}
+                      className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex items-start gap-3">
+                        <Avatar className="size-9">
+                          <AvatarImage src={event.user.image ?? undefined} alt={userLabel} />
+                          <AvatarFallback>
+                            {getUserInitials(event.user)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-sm">
+                            <span className="font-medium">{userLabel}</span>
+                            <Badge variant="secondary" className={meta.tone}>
+                              <Icon className="h-3 w-3" />
+                              {meta.label}
+                            </Badge>
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            <Link
+                              href={`/admin/feedback/${event.feedback.id}`}
+                              className="line-clamp-1 font-medium text-foreground hover:text-primary"
+                            >
+                              {event.feedback.title}
+                            </Link>
+                            <span className="mx-1 text-muted-foreground/60">•</span>
+                            <span>{event.feedback.platform.name}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <Badge variant="outline">
+                        {formatRelativeTime(event.createdAt)}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex h-[260px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                No activity matches these filters.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1">
+                <CardTitle>User behavior</CardTitle>
+                <CardDescription>
+                  Most active contributors in the last {data.activityWindowDays} days.
+                </CardDescription>
+              </div>
+              {hasUserActivity ? (
+                <Select value={focusedUserId} onValueChange={setFocusedUserId}>
+                  <SelectTrigger size="sm" className="min-w-[150px]">
+                    <SelectValue placeholder="Pick a user" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {data.userActivity.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {getUserLabel(user)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {focusedUser ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="size-10">
+                      <AvatarImage
+                        src={focusedUser.image ?? undefined}
+                        alt={getUserLabel(focusedUser)}
+                      />
+                      <AvatarFallback>
+                        {getUserInitials(focusedUser)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div className="text-sm font-semibold">
+                        {getUserLabel(focusedUser)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {focusedUser.email ?? "No email on file"}
+                      </div>
+                    </div>
+                  </div>
+                  <Badge variant="secondary">
+                    {numberFormatter.format(focusedUser.activityTotal)} actions
+                  </Badge>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Submissions</div>
+                    <div className="text-lg font-semibold tabular-nums">
+                      {numberFormatter.format(focusedUser.feedbackCount)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Votes</div>
+                    <div className="text-lg font-semibold tabular-nums">
+                      {numberFormatter.format(focusedUser.voteCount)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Comments</div>
+                    <div className="text-lg font-semibold tabular-nums">
+                      {numberFormatter.format(focusedUser.commentCount)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Watching</div>
+                    <div className="text-lg font-semibold tabular-nums">
+                      {numberFormatter.format(focusedUser.watchCount)}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Last active</span>
+                  <Badge variant="outline">
+                    {formatRelativeTime(focusedUser.lastActiveAt)}
+                  </Badge>
+                </div>
+                <div className="space-y-2">
+                  {focusedUserFeed.length ? (
+                    focusedUserFeed.map((event) => {
+                      const meta = activityMeta[event.type];
+                      const Icon = meta.icon;
+                      return (
+                        <div
+                          key={event.id}
+                          className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Icon className="h-3 w-3" />
+                            <span className="text-foreground">{meta.label}</span>
+                            <Link
+                              href={`/admin/feedback/${event.feedback.id}`}
+                              className="line-clamp-1 text-foreground hover:text-primary"
+                            >
+                              {event.feedback.title}
+                            </Link>
+                          </div>
+                          <span>{formatRelativeTime(event.createdAt)}</span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex h-[120px] items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground">
+                      No recent activity for this user.
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex h-[320px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                No user activity yet.
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

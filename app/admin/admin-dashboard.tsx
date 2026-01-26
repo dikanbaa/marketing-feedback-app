@@ -32,7 +32,7 @@ const adminSections = [
   {
     href: "/admin/platforms",
     title: "Platforms",
-    description: "Create and edit internal platforms.",
+    description: "Create, edit and delete internal platforms.",
     icon: Layers,
     color: "from-chart-1/20 to-chart-1/5",
     iconColor: "text-chart-1",

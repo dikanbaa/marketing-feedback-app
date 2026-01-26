@@ -5,6 +5,9 @@ import { StatsDashboard, type StatsData } from "./stats-dashboard";
 export const dynamic = "force-dynamic";
 
 const RANGE_DAYS = 90;
+const ACTIVITY_FEED_LIMIT = 40;
+const ACTIVITY_EVENT_LIMIT = 20;
+const USER_ACTIVITY_DAYS = 30;
 
 const STATUS_META = [
   { key: "NEW", label: "New", color: "var(--status-new)" },
@@ -23,6 +26,8 @@ const TYPE_META = [
   { key: "BUG", label: "Bug", color: "var(--type-bug)" },
   { key: "OTHER", label: "Other", color: "var(--type-other)" },
 ] as const;
+
+type ActivityEvent = StatsData["activityFeed"][number];
 
 function toDateKey(date: Date) {
   const year = date.getFullYear();
@@ -48,6 +53,8 @@ export default async function AdminStatsPage() {
   endDate.setHours(0, 0, 0, 0);
   const startDate = new Date(endDate);
   startDate.setDate(endDate.getDate() - (RANGE_DAYS - 1));
+  const activityStartDate = new Date(endDate);
+  activityStartDate.setDate(endDate.getDate() - (USER_ACTIVITY_DAYS - 1));
 
   const [
     platformCount,
@@ -64,6 +71,14 @@ export default async function AdminStatsPage() {
     feedbackEvents,
     voteEvents,
     commentEvents,
+    recentFeedback,
+    recentVotes,
+    recentComments,
+    recentWatchers,
+    userFeedbackCounts,
+    userVoteCounts,
+    userCommentCounts,
+    userWatchCounts,
   ] = await Promise.all([
     prisma.platform.count(),
     prisma.feedback.count(),
@@ -101,6 +116,81 @@ export default async function AdminStatsPage() {
       where: { createdAt: { gte: startDate } },
       select: { createdAt: true, userId: true },
     }),
+    prisma.feedback.findMany({
+      where: { createdAt: { gte: activityStartDate } },
+      select: {
+        id: true,
+        title: true,
+        createdAt: true,
+        author: { select: { id: true, name: true, email: true, image: true } },
+        platform: { select: { name: true, slug: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: ACTIVITY_EVENT_LIMIT,
+    }),
+    prisma.vote.findMany({
+      where: { createdAt: { gte: activityStartDate } },
+      select: {
+        id: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, email: true, image: true } },
+        feedback: {
+          select: { id: true, title: true, platform: { select: { name: true, slug: true } } },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: ACTIVITY_EVENT_LIMIT,
+    }),
+    prisma.comment.findMany({
+      where: { createdAt: { gte: activityStartDate } },
+      select: {
+        id: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, email: true, image: true } },
+        feedback: {
+          select: { id: true, title: true, platform: { select: { name: true, slug: true } } },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: ACTIVITY_EVENT_LIMIT,
+    }),
+    prisma.feedbackWatcher.findMany({
+      where: { createdAt: { gte: activityStartDate } },
+      select: {
+        id: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, email: true, image: true } },
+        feedback: {
+          select: { id: true, title: true, platform: { select: { name: true, slug: true } } },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: ACTIVITY_EVENT_LIMIT,
+    }),
+    prisma.feedback.groupBy({
+      by: ["authorId"],
+      where: { createdAt: { gte: activityStartDate } },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
+    prisma.vote.groupBy({
+      by: ["userId"],
+      where: { createdAt: { gte: activityStartDate } },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
+    prisma.comment.groupBy({
+      by: ["userId"],
+      where: { createdAt: { gte: activityStartDate } },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
+    prisma.feedbackWatcher.groupBy({
+      by: ["userId"],
+      where: { createdAt: { gte: activityStartDate } },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
   ]);
 
   const dateKeys = buildDateRange(startDate, RANGE_DAYS);
@@ -128,6 +218,54 @@ export default async function AdminStatsPage() {
 
   const activitySeries = dateKeys.map((date) => activityMap.get(date)!);
 
+  const activityFeed: StatsData["activityFeed"] = [
+    ...recentFeedback.map((item): ActivityEvent => ({
+      id: `feedback-${item.id}`,
+      type: "feedback",
+      createdAt: item.createdAt.toISOString(),
+      user: item.author,
+      feedback: { id: item.id, title: item.title, platform: item.platform },
+    })),
+    ...recentVotes.map((item): ActivityEvent => ({
+      id: `vote-${item.id}`,
+      type: "vote",
+      createdAt: item.createdAt.toISOString(),
+      user: item.user,
+      feedback: {
+        id: item.feedback.id,
+        title: item.feedback.title,
+        platform: item.feedback.platform,
+      },
+    })),
+    ...recentComments.map((item): ActivityEvent => ({
+      id: `comment-${item.id}`,
+      type: "comment",
+      createdAt: item.createdAt.toISOString(),
+      user: item.user,
+      feedback: {
+        id: item.feedback.id,
+        title: item.feedback.title,
+        platform: item.feedback.platform,
+      },
+    })),
+    ...recentWatchers.map((item): ActivityEvent => ({
+      id: `watch-${item.id}`,
+      type: "watch",
+      createdAt: item.createdAt.toISOString(),
+      user: item.user,
+      feedback: {
+        id: item.feedback.id,
+        title: item.feedback.title,
+        platform: item.feedback.platform,
+      },
+    })),
+  ]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+    .slice(0, ACTIVITY_FEED_LIMIT);
+
   const active7Start = new Date(endDate);
   active7Start.setDate(endDate.getDate() - 6);
   const active30Start = new Date(endDate);
@@ -149,6 +287,105 @@ export default async function AdminStatsPage() {
     if (event.createdAt >= active7Start) active7.add(event.userId);
     if (event.createdAt >= active30Start) active30.add(event.userId);
   }
+
+  const userActivityMap = new Map<
+    string,
+    {
+      id: string;
+      feedbackCount: number;
+      voteCount: number;
+      commentCount: number;
+      watchCount: number;
+      lastActiveAt: Date | null;
+    }
+  >();
+
+  const getUserActivity = (id: string) => {
+    const existing = userActivityMap.get(id);
+    if (existing) return existing;
+    const next = {
+      id,
+      feedbackCount: 0,
+      voteCount: 0,
+      commentCount: 0,
+      watchCount: 0,
+      lastActiveAt: null,
+    };
+    userActivityMap.set(id, next);
+    return next;
+  };
+
+  const setLastActive = (entry: { lastActiveAt: Date | null }, value: Date | null) => {
+    if (!value) return;
+    if (!entry.lastActiveAt || value > entry.lastActiveAt) {
+      entry.lastActiveAt = value;
+    }
+  };
+
+  for (const entry of userFeedbackCounts) {
+    const target = getUserActivity(entry.authorId);
+    target.feedbackCount = entry._count._all;
+    setLastActive(target, entry._max.createdAt ?? null);
+  }
+
+  for (const entry of userVoteCounts) {
+    const target = getUserActivity(entry.userId);
+    target.voteCount = entry._count._all;
+    setLastActive(target, entry._max.createdAt ?? null);
+  }
+
+  for (const entry of userCommentCounts) {
+    const target = getUserActivity(entry.userId);
+    target.commentCount = entry._count._all;
+    setLastActive(target, entry._max.createdAt ?? null);
+  }
+
+  for (const entry of userWatchCounts) {
+    const target = getUserActivity(entry.userId);
+    target.watchCount = entry._count._all;
+    setLastActive(target, entry._max.createdAt ?? null);
+  }
+
+  const userActivityBase = Array.from(userActivityMap.values())
+    .map((entry) => ({
+      ...entry,
+      activityTotal:
+        entry.feedbackCount +
+        entry.voteCount +
+        entry.commentCount +
+        entry.watchCount,
+    }))
+    .sort((a, b) => {
+      const totalDiff = b.activityTotal - a.activityTotal;
+      if (totalDiff !== 0) return totalDiff;
+      return (b.lastActiveAt?.getTime() ?? 0) - (a.lastActiveAt?.getTime() ?? 0);
+    })
+    .slice(0, 8);
+
+  const userDetails = userActivityBase.length
+    ? await prisma.user.findMany({
+        where: { id: { in: userActivityBase.map((entry) => entry.id) } },
+        select: { id: true, name: true, email: true, image: true },
+      })
+    : [];
+
+  const userDetailMap = new Map(userDetails.map((user) => [user.id, user]));
+
+  const userActivity = userActivityBase.map((entry) => {
+    const details = userDetailMap.get(entry.id);
+    return {
+      id: entry.id,
+      name: details?.name ?? null,
+      email: details?.email ?? null,
+      image: details?.image ?? null,
+      feedbackCount: entry.feedbackCount,
+      voteCount: entry.voteCount,
+      commentCount: entry.commentCount,
+      watchCount: entry.watchCount,
+      activityTotal: entry.activityTotal,
+      lastActiveAt: entry.lastActiveAt ? entry.lastActiveAt.toISOString() : null,
+    };
+  });
 
   const platformMap = new Map(
     platforms.map((platform) => [
@@ -230,6 +467,9 @@ export default async function AdminStatsPage() {
     feedbackType,
     platformStats,
     activitySeries,
+    activityFeed,
+    userActivity,
+    activityWindowDays: USER_ACTIVITY_DAYS,
     range: {
       days: RANGE_DAYS,
       start: dateKeys[0],

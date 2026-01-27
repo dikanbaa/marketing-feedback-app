@@ -12,6 +12,9 @@ const notificationSchema = z.object({
 export const markNotificationRead = createServerAction({
   auth: "session",
   schema: notificationSchema,
+  parse: (formData: FormData) => ({
+    notificationId: String(formData.get("notificationId") ?? ""),
+  }),
   onInvalidRedirect: (_input: z.infer<typeof notificationSchema>) => "/notifications",
   handler: async ({ session, input }) => {
     await prisma.notification.updateMany({

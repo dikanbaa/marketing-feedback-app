@@ -125,13 +125,7 @@ function NotificationRow({ notification }: { notification: NotificationItem }) {
             <Badge>{formatStatus(notification.statusTo)}</Badge>
           </div>
         ) : null}
-        <form
-          action={(formData) => {
-            return markNotificationRead({
-              notificationId: String(formData.get("notificationId") ?? ""),
-            });
-          }}
-        >
+        <form action={markNotificationRead}>
           <input type="hidden" name="notificationId" value={notification.id} />
           <Button
             type="submit"

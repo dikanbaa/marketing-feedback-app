@@ -5,8 +5,8 @@ import { StatsDashboard, type StatsData } from "./stats-dashboard";
 export const dynamic = "force-dynamic";
 
 const RANGE_DAYS = 90;
-const ACTIVITY_FEED_LIMIT = 40;
-const ACTIVITY_EVENT_LIMIT = 20;
+const ACTIVITY_FEED_LIMIT = 120;
+const ACTIVITY_EVENT_LIMIT = 60;
 const USER_ACTIVITY_DAYS = 30;
 
 const STATUS_META = [

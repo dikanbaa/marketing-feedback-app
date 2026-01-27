@@ -50,6 +50,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 export type StatsData = {
   totals: {
@@ -220,6 +229,8 @@ export function StatsDashboard({ data }: { data: StatsData }) {
     React.useState<PlatformMetricKey>("feedback");
   const [activityFilter, setActivityFilter] = React.useState<ActivityFilter>("all");
   const [activityUserId, setActivityUserId] = React.useState<string>("all");
+  const [activityPageSize, setActivityPageSize] = React.useState(12);
+  const [activityPage, setActivityPage] = React.useState(1);
   const [focusedUserId, setFocusedUserId] = React.useState<string>(
     () => data.userActivity[0]?.id ?? ""
   );
@@ -261,10 +272,62 @@ export function StatsDashboard({ data }: { data: StatsData }) {
       return true;
     });
   }, [activityFilter, activityUserId, data.activityFeed]);
-  const visibleActivityFeed = React.useMemo(
-    () => filteredActivityFeed.slice(0, 12),
-    [filteredActivityFeed]
+
+  React.useEffect(() => {
+    setActivityPage(1);
+  }, [activityFilter, activityUserId, activityPageSize]);
+
+  const totalActivityItems = filteredActivityFeed.length;
+  const totalActivityPages = Math.max(
+    1,
+    Math.ceil(totalActivityItems / activityPageSize)
   );
+  const clampedActivityPage = Math.min(activityPage, totalActivityPages);
+  const activitySliceStart = (clampedActivityPage - 1) * activityPageSize;
+  const activitySliceEnd = activitySliceStart + activityPageSize;
+
+  React.useEffect(() => {
+    if (activityPage !== clampedActivityPage) {
+      setActivityPage(clampedActivityPage);
+    }
+  }, [activityPage, clampedActivityPage]);
+
+  const visibleActivityFeed = React.useMemo(
+    () => filteredActivityFeed.slice(activitySliceStart, activitySliceEnd),
+    [filteredActivityFeed, activitySliceStart, activitySliceEnd]
+  );
+  const activityRange = React.useMemo(() => {
+    if (!totalActivityItems) {
+      return { start: 0, end: 0, total: 0 };
+    }
+    return {
+      start: activitySliceStart + 1,
+      end: Math.min(activitySliceEnd, totalActivityItems),
+      total: totalActivityItems,
+    };
+  }, [activitySliceStart, activitySliceEnd, totalActivityItems]);
+  const activityPaginationItems = React.useMemo(() => {
+    if (totalActivityPages <= 1) return [];
+    const pages = [
+      1,
+      totalActivityPages,
+      clampedActivityPage - 1,
+      clampedActivityPage,
+      clampedActivityPage + 1,
+    ].filter((page) => page >= 1 && page <= totalActivityPages);
+    const uniquePages = Array.from(new Set(pages)).sort((a, b) => a - b);
+    const items: Array<number | "ellipsis"> = [];
+    for (const page of uniquePages) {
+      const last = items[items.length - 1];
+      if (typeof last === "number" && page - last > 1) {
+        items.push("ellipsis");
+      }
+      items.push(page);
+    }
+    return items;
+  }, [clampedActivityPage, totalActivityPages]);
+  const isPrevDisabled = clampedActivityPage <= 1;
+  const isNextDisabled = clampedActivityPage >= totalActivityPages;
   const focusedUser = React.useMemo(
     () =>
       data.userActivity.find((user) => user.id === focusedUserId) ??
@@ -735,52 +798,157 @@ export function StatsDashboard({ data }: { data: StatsData }) {
               </Tabs>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             {visibleActivityFeed.length ? (
-              <div className="space-y-3">
-                {visibleActivityFeed.map((event) => {
-                  const meta = activityMeta[event.type];
-                  const userLabel = getUserLabel(event.user);
-                  const Icon = meta.icon;
-                  return (
-                    <div
-                      key={event.id}
-                      className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>
+                      Showing{" "}
+                      <span className="font-medium text-foreground">
+                        {activityRange.start}-{activityRange.end}
+                      </span>{" "}
+                      of{" "}
+                      <span className="font-medium text-foreground">
+                        {activityRange.total}
+                      </span>
+                    </span>
+                    {totalActivityPages > 1 ? (
+                      <>
+                        <span className="hidden sm:inline text-muted-foreground/60">
+                          •
+                        </span>
+                        <span className="hidden sm:inline">
+                          Page {clampedActivityPage} of {totalActivityPages}
+                        </span>
+                      </>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">Rows</span>
+                    <Select
+                      value={String(activityPageSize)}
+                      onValueChange={(value) => setActivityPageSize(Number(value))}
                     >
-                      <div className="flex items-start gap-3">
-                        <Avatar className="size-9">
-                          <AvatarImage src={event.user.image ?? undefined} alt={userLabel} />
-                          <AvatarFallback>
-                            {getUserInitials(event.user)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2 text-sm">
-                            <span className="font-medium">{userLabel}</span>
-                            <Badge variant="secondary" className={meta.tone}>
-                              <Icon className="h-3 w-3" />
-                              {meta.label}
-                            </Badge>
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            <Link
-                              href={`/admin/feedback/${event.feedback.id}`}
-                              className="line-clamp-1 font-medium text-foreground hover:text-primary"
-                            >
-                              {event.feedback.title}
-                            </Link>
-                            <span className="mx-1 text-muted-foreground/60">•</span>
-                            <span>{event.feedback.platform.name}</span>
+                      <SelectTrigger size="sm" className="w-[90px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="8">8</SelectItem>
+                        <SelectItem value="12">12</SelectItem>
+                        <SelectItem value="24">24</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {visibleActivityFeed.map((event) => {
+                    const meta = activityMeta[event.type];
+                    const userLabel = getUserLabel(event.user);
+                    const Icon = meta.icon;
+                    return (
+                      <div
+                        key={event.id}
+                        className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex items-start gap-3">
+                          <Avatar className="size-9">
+                            <AvatarImage
+                              src={event.user.image ?? undefined}
+                              alt={userLabel}
+                            />
+                            <AvatarFallback>
+                              {getUserInitials(event.user)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                              <span className="font-medium">{userLabel}</span>
+                              <Badge variant="secondary" className={meta.tone}>
+                                <Icon className="h-3 w-3" />
+                                {meta.label}
+                              </Badge>
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              <Link
+                                href={`/admin/feedback/${event.feedback.id}`}
+                                className="line-clamp-1 font-medium text-foreground hover:text-primary"
+                              >
+                                {event.feedback.title}
+                              </Link>
+                              <span className="mx-1 text-muted-foreground/60">
+                                •
+                              </span>
+                              <span>{event.feedback.platform.name}</span>
+                            </div>
                           </div>
                         </div>
+                        <Badge variant="outline">
+                          {formatRelativeTime(event.createdAt)}
+                        </Badge>
                       </div>
-                      <Badge variant="outline">
-                        {formatRelativeTime(event.createdAt)}
-                      </Badge>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+                {totalActivityPages > 1 ? (
+                  <Pagination>
+                    <PaginationContent className="flex-wrap">
+                      <PaginationItem>
+                        <PaginationPrevious
+                          href="#"
+                          aria-disabled={isPrevDisabled}
+                          tabIndex={isPrevDisabled ? -1 : 0}
+                          className={
+                            isPrevDisabled ? "pointer-events-none opacity-50" : undefined
+                          }
+                          onClick={(event) => {
+                            event.preventDefault();
+                            if (!isPrevDisabled) {
+                              setActivityPage(clampedActivityPage - 1);
+                            }
+                          }}
+                        />
+                      </PaginationItem>
+                      {activityPaginationItems.map((item, index) =>
+                        item === "ellipsis" ? (
+                          <PaginationItem key={`ellipsis-${index}`}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        ) : (
+                          <PaginationItem key={item}>
+                            <PaginationLink
+                              href="#"
+                              isActive={item === clampedActivityPage}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                setActivityPage(item);
+                              }}
+                            >
+                              {item}
+                            </PaginationLink>
+                          </PaginationItem>
+                        )
+                      )}
+                      <PaginationItem>
+                        <PaginationNext
+                          href="#"
+                          aria-disabled={isNextDisabled}
+                          tabIndex={isNextDisabled ? -1 : 0}
+                          className={
+                            isNextDisabled ? "pointer-events-none opacity-50" : undefined
+                          }
+                          onClick={(event) => {
+                            event.preventDefault();
+                            if (!isNextDisabled) {
+                              setActivityPage(clampedActivityPage + 1);
+                            }
+                          }}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                ) : null}
+              </>
             ) : (
               <div className="flex h-[260px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
                 No activity matches these filters.

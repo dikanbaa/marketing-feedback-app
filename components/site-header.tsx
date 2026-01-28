@@ -6,16 +6,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSession } from "next-auth/react";
-import { Bell } from "lucide-react";
-
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import lightLogo from "@/public/mdy_logo_rgb_black.png";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { loadUnreadCount, selectUnreadCount } from "@/lib/store/slices/notifications-slice";
+import { useAppDispatch } from "@/lib/store/hooks";
+import { loadUnreadCount } from "@/lib/store/slices/notifications-slice";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationsDropdown } from "@/components/notifications/notifications-dropdown";
 
 const navItems = [
   { href: "/platforms", label: "Platforms" },
@@ -28,7 +26,6 @@ export function SiteHeader() {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
   const [scrolled, setScrolled] = React.useState(false);
-  const unreadCount = useAppSelector(selectUnreadCount);
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -113,19 +110,7 @@ export function SiteHeader() {
           <ThemeToggle />
           {session?.user ? (
             <>
-              <Button asChild variant="ghost" size="icon-sm" className="relative">
-                <Link href="/notifications" aria-label="Notifications">
-                  <Bell className="h-4 w-4" />
-                  {unreadCount > 0 && (
-                    <Badge
-                      variant="destructive"
-                      className="absolute -right-1 -top-1 h-5 min-w-5 rounded-full px-1 text-[10px] leading-[18px]"
-                    >
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </Badge>
-                  )}
-                </Link>
-              </Button>
+              <NotificationsDropdown />
               <span className="hidden text-sm text-muted-foreground sm:inline">
                 {session.user.name ?? session.user.email}
               </span>

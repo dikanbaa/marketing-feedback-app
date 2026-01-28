@@ -25,7 +25,7 @@ export const setFeedbackWatchState = createServerAction({
     });
 
     return {
-      revalidatePaths: [`/feedback/${input.feedbackId}`, "/notifications"],
+      revalidatePaths: [`/feedback/${input.feedbackId}`],
       redirectTo: `/feedback/${input.feedbackId}`,
     };
   },

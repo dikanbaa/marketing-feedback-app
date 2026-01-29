@@ -114,6 +114,10 @@ const feedbackFormSlice = createSlice({
       state.type = action.payload;
       state.successSubtype =
         action.payload === "SUCCESS" ? state.successSubtype ?? "SUCCESS_STORY" : null;
+      if (action.payload === "SUCCESS") {
+        state.questions = [];
+        state.answers = {};
+      }
     },
     setSuccessSubtype(state, action: PayloadAction<SuccessSubtype | null>) {
       state.successSubtype = action.payload;
@@ -217,7 +221,8 @@ export const runAnalysis =
     dispatch(setAnalysisError(false));
 
     try {
-      const [dupesRes, clarifyRes, categorizeRes] = await Promise.all([
+      const shouldClarify = state.type !== "SUCCESS";
+      const [dupesRes, categorizeRes, clarifyRes] = await Promise.all([
         fetch("/api/llm/duplicates", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -227,26 +232,28 @@ export const runAnalysis =
             description,
           }),
         }),
-        fetch("/api/llm/clarify", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title, description }),
-        }),
         fetch("/api/llm/categorize", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ title, description }),
         }),
+        shouldClarify
+          ? fetch("/api/llm/clarify", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ title, description, type: state.type }),
+            })
+          : Promise.resolve(null),
       ]);
 
       const dupesJson = dupesRes.ok
         ? ((await dupesRes.json()) as { duplicates?: DuplicateItem[] })
         : {};
-      const clarifyJson = clarifyRes.ok
-        ? ((await clarifyRes.json()) as { questions?: ClarifyingQuestion[] })
-        : {};
       const categorizeJson = categorizeRes.ok
         ? ((await categorizeRes.json()) as { type?: FeedbackType })
+        : {};
+      const clarifyJson = clarifyRes && clarifyRes.ok
+        ? ((await clarifyRes.json()) as { questions?: ClarifyingQuestion[] })
         : {};
 
       const latest = selectFeedbackFormState(getState());
@@ -254,7 +261,9 @@ export const runAnalysis =
       if (latestKey !== analysisKey) return null;
 
       const nextDuplicates = Array.isArray(dupesJson.duplicates) ? dupesJson.duplicates : [];
-      const nextQuestions = Array.isArray(clarifyJson.questions) ? clarifyJson.questions : [];
+      const nextType = categorizeJson.type && latest.type === "OTHER" ? categorizeJson.type : latest.type;
+      const rawQuestions = Array.isArray(clarifyJson.questions) ? clarifyJson.questions : [];
+      const nextQuestions = nextType === "SUCCESS" ? [] : rawQuestions;
 
       if (categorizeJson.type && latest.type === "OTHER") {
         dispatch(setType(categorizeJson.type));

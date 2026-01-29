@@ -1,11 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { Button } from "@/components/ui/button";
-import { PlatformTabs } from "./platform-tabs";
+import { PlatformView } from "./platform-view";
 
 export const dynamic = "force-dynamic";
 
@@ -51,49 +48,22 @@ export default async function PlatformPage(props: {
   const userVoteMap = new Map(userVotes.map((v) => [v.feedbackId, v.value]));
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">
-              {platform.name}
-            </h1>
-            {platform.color && (
-              <span
-                className="h-3 w-3 rounded-full ring-2 ring-background"
-                style={{ backgroundColor: platform.color }}
-              />
-            )}
-          </div>
-          <p className="text-muted-foreground">
-            {platform.description ?? "Feedback and ideas"}
-          </p>
-        </div>
-        <Button asChild size="lg" variant="elegant" className="group gap-2">
-          <Link href={`/platforms/${platform.slug}/submit`}>
-            <Plus className="h-4 w-4" />
-            Submit feedback
-          </Link>
-        </Button>
-      </div>
-
-      <PlatformTabs
-        feedbackItems={items.map((item) => ({
-          ...item,
-          userVote: userVoteMap.get(item.id) === 1 ? 1 : null,
-          commentCount: item._count.comments,
-          authorName: item.author.name ?? item.author.email ?? "Unknown",
-          successSubtype: item.successSubtype ?? null,
-        }))}
-        canVote={!!session?.user}
-        faqs={faqs}
-        platformSlug={platform.slug}
-        manageFaqsHref={
-          session?.user.role === "ADMIN"
-            ? `/admin/platforms/${platform.id}/faqs`
-            : undefined
-        }
-      />
-    </div>
+    <PlatformView
+      platform={platform}
+      feedbackItems={items.map((item) => ({
+        ...item,
+        userVote: userVoteMap.get(item.id) === 1 ? 1 : null,
+        commentCount: item._count.comments,
+        authorName: item.author.name ?? item.author.email ?? "Unknown",
+        successSubtype: item.successSubtype ?? null,
+      }))}
+      canVote={!!session?.user}
+      faqs={faqs}
+      manageFaqsHref={
+        session?.user.role === "ADMIN"
+          ? `/admin/platforms/${platform.id}/faqs`
+          : undefined
+      }
+    />
   );
 }

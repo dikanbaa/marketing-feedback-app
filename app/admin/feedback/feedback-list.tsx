@@ -14,9 +14,9 @@ import {
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 
 import { StatusBadge } from "@/components/feedback/status-badge";
+import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
-import { Badge } from "@/components/ui/badge";
-import { SUCCESS_SUBTYPE_LABELS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
+import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 
 type FeedbackItem = {
   id: string;
@@ -173,9 +173,11 @@ export function FeedbackList({ feedback }: { feedback: FeedbackItem[] }) {
                       <StatusBadge status={f.status} animate={false} />
                       <TypeBadge type={f.type} animate={false} />
                       {f.type === "SUCCESS" && f.successSubtype ? (
-                        <Badge variant="secondary" className="text-xs">
-                          {SUCCESS_SUBTYPE_LABELS[f.successSubtype]}
-                        </Badge>
+                        <SuccessSubtypeBadge
+                          subtype={f.successSubtype}
+                          size="sm"
+                          animate={false}
+                        />
                       ) : null}
                       {f.duplicateOf && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 
-type FeedbackItem = {
+export type FeedbackItem = {
   id: string
   title: string
   description: string
@@ -24,11 +24,13 @@ type FeedbackItem = {
   successSubtype: SuccessSubtype | null
 }
 
-type FaqItem = {
+export type FaqItem = {
   id: string
   question: string
   answer: string
 }
+
+export type PlatformTabValue = "feedback" | "success" | "faqs"
 
 export function PlatformTabs({
   feedbackItems,
@@ -36,19 +38,34 @@ export function PlatformTabs({
   faqs,
   platformSlug,
   manageFaqsHref,
+  value,
+  onValueChange,
 }: {
   feedbackItems: FeedbackItem[]
   canVote: boolean
   faqs: FaqItem[]
   platformSlug: string
   manageFaqsHref?: string
+  value?: PlatformTabValue
+  onValueChange?: (value: PlatformTabValue) => void
 }) {
   const canManageFaqs = Boolean(manageFaqsHref)
   const successItems = feedbackItems.filter((item) => item.type === "SUCCESS")
   const standardItems = feedbackItems.filter((item) => item.type !== "SUCCESS")
+  const handleValueChange = onValueChange
+    ? (nextValue: string) => {
+        if (nextValue === "feedback" || nextValue === "success" || nextValue === "faqs") {
+          onValueChange(nextValue)
+        }
+      }
+    : undefined
+  const tabsProps =
+    value !== undefined
+      ? { value, onValueChange: handleValueChange }
+      : { defaultValue: "feedback" as const }
 
   return (
-    <Tabs defaultValue="feedback" className="space-y-6">
+    <Tabs {...tabsProps} className="space-y-6">
       <TabsList>
         <TabsTrigger value="feedback">Feedback</TabsTrigger>
         <TabsTrigger value="success">What Went Well</TabsTrigger>
@@ -95,7 +112,7 @@ export function PlatformTabs({
             </div>
           </div>
         ) : (
-          <FeedbackList items={successItems} canVote={canVote} />
+          <FeedbackList items={successItems} canVote={canVote} variant="success" />
         )}
       </TabsContent>
 

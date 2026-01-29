@@ -3,14 +3,15 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { ThumbsUp, MessageCircle, Clock } from "lucide-react";
+import { ThumbsUp, MessageCircle, Clock, Trophy } from "lucide-react";
 
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 
 import { StatusBadge } from "@/components/feedback/status-badge";
+import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
-import { Badge } from "@/components/ui/badge";
-import { SUCCESS_SUBTYPE_LABELS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { hydrateVotes, selectVoteEntry, toggleVote } from "@/lib/store/slices/votes-slice";
@@ -68,9 +69,11 @@ function formatRelativeDate(date: Date) {
 export function FeedbackList({
   items,
   canVote,
+  variant = "standard",
 }: {
   items: FeedbackItem[];
   canVote: boolean;
+  variant?: "standard" | "success";
 }) {
   const dispatch = useAppDispatch();
 
@@ -91,13 +94,16 @@ export function FeedbackList({
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-2"
+      className={cn(
+        variant === "success" ? "grid gap-4 md:grid-cols-2" : "space-y-2"
+      )}
     >
       {items.map((feedback) => (
         <FeedbackCard
           key={feedback.id}
           feedback={feedback}
           canVote={canVote}
+          variant={variant}
         />
       ))}
     </motion.div>
@@ -107,9 +113,11 @@ export function FeedbackList({
 function FeedbackCard({
   feedback,
   canVote,
+  variant,
 }: {
   feedback: FeedbackItem;
   canVote: boolean;
+  variant: "standard" | "success";
 }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -129,6 +137,86 @@ function FeedbackCard({
 
   function handleCardClick() {
     router.push(`/feedback/${feedback.id}`);
+  }
+
+  if (variant === "success") {
+    return (
+      <motion.div variants={itemVariants}>
+        <Card
+          onClick={handleCardClick}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          className={cn(
+            "group relative cursor-pointer overflow-hidden border-type-success/20 bg-gradient-to-br from-type-success/10 via-card to-card py-5 shadow-sm transition-all duration-200 hover:border-type-success/40 hover:shadow-lg hover:shadow-primary/10 card-glow"
+          )}
+        >
+          <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-type-success/15 blur-2xl opacity-70 transition-opacity duration-300 group-hover:opacity-100" />
+          <CardHeader className="relative pb-3">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-type-success/20 bg-type-success/10 text-type-success">
+                    <Trophy className="h-4 w-4" />
+                  </span>
+                  {feedback.successSubtype ? (
+                    <SuccessSubtypeBadge
+                      subtype={feedback.successSubtype}
+                      size="md"
+                    />
+                  ) : (
+                    <TypeBadge
+                      type={feedback.type}
+                      showIcon={false}
+                      animate={false}
+                    />
+                  )}
+                </div>
+                <CardTitle className="text-lg leading-snug tracking-tight transition-colors group-hover:text-primary">
+                  {feedback.title}
+                </CardTitle>
+              </div>
+              <button
+                type="button"
+                onClick={handleVote}
+                disabled={!canVote || isPending}
+                aria-label={userVote === 1 ? "Remove vote" : "Upvote"}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums transition-all",
+                  "bg-background/80 text-muted-foreground",
+                  canVote && "hover:border-primary/40 hover:text-foreground",
+                  userVote === 1 && "border-vote-up/30 bg-vote-up/10 text-vote-up",
+                  isPending && "opacity-60"
+                )}
+              >
+                <ThumbsUp
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    userVote === 1 ? "text-vote-up" : "text-muted-foreground"
+                  )}
+                />
+                <span>{score}</span>
+              </button>
+            </div>
+          </CardHeader>
+          <CardContent className="relative space-y-3 pt-0">
+            <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
+              {feedback.description}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <MessageCircle className="h-3.5 w-3.5" />
+                {feedback.commentCount}
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" />
+                {formatRelativeDate(feedback.createdAt)}
+              </span>
+              <span className="hidden sm:inline">by {feedback.authorName}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    );
   }
 
   return (
@@ -204,9 +292,11 @@ function FeedbackCard({
               <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <TypeBadge type={feedback.type} animate={false} showIcon />
                 {feedback.type === "SUCCESS" && feedback.successSubtype ? (
-                  <Badge variant="secondary" className="text-xs">
-                    {SUCCESS_SUBTYPE_LABELS[feedback.successSubtype]}
-                  </Badge>
+                  <SuccessSubtypeBadge
+                    subtype={feedback.successSubtype}
+                    size="sm"
+                    animate={false}
+                  />
                 ) : null}
                 <span className="flex items-center gap-1">
                   <MessageCircle className="h-3.5 w-3.5" />

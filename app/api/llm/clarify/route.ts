@@ -7,6 +7,10 @@ export const runtime = "nodejs";
 export const POST = createAuthedJsonRoute({
   schema: llmTitleDescriptionBodySchema,
   handler: async ({ input }) => {
+    if (input.type === "SUCCESS") {
+      return { questions: [] };
+    }
+
     const questions: ClarifyingQuestion[] = await generateClarifyingQuestions({
       title: input.title,
       description: input.description,

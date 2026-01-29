@@ -19,6 +19,7 @@ import type { Session } from "next-auth";
 import { addComment } from "@/app/actions/comment";
 import { setFeedbackWatchState } from "@/app/actions/watch";
 import { StatusBadge } from "@/components/feedback/status-badge";
+import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { VoteButtons } from "@/components/feedback/vote-buttons";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Textarea } from "@/components/ui/textarea";
 import { FadeIn } from "@/components/ui/animated-container";
-import { SUCCESS_SUBTYPE_LABELS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
+import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 
 type FeedbackWithRelations = {
   id: string;
@@ -141,9 +142,7 @@ export function FeedbackDetail({
           <StatusBadge status={feedback.status} />
           <TypeBadge type={feedback.type} />
           {feedback.type === "SUCCESS" && feedback.successSubtype ? (
-            <Badge variant="secondary">
-              {SUCCESS_SUBTYPE_LABELS[feedback.successSubtype]}
-            </Badge>
+            <SuccessSubtypeBadge subtype={feedback.successSubtype} size="md" />
           ) : null}
           <span className="h-4 w-px bg-border" />
           <VoteButtons

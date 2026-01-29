@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
+import { SuccessSubtypeOption } from "@/components/feedback/success-subtype-badge";
 import { FadeIn } from "@/components/ui/animated-container";
 import { SUCCESS_SUBTYPE_OPTIONS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
@@ -55,6 +56,7 @@ type FeedbackFormProps = {
   initialDescription?: string;
   showAiTools?: boolean;
   showScreenshots?: boolean;
+  showTypeOptions?: boolean;
 };
 
 export function FeedbackForm(props: FeedbackFormProps) {
@@ -68,6 +70,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
     initialDescription = "",
     showAiTools = true,
     showScreenshots = true,
+    showTypeOptions = true,
   } = props;
 
   const dispatch = useAppDispatch();
@@ -159,6 +162,9 @@ export function FeedbackForm(props: FeedbackFormProps) {
 
   return (
     <div className="space-y-6">
+      <input type="hidden" name="type" value={type} />
+      <input type="hidden" name="successSubtype" value={successSubtype ?? ""} />
+
       <FadeIn delay={0.1} className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <label className="text-sm font-medium">Title</label>
@@ -187,65 +193,61 @@ export function FeedbackForm(props: FeedbackFormProps) {
         )}
       </FadeIn>
 
-      <FadeIn delay={0.15} className="space-y-2">
-        <label className="text-sm font-medium">Type</label>
-        <input type="hidden" name="type" value={type} />
-        <input type="hidden" name="successSubtype" value={successSubtype ?? ""} />
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {feedbackTypes.map((t) => {
-            const isSelected = type === t.value;
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.value}
-                type="button"
-                onClick={() => dispatch(setType(t.value))}
-                className={`relative flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-all ${
-                  isSelected
-                    ? "border-primary bg-primary/5 text-primary"
-                    : "border-border bg-card hover:border-primary/30 hover:bg-primary/5"
-                }`}
-              >
-                {Icon && (
-                  <Icon
-                    className={`h-5 w-5 shrink-0 ${isSelected ? t.color : "text-muted-foreground"}`}
-                  />
-                )}
-                <span>{t.label}</span>
-                {isSelected && (
-                  <motion.div
-                    layoutId="type-indicator"
-                    className="absolute inset-0 rounded-lg border-2 border-primary"
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </FadeIn>
-
-      {type === "SUCCESS" && (
-        <FadeIn delay={0.18} className="space-y-2">
-          <label className="text-sm font-medium">Success type</label>
-          <div className="flex flex-wrap gap-2">
-            {SUCCESS_SUBTYPE_OPTIONS.map((option) => {
-              const isSelected = successSubtype === option.value;
+      {showTypeOptions && (
+        <FadeIn delay={0.15} className="space-y-2">
+          <label className="text-sm font-medium">Type</label>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {feedbackTypes.map((t) => {
+              const isSelected = type === t.value;
+              const Icon = t.icon;
               return (
                 <button
-                  key={option.value}
+                  key={t.value}
                   type="button"
-                  onClick={() => dispatch(setSuccessSubtype(option.value))}
-                  className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
+                  onClick={() => dispatch(setType(t.value))}
+                  className={`relative flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-all ${
                     isSelected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card hover:border-primary/50 hover:bg-primary/5"
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-border bg-card hover:border-primary/30 hover:bg-primary/5"
                   }`}
                 >
-                  {option.label}
+                  {Icon && (
+                    <Icon
+                      className={`h-5 w-5 shrink-0 ${isSelected ? t.color : "text-muted-foreground"}`}
+                    />
+                  )}
+                  <span>{t.label}</span>
+                  {isSelected && (
+                    <motion.div
+                      layoutId="type-indicator"
+                      className="absolute inset-0 rounded-lg border-2 border-primary"
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    />
+                  )}
                 </button>
               );
             })}
+          </div>
+        </FadeIn>
+      )}
+
+      {type === "SUCCESS" && (
+        <FadeIn delay={0.18} className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="sr-only">Success type</span>
+            <span className="text-xs text-muted-foreground">
+              Pick the highlight
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {SUCCESS_SUBTYPE_OPTIONS.map((option) => (
+              <SuccessSubtypeOption
+                key={option.value}
+                subtype={option.value}
+                isSelected={successSubtype === option.value}
+                onSelect={(value) => dispatch(setSuccessSubtype(value))}
+              />
+            ))}
           </div>
         </FadeIn>
       )}

@@ -21,6 +21,7 @@ export default function SubmitFeedbackPage() {
   const error = searchParams.get("error");
   const typeParam = searchParams.get("type");
   const initialType = typeParam === "success" ? "SUCCESS" : undefined;
+  const isSuccessFlow = initialType === "SUCCESS";
 
   const dispatch = useAppDispatch();
   const [isPending, startTransition] = React.useTransition();
@@ -101,6 +102,7 @@ export default function SubmitFeedbackPage() {
             screenshotsRef.current = files;
           }}
           showValidation={showValidation}
+          showTypeOptions={!isSuccessFlow}
         />
 
         <FadeIn delay={0.3} className="flex flex-wrap gap-3">

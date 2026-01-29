@@ -16,6 +16,15 @@ enum FeedbackType {
   BUG
   FEATURE
   IMPROVEMENT
+  SUCCESS
+  OTHER
+}
+
+enum SuccessSubtype {
+  SUCCESS_STORY
+  TIME_SAVED
+  BEST_FEATURE
+  TIPS
   OTHER
 }
 
@@ -128,6 +137,7 @@ model Feedback {
   title         String
   description   String
   type          FeedbackType   @default(OTHER)
+  successSubtype SuccessSubtype?
   status        FeedbackStatus @default(NEW)
   voteScore     Int            @default(0)
   createdAt     DateTime       @default(now())

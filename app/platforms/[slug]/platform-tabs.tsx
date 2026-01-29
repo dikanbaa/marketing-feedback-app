@@ -1,13 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { Plus } from "lucide-react"
+import { Plus, Trophy } from "lucide-react"
 import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 
 import { FeedbackList } from "./feedback-list"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 
 type FeedbackItem = {
   id: string
@@ -20,6 +21,7 @@ type FeedbackItem = {
   userVote: 1 | null
   commentCount: number
   authorName: string
+  successSubtype: SuccessSubtype | null
 }
 
 type FaqItem = {
@@ -42,16 +44,19 @@ export function PlatformTabs({
   manageFaqsHref?: string
 }) {
   const canManageFaqs = Boolean(manageFaqsHref)
+  const successItems = feedbackItems.filter((item) => item.type === "SUCCESS")
+  const standardItems = feedbackItems.filter((item) => item.type !== "SUCCESS")
 
   return (
     <Tabs defaultValue="feedback" className="space-y-6">
       <TabsList>
         <TabsTrigger value="feedback">Feedback</TabsTrigger>
+        <TabsTrigger value="success">What Went Well</TabsTrigger>
         <TabsTrigger value="faqs">FAQs</TabsTrigger>
       </TabsList>
 
       <TabsContent value="feedback">
-        {feedbackItems.length === 0 ? (
+        {standardItems.length === 0 ? (
           <div className="rounded-xl border bg-card p-12 text-center">
             <div className="mx-auto max-w-sm space-y-3">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
@@ -68,7 +73,29 @@ export function PlatformTabs({
             </div>
           </div>
         ) : (
-          <FeedbackList items={feedbackItems} canVote={canVote} />
+          <FeedbackList items={standardItems} canVote={canVote} />
+        )}
+      </TabsContent>
+
+      <TabsContent value="success">
+        {successItems.length === 0 ? (
+          <div className="rounded-xl border bg-card p-12 text-center">
+            <div className="mx-auto max-w-sm space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <Trophy className="h-6 w-6 text-primary" />
+              </div>
+              <p className="text-muted-foreground">
+                Celebrate wins and share what’s working well.
+              </p>
+              <Button asChild variant="elegant">
+                <Link href={`/platforms/${platformSlug}/submit?type=success`}>
+                  Share a success
+                </Link>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <FeedbackList items={successItems} canVote={canVote} />
         )}
       </TabsContent>
 

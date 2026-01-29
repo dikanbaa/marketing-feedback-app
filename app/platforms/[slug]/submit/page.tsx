@@ -19,6 +19,8 @@ export default function SubmitFeedbackPage() {
   const searchParams = useSearchParams();
   const slug = params.slug as string;
   const error = searchParams.get("error");
+  const typeParam = searchParams.get("type");
+  const initialType = typeParam === "success" ? "SUCCESS" : undefined;
 
   const dispatch = useAppDispatch();
   const [isPending, startTransition] = React.useTransition();
@@ -93,6 +95,8 @@ export default function SubmitFeedbackPage() {
         <input type="hidden" name="platformSlug" value={slug} />
         <FeedbackForm
           platformSlug={slug}
+          initialType={initialType}
+          initialSuccessSubtype={initialType === "SUCCESS" ? "SUCCESS_STORY" : null}
           onScreenshotsChange={(files) => {
             screenshotsRef.current = files;
           }}

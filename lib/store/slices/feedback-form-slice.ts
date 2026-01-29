@@ -1,8 +1,9 @@
 import { createSelector, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { AppDispatch, RootState } from "../store";
+import type { SuccessSubtype } from "@/lib/feedback/success-subtype";
 
-export type FeedbackType = "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
+export type FeedbackType = "BUG" | "FEATURE" | "IMPROVEMENT" | "SUCCESS" | "OTHER";
 
 export type DuplicateItem = {
   id: string;
@@ -35,6 +36,7 @@ type FeedbackFormState = {
   title: string;
   description: string;
   type: FeedbackType;
+  successSubtype: SuccessSubtype | null;
   showAiTools: boolean;
   analysisState: "idle" | "analyzing" | "done";
   analysisError: boolean;
@@ -58,6 +60,7 @@ const initialState: FeedbackFormState = {
   title: "",
   description: "",
   type: "OTHER",
+  successSubtype: null,
   showAiTools: true,
   analysisState: "idle",
   analysisError: false,
@@ -78,13 +81,18 @@ const feedbackFormSlice = createSlice({
         initialTitle?: string;
         initialDescription?: string;
         initialType?: FeedbackType;
+        initialSuccessSubtype?: SuccessSubtype | null;
         showAiTools?: boolean;
       }>,
     ) {
+      const nextType = action.payload.initialType ?? "OTHER";
+      const nextSuccessSubtype = action.payload.initialSuccessSubtype ?? null;
       state.platformSlug = action.payload.platformSlug;
       state.title = action.payload.initialTitle ?? "";
       state.description = action.payload.initialDescription ?? "";
-      state.type = action.payload.initialType ?? "OTHER";
+      state.type = nextType;
+      state.successSubtype =
+        nextType === "SUCCESS" ? (nextSuccessSubtype ?? "SUCCESS_STORY") : null;
       state.showAiTools = action.payload.showAiTools ?? true;
       state.analysisState = "idle";
       state.analysisError = false;
@@ -104,6 +112,11 @@ const feedbackFormSlice = createSlice({
     },
     setType(state, action: PayloadAction<FeedbackType>) {
       state.type = action.payload;
+      state.successSubtype =
+        action.payload === "SUCCESS" ? state.successSubtype ?? "SUCCESS_STORY" : null;
+    },
+    setSuccessSubtype(state, action: PayloadAction<SuccessSubtype | null>) {
+      state.successSubtype = action.payload;
     },
     setAnalysisState(state, action: PayloadAction<FeedbackFormState["analysisState"]>) {
       state.analysisState = action.payload;
@@ -151,6 +164,7 @@ export const {
   setTitle,
   setDescription,
   setType,
+  setSuccessSubtype,
   setAnalysisState,
   setAnalysisError,
   setDuplicates,

@@ -4,13 +4,30 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/db";
 import { createServerAction } from "@/lib/actions/create-server-action";
+import { SUCCESS_SUBTYPES } from "@/lib/feedback/success-subtype";
 
-const updateFeedbackSchema = z.object({
-  feedbackId: z.string().min(1),
-  title: z.string().min(1).max(120),
-  description: z.string().min(1).max(6000),
-  type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "OTHER"]),
-});
+const successSubtypeSchema = z.enum(SUCCESS_SUBTYPES);
+
+const updateFeedbackSchema = z
+  .object({
+    feedbackId: z.string().min(1),
+    title: z.string().min(1).max(120),
+    description: z.string().min(1).max(6000),
+    type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "SUCCESS", "OTHER"]),
+    successSubtype: z.preprocess(
+      (value) => (value === "" || value === null ? undefined : value),
+      successSubtypeSchema.optional(),
+    ),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type === "SUCCESS" && !data.successSubtype) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["successSubtype"],
+        message: "Success type is required.",
+      });
+    }
+  });
 
 export async function updateFeedback(formData: FormData) {
   return updateFeedbackAction(formData);
@@ -24,6 +41,7 @@ const updateFeedbackAction = createServerAction({
     title: formData.get("title"),
     description: formData.get("description"),
     type: formData.get("type"),
+    successSubtype: formData.get("successSubtype"),
   }),
   onInvalidRedirect: (formData: FormData) =>
     `/feedback/${String(formData.get("feedbackId") ?? "")}/edit?error=invalid`,
@@ -47,6 +65,7 @@ const updateFeedbackAction = createServerAction({
         title: input.title,
         description: input.description,
         type: input.type,
+        successSubtype: input.type === "SUCCESS" ? (input.successSubtype ?? "SUCCESS_STORY") : null,
       },
     });
 

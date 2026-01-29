@@ -7,18 +7,35 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
 import { watchFeedback } from "@/lib/feedback/watchers";
+import { SUCCESS_SUBTYPES } from "@/lib/feedback/success-subtype";
 
 const MAX_SCREENSHOTS = 5;
 const MAX_SIZE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
-const createFeedbackSchema = z.object({
-  platformSlug: z.string().min(1),
-  title: z.string().min(1).max(120),
-  description: z.string().min(1).max(6000),
-  type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "OTHER"]).default("OTHER"),
-  clarifications: z.string().max(6000).optional().or(z.literal("")),
-});
+const successSubtypeSchema = z.enum(SUCCESS_SUBTYPES);
+
+const createFeedbackSchema = z
+  .object({
+    platformSlug: z.string().min(1),
+    title: z.string().min(1).max(120),
+    description: z.string().min(1).max(6000),
+    type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "SUCCESS", "OTHER"]).default("OTHER"),
+    successSubtype: z.preprocess(
+      (value) => (value === "" || value === null ? undefined : value),
+      successSubtypeSchema.optional(),
+    ),
+    clarifications: z.string().max(6000).optional().or(z.literal("")),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type === "SUCCESS" && !data.successSubtype) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["successSubtype"],
+        message: "Success type is required.",
+      });
+    }
+  });
 
 type ScreenshotCreateInput = Prisma.ScreenshotCreateWithoutFeedbackInput;
 
@@ -51,6 +68,7 @@ export async function createFeedback(formData: FormData) {
     title: formData.get("title"),
     description: formData.get("description"),
     type: formData.get("type"),
+    successSubtype: formData.get("successSubtype"),
     clarifications: formData.get("clarifications"),
   });
 
@@ -76,6 +94,8 @@ export async function createFeedback(formData: FormData) {
       title: parsed.data.title,
       description,
       type: parsed.data.type,
+      successSubtype:
+        parsed.data.type === "SUCCESS" ? (parsed.data.successSubtype ?? "SUCCESS_STORY") : null,
       platformId: platform.id,
       authorId: session.user.id,
       screenshots: {

@@ -4,7 +4,7 @@ import { zodResponseFormat } from "openai/helpers/zod";
 import { getOpenAIClient, getOpenAIModel } from "@/lib/llm/client";
 
 const typeSchema = z.object({
-  type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "OTHER"]),
+  type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "SUCCESS", "OTHER"]),
 });
 
 export async function suggestFeedbackType(input: {
@@ -15,7 +15,7 @@ export async function suggestFeedbackType(input: {
   const model = getOpenAIModel();
 
   const system =
-    "Categorize feedback into one of BUG, FEATURE, IMPROVEMENT, or OTHER based on the content provided.";
+    "Categorize feedback into one of BUG, FEATURE, IMPROVEMENT, SUCCESS, or OTHER. Use SUCCESS for praise, wins, delivered value, time saved, best feature highlights, or tips for success.";
 
   const res = await client.beta.chat.completions.parse({
     model,

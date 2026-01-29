@@ -24,6 +24,7 @@ const TYPE_META = [
   { key: "FEATURE", label: "Feature", color: "var(--type-feature)" },
   { key: "IMPROVEMENT", label: "Improvement", color: "var(--type-improvement)" },
   { key: "BUG", label: "Bug", color: "var(--type-bug)" },
+  { key: "SUCCESS", label: "Success", color: "var(--type-success)" },
   { key: "OTHER", label: "Other", color: "var(--type-other)" },
 ] as const;
 

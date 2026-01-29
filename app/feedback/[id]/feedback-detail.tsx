@@ -27,13 +27,15 @@ import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Textarea } from "@/components/ui/textarea";
 import { FadeIn } from "@/components/ui/animated-container";
+import { SUCCESS_SUBTYPE_LABELS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
 
 type FeedbackWithRelations = {
   id: string;
   title: string;
   description: string;
   status: "NEW" | "UNDER_REVIEW" | "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DECLINED" | "FIXED" | "SHIPPED";
-  type: "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
+  type: "BUG" | "FEATURE" | "IMPROVEMENT" | "SUCCESS" | "OTHER";
+  successSubtype: SuccessSubtype | null;
   voteScore: number;
   createdAt: Date;
   authorId: string;
@@ -138,6 +140,11 @@ export function FeedbackDetail({
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={feedback.status} />
           <TypeBadge type={feedback.type} />
+          {feedback.type === "SUCCESS" && feedback.successSubtype ? (
+            <Badge variant="secondary">
+              {SUCCESS_SUBTYPE_LABELS[feedback.successSubtype]}
+            </Badge>
+          ) : null}
           <span className="h-4 w-px bg-border" />
           <VoteButtons
             feedbackId={feedback.id}

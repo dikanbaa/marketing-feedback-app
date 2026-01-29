@@ -6,13 +6,15 @@ import Link from "next/link";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
+import type { SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { updateFeedback } from "./actions";
 
 type FeedbackEditData = {
   id: string;
   title: string;
   description: string;
-  type: "BUG" | "FEATURE" | "IMPROVEMENT" | "OTHER";
+  type: "BUG" | "FEATURE" | "IMPROVEMENT" | "SUCCESS" | "OTHER";
+  successSubtype: SuccessSubtype | null;
   platform: { slug: string };
 };
 
@@ -43,6 +45,7 @@ export function EditFeedbackForm({
         initialTitle={feedback.title}
         initialDescription={feedback.description}
         initialType={feedback.type}
+        initialSuccessSubtype={feedback.successSubtype}
         showAiTools={false}
         showScreenshots={false}
       />

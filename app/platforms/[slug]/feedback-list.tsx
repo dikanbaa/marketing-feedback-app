@@ -9,6 +9,8 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
+import { Badge } from "@/components/ui/badge";
+import { SUCCESS_SUBTYPE_LABELS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { hydrateVotes, selectVoteEntry, toggleVote } from "@/lib/store/slices/votes-slice";
@@ -24,6 +26,7 @@ type FeedbackItem = {
   userVote: 1 | null;
   commentCount: number;
   authorName: string;
+  successSubtype: SuccessSubtype | null;
 };
 
 const containerVariants = {
@@ -200,6 +203,11 @@ function FeedbackCard({
 
               <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <TypeBadge type={feedback.type} animate={false} showIcon />
+                {feedback.type === "SUCCESS" && feedback.successSubtype ? (
+                  <Badge variant="secondary" className="text-xs">
+                    {SUCCESS_SUBTYPE_LABELS[feedback.successSubtype]}
+                  </Badge>
+                ) : null}
                 <span className="flex items-center gap-1">
                   <MessageCircle className="h-3.5 w-3.5" />
                   {feedback.commentCount}

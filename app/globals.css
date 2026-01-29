@@ -57,6 +57,7 @@
   --color-type-bug: var(--type-bug);
   --color-type-feature: var(--type-feature);
   --color-type-improvement: var(--type-improvement);
+  --color-type-success: var(--type-success);
   --color-type-other: var(--type-other);
   /* Vote colors */
   --color-vote-up: var(--vote-up);
@@ -111,6 +112,7 @@
   --type-bug: oklch(0.55 0.20 25);
   --type-feature: oklch(0.55 0.18 290);
   --type-improvement: oklch(0.55 0.15 240);
+  --type-success: oklch(0.60 0.16 145);
   --type-other: oklch(0.50 0.08 260);
   /* Vote colors */
   --vote-up: oklch(0.55 0.18 145);
@@ -166,6 +168,7 @@
   --type-bug: oklch(0.70 0.20 25);
   --type-feature: oklch(0.70 0.18 290);
   --type-improvement: oklch(0.72 0.15 240);
+  --type-success: oklch(0.75 0.18 145);
   --type-other: oklch(0.65 0.08 260);
   /* Vote colors */
   --vote-up: oklch(0.70 0.18 145);

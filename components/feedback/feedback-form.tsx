@@ -3,13 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { AlertCircle, Check, Lightbulb, Loader2, MessageSquare, Sparkles } from "lucide-react";
+import { AlertCircle, Check, Lightbulb, Loader2, MessageSquare, Sparkles, Trophy } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
 import { FadeIn } from "@/components/ui/animated-container";
+import { SUCCESS_SUBTYPE_OPTIONS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import {
   buildAnalysisKey,
@@ -22,6 +23,7 @@ import {
   selectFeedbackFormState,
   setAnswer,
   setDescription,
+  setSuccessSubtype,
   setTitle,
   setType,
   toggleChoice,
@@ -32,6 +34,7 @@ const feedbackTypes = [
   { value: "BUG", label: "Report a Bug", icon: AlertCircle, color: "text-type-bug" },
   { value: "FEATURE", label: "Suggest a new Feature", icon: Lightbulb, color: "text-type-feature" },
   { value: "IMPROVEMENT", label: "Suggest An Improvement to an Existing Feature", icon: Sparkles, color: "text-type-improvement" },
+  { value: "SUCCESS", label: "Tell us what’s working", icon: Trophy, color: "text-type-success" },
   { value: "OTHER", label: "Give Us Other Feedback", icon: MessageSquare, color: "text-type-other" },
 ] as const;
 
@@ -48,6 +51,7 @@ type FeedbackFormProps = {
   showValidation?: boolean;
   initialTitle?: string;
   initialType?: FeedbackType;
+  initialSuccessSubtype?: SuccessSubtype | null;
   initialDescription?: string;
   showAiTools?: boolean;
   showScreenshots?: boolean;
@@ -60,6 +64,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
     showValidation = false,
     initialTitle = "",
     initialType = "OTHER",
+    initialSuccessSubtype = null,
     initialDescription = "",
     showAiTools = true,
     showScreenshots = true,
@@ -73,6 +78,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
   const title = isHydrated ? formState.title : initialTitle;
   const description = isHydrated ? formState.description : initialDescription;
   const type = isHydrated ? formState.type : initialType;
+  const successSubtype = isHydrated ? formState.successSubtype : initialSuccessSubtype;
   const aiEnabled = isHydrated ? formState.showAiTools : showAiTools;
   const analysisState = isHydrated ? formState.analysisState : "idle";
   const analysisError = isHydrated ? formState.analysisError : false;
@@ -110,13 +116,14 @@ export function FeedbackForm(props: FeedbackFormProps) {
         initialTitle,
         initialDescription,
         initialType,
+        initialSuccessSubtype,
         showAiTools,
       }),
     );
     return () => {
       dispatch(resetForm());
     };
-  }, [dispatch, platformSlug, initialTitle, initialDescription, initialType, showAiTools]);
+  }, [dispatch, platformSlug, initialTitle, initialDescription, initialType, initialSuccessSubtype, showAiTools]);
 
   function handleScreenshotsChange(files: File[]) {
     setScreenshots(files);
@@ -183,6 +190,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
       <FadeIn delay={0.15} className="space-y-2">
         <label className="text-sm font-medium">Type</label>
         <input type="hidden" name="type" value={type} />
+        <input type="hidden" name="successSubtype" value={successSubtype ?? ""} />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {feedbackTypes.map((t) => {
             const isSelected = type === t.value;
@@ -216,6 +224,31 @@ export function FeedbackForm(props: FeedbackFormProps) {
           })}
         </div>
       </FadeIn>
+
+      {type === "SUCCESS" && (
+        <FadeIn delay={0.18} className="space-y-2">
+          <label className="text-sm font-medium">Success type</label>
+          <div className="flex flex-wrap gap-2">
+            {SUCCESS_SUBTYPE_OPTIONS.map((option) => {
+              const isSelected = successSubtype === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => dispatch(setSuccessSubtype(option.value))}
+                  className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
+                    isSelected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card hover:border-primary/50 hover:bg-primary/5"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </FadeIn>
+      )}
 
       <FadeIn delay={0.2} className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">

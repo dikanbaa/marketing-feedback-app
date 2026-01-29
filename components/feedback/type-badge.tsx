@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bug, Lightbulb, Sparkles, HelpCircle } from "lucide-react";
+import { Bug, Lightbulb, Sparkles, HelpCircle, Trophy } from "lucide-react";
 
 import type { FeedbackType } from "@prisma/client";
 
@@ -33,6 +33,12 @@ const TYPE_CONFIG: Record<
     icon: Sparkles,
     className: "text-type-improvement",
     bgClassName: "bg-type-improvement/10 border-type-improvement/20",
+  },
+  SUCCESS: {
+    label: "Success",
+    icon: Trophy,
+    className: "text-type-success",
+    bgClassName: "bg-type-success/10 border-type-success/20",
   },
   OTHER: {
     label: "Other",

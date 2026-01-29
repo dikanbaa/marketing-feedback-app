@@ -23,6 +23,7 @@ export default async function EditFeedbackPage(props: {
       title: true,
       description: true,
       type: true,
+      successSubtype: true,
       authorId: true,
       platform: { select: { slug: true, name: true } },
     },

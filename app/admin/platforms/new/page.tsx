@@ -4,7 +4,7 @@ import { createPlatform } from "@/app/admin/platforms/actions";
 import { requireAdmin } from "@/lib/authz";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { PlatformDescriptionField } from "@/components/platform-description-field";
 
 export default async function NewPlatformPage(props: {
   searchParams: Promise<{ error?: string }>;
@@ -41,10 +41,7 @@ export default async function NewPlatformPage(props: {
             Used in URLs. Must be kebab-case.
           </p>
         </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Description</label>
-          <Textarea name="description" placeholder="Internal portal for support and customer success." />
-        </div>
+        <PlatformDescriptionField placeholder="Internal portal for support and customer success." />
         <div className="space-y-2">
           <label className="text-sm font-medium">Color (optional)</label>
           <Input name="color" placeholder="#22c55e" />

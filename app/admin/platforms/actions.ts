@@ -13,7 +13,7 @@ const platformSchema = z.object({
     .min(2)
     .max(50)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use kebab-case (a-z, 0-9, -)"),
-  description: z.string().max(400).optional().or(z.literal("")),
+  description: z.string().max(2000).optional().or(z.literal("")),
   color: z.string().max(32).optional().or(z.literal("")),
 });
 

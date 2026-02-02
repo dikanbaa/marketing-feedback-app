@@ -12,7 +12,7 @@ import { isGithubConfigured } from "@/lib/github";
 import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { PlatformDescriptionField } from "@/components/platform-description-field";
 
 export const dynamic = "force-dynamic";
 
@@ -82,10 +82,10 @@ export default async function EditPlatformPage(props: {
           <label className="text-sm font-medium">Slug</label>
           <Input name="slug" defaultValue={platform.slug} required />
         </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Description</label>
-          <Textarea name="description" defaultValue={platform.description ?? ""} />
-        </div>
+        <PlatformDescriptionField
+          defaultValue={platform.description ?? ""}
+          placeholder="Internal portal for support and customer success."
+        />
         <div className="space-y-2">
           <label className="text-sm font-medium">Color (optional)</label>
           <Input name="color" defaultValue={platform.color ?? ""} />

@@ -4,10 +4,33 @@ import { FeedbackList } from "./feedback-list";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminFeedbackListPage() {
+type AdminFeedbackListPageProps = {
+  searchParams?: Promise<{
+    platform?: string | string[];
+  }>;
+};
+
+export default async function AdminFeedbackListPage({
+  searchParams,
+}: AdminFeedbackListPageProps) {
   await requireAdmin();
 
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const platformParam = Array.isArray(resolvedSearchParams?.platform)
+    ? resolvedSearchParams?.platform[0]
+    : resolvedSearchParams?.platform;
+
+  const platforms = await prisma.platform.findMany({
+    select: { id: true, name: true, slug: true },
+    orderBy: { name: "asc" },
+  });
+
+  const platformSlug = platforms.some((platform) => platform.slug === platformParam)
+    ? platformParam
+    : null;
+
   const feedback = await prisma.feedback.findMany({
+    where: platformSlug ? { platform: { slug: platformSlug } } : undefined,
     orderBy: [{ createdAt: "desc" }],
     take: 100,
     include: {
@@ -17,5 +40,11 @@ export default async function AdminFeedbackListPage() {
     },
   });
 
-  return <FeedbackList feedback={feedback} />;
+  return (
+    <FeedbackList
+      feedback={feedback}
+      platforms={platforms}
+      selectedPlatformSlug={platformSlug}
+    />
+  );
 }

@@ -1,14 +1,19 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import {
   ArrowUpDown,
   Calendar,
   Copy,
+  Filter,
+  Loader2,
   MessageSquareText,
   TrendingUp,
   User,
+  X,
 } from "lucide-react";
 
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
@@ -16,6 +21,14 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 
 type FeedbackItem = {
@@ -29,6 +42,12 @@ type FeedbackItem = {
   platform: { name: string; slug: string };
   author: { name: string | null; email: string | null };
   duplicateOf: { id: string } | null;
+};
+
+type PlatformOption = {
+  id: string;
+  name: string;
+  slug: string;
 };
 
 const containerVariants = {
@@ -67,7 +86,46 @@ function formatRelativeTime(date: Date): string {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
-export function FeedbackList({ feedback }: { feedback: FeedbackItem[] }) {
+export function FeedbackList({
+  feedback,
+  platforms,
+  selectedPlatformSlug,
+}: {
+  feedback: FeedbackItem[];
+  platforms: PlatformOption[];
+  selectedPlatformSlug: string | null;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [isPending, startTransition] = React.useTransition();
+
+  const activePlatform = platforms.find(
+    (platform) => platform.slug === selectedPlatformSlug
+  );
+  const hasPlatformFilter = Boolean(activePlatform);
+  const selectValue = activePlatform?.slug ?? "all";
+
+  const updatePlatform = (value: string) => {
+    startTransition(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value === "all") {
+        params.delete("platform");
+      } else {
+        params.set("platform", value);
+      }
+      const queryString = params.toString();
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname);
+    });
+  };
+
+  const emptyTitle = hasPlatformFilter
+    ? `No feedback for ${activePlatform?.name ?? "this platform"}.`
+    : "No feedback items yet.";
+  const emptySubtitle = hasPlatformFilter
+    ? "Try another platform or clear the filter."
+    : "Once submissions come in, they'll show up here.";
+
   return (
     <motion.div
       variants={containerVariants}
@@ -76,16 +134,54 @@ export function FeedbackList({ feedback }: { feedback: FeedbackItem[] }) {
       className="space-y-8"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="space-y-2">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-chart-2/10">
-            <MessageSquareText className="h-5 w-5 text-chart-2" />
+      <motion.div
+        variants={itemVariants}
+        className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      >
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-chart-2/10">
+              <MessageSquareText className="h-5 w-5 text-chart-2" />
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight">Feedback</h1>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Feedback</h1>
+          <p className="text-muted-foreground">
+            Review items, update statuses, and merge duplicates.
+          </p>
         </div>
-        <p className="text-muted-foreground">
-          Review items, update statuses, and merge duplicates.
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={selectValue} onValueChange={updatePlatform}>
+            <SelectTrigger size="sm" className="min-w-[180px]">
+              <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+              <SelectValue placeholder="All platforms" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All platforms</SelectItem>
+              {platforms.map((platform) => (
+                <SelectItem key={platform.id} value={platform.slug}>
+                  {platform.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {hasPlatformFilter ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => updatePlatform("all")}
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear
+            </Button>
+          ) : null}
+          {isPending ? (
+            <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Updating...
+            </span>
+          ) : null}
+        </div>
       </motion.div>
 
       {/* Stats summary */}
@@ -144,11 +240,30 @@ export function FeedbackList({ feedback }: { feedback: FeedbackItem[] }) {
         >
           <MessageSquareText className="mx-auto h-10 w-10 text-muted-foreground/40" />
           <p className="mt-4 text-sm text-muted-foreground">
-            No feedback items yet.
+            {emptyTitle}
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {emptySubtitle}
+          </p>
+          {hasPlatformFilter ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={() => updatePlatform("all")}
+            >
+              Clear filter
+            </Button>
+          ) : null}
         </motion.div>
       ) : (
-        <motion.div variants={containerVariants} className="space-y-3">
+        <motion.div
+          variants={containerVariants}
+          initial={false}
+          animate="visible"
+          className="space-y-3"
+        >
           {feedback.map((f) => (
             <motion.div key={f.id} variants={itemVariants}>
               <Link href={`/admin/feedback/${f.id}`} className="group block">

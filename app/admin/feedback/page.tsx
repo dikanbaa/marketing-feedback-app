@@ -25,9 +25,11 @@ export default async function AdminFeedbackListPage({
     orderBy: { name: "asc" },
   });
 
-  const platformSlug = platforms.some((platform) => platform.slug === platformParam)
-    ? platformParam
-    : null;
+  const platformSlug =
+    typeof platformParam === "string" &&
+    platforms.some((platform) => platform.slug === platformParam)
+      ? platformParam
+      : null;
 
   const feedback = await prisma.feedback.findMany({
     where: platformSlug ? { platform: { slug: platformSlug } } : undefined,

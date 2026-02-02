@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import {
@@ -88,6 +89,33 @@ export function FeedbackDetail({
   }) => Promise<void>;
   clearDuplicateAction: (input: { feedbackId: string }) => Promise<void>;
 }) {
+  const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
+  const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyIssueId = async () => {
+    if (!navigator?.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(feedback.id);
+      setIsIssueIdCopied(true);
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = setTimeout(() => {
+        setIsIssueIdCopied(false);
+      }, 2000);
+    } catch {
+      setIsIssueIdCopied(false);
+    }
+  };
+
   return (
     <motion.div
       variants={containerVariants}
@@ -122,6 +150,19 @@ export function FeedbackDetail({
               Duplicate
             </span>
           )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            onClick={handleCopyIssueId}
+          >
+            <Copy className="h-4 w-4" />
+            {isIssueIdCopied ? "Copied" : "Copy Issue ID"}
+          </Button>
         </div>
 
         {/* Stats row */}

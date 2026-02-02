@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
   Calendar,
+  Copy,
   MessageCircle,
   User,
   ImageIcon,
@@ -104,7 +105,34 @@ export function FeedbackDetail({
   watcherCount: number;
 }) {
   const canEdit = session?.user?.id === feedback.authorId;
+  const isAdmin = session?.user?.role === "ADMIN";
+  const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
+  const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isWatchPending, startWatchTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyIssueId = async () => {
+    if (!navigator?.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(feedback.id);
+      setIsIssueIdCopied(true);
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = setTimeout(() => {
+        setIsIssueIdCopied(false);
+      }, 2000);
+    } catch {
+      setIsIssueIdCopied(false);
+    }
+  };
 
   return (
     <motion.div
@@ -128,14 +156,35 @@ export function FeedbackDetail({
       <motion.div variants={itemVariants} className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-bold tracking-tight">{feedback.title}</h1>
-          {canEdit && (
-            <Button asChild variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-foreground">
-              <Link href={`/feedback/${feedback.id}/edit`}>
-                <Pencil className="h-3.5 w-3.5" />
-                Edit
-              </Link>
-            </Button>
-          )}
+          {canEdit || isAdmin ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={handleCopyIssueId}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  {isIssueIdCopied ? "Copied" : "Copy Issue ID"}
+                </Button>
+              ) : null}
+              {canEdit ? (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <Link href={`/feedback/${feedback.id}/edit`}>
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

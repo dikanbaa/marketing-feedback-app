@@ -7,7 +7,7 @@ import { createServerAction } from "@/lib/actions/create-server-action";
 import { prisma } from "@/lib/db";
 import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
 import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
-import { feedbackIdSchema } from "@/lib/validations/schemas";
+import { commentContentSchema, feedbackIdSchema } from "@/lib/validations/schemas";
 
 const statusSchema = z.enum([
   "NEW",
@@ -235,6 +235,69 @@ export const clearDuplicate = createServerAction({
       revalidatePaths: [
         `/admin/feedback/${input.feedbackId}`,
         "/admin/feedback",
+        `/feedback/${input.feedbackId}`,
+      ],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
+
+const commentSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  content: commentContentSchema,
+  isOfficial: z.boolean().optional(),
+});
+
+export const addAdminComment = createServerAction({
+  auth: "admin",
+  schema: commentSchema,
+  onInvalidRedirect: (input: z.infer<typeof commentSchema>) =>
+    `/admin/feedback/${input.feedbackId}?error=comment_invalid`,
+  handler: async ({ session, input }) => {
+    const feedback = await prisma.feedback.findUnique({
+      where: { id: input.feedbackId },
+      select: { authorId: true },
+    });
+    if (!feedback) {
+      return {
+        redirectTo: `/admin/feedback/${input.feedbackId}?error=comment_invalid`,
+      };
+    }
+
+    const isOfficial = input.isOfficial === true;
+
+    await prisma.$transaction(async (tx) => {
+      const comment = await tx.comment.create({
+        data: {
+          feedbackId: input.feedbackId,
+          content: input.content,
+          isOfficial,
+          userId: session.user.id,
+        },
+        select: { id: true },
+      });
+
+      const recipientIds = await getFeedbackRecipientIds(tx, {
+        feedbackId: input.feedbackId,
+        authorId: feedback.authorId,
+        actorUserId: session.user.id,
+      });
+
+      if (recipientIds.length > 0) {
+        await tx.notification.createMany({
+          data: recipientIds.map((userId) => ({
+            userId,
+            feedbackId: input.feedbackId,
+            commentId: comment.id,
+            type: NotificationType.NEW_COMMENT,
+          })),
+        });
+      }
+    });
+
+    return {
+      revalidatePaths: [
+        `/admin/feedback/${input.feedbackId}`,
         `/feedback/${input.feedbackId}`,
       ],
       redirectTo: `/admin/feedback/${input.feedbackId}`,

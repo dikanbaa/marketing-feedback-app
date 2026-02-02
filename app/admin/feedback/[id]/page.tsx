@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import {
+  addAdminComment,
   clearDuplicate,
   mergeDuplicate,
   updateFeedbackStatus,
@@ -29,13 +30,23 @@ export default async function AdminFeedbackDetailPage(props: {
   });
   if (!feedback) notFound();
 
+  const comments = await prisma.comment.findMany({
+    where: { feedbackId: feedback.id },
+    orderBy: { createdAt: "asc" },
+    include: {
+      user: { select: { name: true, email: true } },
+    },
+  });
+
   return (
     <FeedbackDetail
       feedback={feedback}
+      comments={comments}
       error={error}
       updateStatusAction={updateFeedbackStatus}
       mergeDuplicateAction={mergeDuplicate}
       clearDuplicateAction={clearDuplicate}
+      addCommentAction={addAdminComment}
     />
   );
 }

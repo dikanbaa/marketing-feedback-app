@@ -9,6 +9,7 @@ import {
   Copy,
   ExternalLink,
   GitMerge,
+  MessageCircle,
   RotateCcw,
   Save,
   ThumbsUp,
@@ -22,6 +23,7 @@ import { TypeBadge } from "@/components/feedback/type-badge";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 type FeedbackData = {
   id: string;
@@ -34,6 +36,14 @@ type FeedbackData = {
   platform: { name: string; slug: string };
   author: { name: string | null; email: string | null };
   duplicateOf: { id: string; title: string } | null;
+};
+
+type CommentData = {
+  id: string;
+  content: string;
+  isOfficial: boolean;
+  createdAt: Date;
+  user: { name: string | null; email: string | null };
 };
 
 const containerVariants = {
@@ -72,12 +82,15 @@ function formatDate(date: Date): string {
 
 export function FeedbackDetail({
   feedback,
+  comments,
   error,
   updateStatusAction,
   mergeDuplicateAction,
   clearDuplicateAction,
+  addCommentAction,
 }: {
   feedback: FeedbackData;
+  comments: CommentData[];
   error?: string;
   updateStatusAction: (input: {
     feedbackId: string;
@@ -88,6 +101,11 @@ export function FeedbackDetail({
     targetFeedbackId: string;
   }) => Promise<void>;
   clearDuplicateAction: (input: { feedbackId: string }) => Promise<void>;
+  addCommentAction: (input: {
+    feedbackId: string;
+    content: string;
+    isOfficial: boolean;
+  }) => Promise<void>;
 }) {
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -186,7 +204,7 @@ export function FeedbackDetail({
       </motion.div>
 
       {/* Error message */}
-      {error && (
+      {error && error !== "comment_invalid" && (
         <motion.div variants={itemVariants}>
           <ErrorMessage showIcon className="rounded-xl">
             {error === "self_merge"
@@ -210,6 +228,66 @@ export function FeedbackDetail({
           </p>
         </motion.div>
       )}
+
+      {/* Discussion card */}
+      <motion.div
+        variants={itemVariants}
+        className="rounded-xl border bg-card p-6"
+      >
+        <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <MessageCircle className="h-4 w-4" />
+          Discussion
+          {comments.length > 0 && (
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">
+              {comments.length}
+            </span>
+          )}
+        </h2>
+
+        <div className="space-y-6">
+          {error === "comment_invalid" && (
+            <ErrorMessage>Please enter a comment.</ErrorMessage>
+          )}
+
+          <CommentForm feedbackId={feedback.id} addCommentAction={addCommentAction} />
+
+          {comments.length === 0 ? (
+            <p className="py-6 text-sm text-muted-foreground">
+              No comments yet. Start the conversation!
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {comments.map((comment) => (
+                <div
+                  key={comment.id}
+                  className={`rounded-lg border p-4 ${
+                    comment.isOfficial
+                      ? "border-primary/30 bg-primary/5"
+                      : "bg-card"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium text-foreground">
+                      {comment.user.name ?? comment.user.email ?? "Unknown"}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {formatDate(comment.createdAt)}
+                    </span>
+                    {comment.isOfficial && (
+                      <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+                        Official
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
+                    {comment.content}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </motion.div>
 
       {/* Status card */}
       <motion.div
@@ -355,5 +433,59 @@ export function FeedbackDetail({
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+function CommentForm({
+  feedbackId,
+  addCommentAction,
+}: {
+  feedbackId: string;
+  addCommentAction: (input: {
+    feedbackId: string;
+    content: string;
+    isOfficial: boolean;
+  }) => Promise<void>;
+}) {
+  const [isPending, startTransition] = React.useTransition();
+  const formRef = React.useRef<HTMLFormElement>(null);
+
+  return (
+    <form
+      ref={formRef}
+      action={(formData) => {
+        startTransition(async () => {
+          await addCommentAction({
+            feedbackId,
+            content: String(formData.get("content") ?? ""),
+            isOfficial: formData.get("isOfficial") === "on",
+          });
+          formRef.current?.reset();
+        });
+      }}
+      className="space-y-4"
+    >
+      <Textarea
+        name="content"
+        placeholder="Share your thoughts..."
+        className="min-h-24 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
+        required
+        disabled={isPending}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            name="isOfficial"
+            className="h-4 w-4 rounded border-input accent-primary"
+            disabled={isPending}
+          />
+          Mark as official response
+        </label>
+        <Button type="submit" disabled={isPending}>
+          {isPending ? "Posting..." : "Post comment"}
+        </Button>
+      </div>
+    </form>
   );
 }

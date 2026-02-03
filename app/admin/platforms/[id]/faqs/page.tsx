@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { createPlatformFaq, deletePlatformFaq } from "./actions"
+import { FaqDeleteDialog } from "./faq-delete-dialog"
 import { requireAdmin } from "@/lib/authz"
 import { prisma } from "@/lib/db"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,8 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/markdown/markdown-editor"
+import { MarkdownPreview } from "@/components/markdown/markdown-preview"
 
 export const dynamic = "force-dynamic"
 
@@ -89,10 +91,15 @@ export default async function PlatformFaqsPage(props: {
               <label className="text-sm font-medium">Question</label>
               <Input name="question" placeholder="Question" required />
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Answer</label>
-              <Textarea name="answer" placeholder="Answer" rows={4} required />
-            </div>
+            <MarkdownEditor
+              name="answer"
+              label="Answer"
+              placeholder="Answer"
+              rows={6}
+              required
+              description="Supports Markdown."
+              previewClassName="prose-a:text-primary prose-p:leading-relaxed"
+            />
             <Button type="submit">Add FAQ</Button>
           </form>
         </CardContent>
@@ -104,33 +111,38 @@ export default async function PlatformFaqsPage(props: {
         </div>
       ) : (
         <div className="space-y-3">
-          {faqs.map((faq) => (
-            <Card key={faq.id}>
-              <CardHeader>
-                <CardTitle className="text-base">{faq.question}</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0 text-sm text-muted-foreground whitespace-pre-wrap">
-                {faq.answer}
-              </CardContent>
-              <CardFooter className="flex flex-wrap gap-2">
-                <Button asChild size="sm" variant="secondary">
-                  <Link href={`/admin/platforms/${platform.id}/faqs/${faq.id}/edit`}>
-                    Edit
-                  </Link>
-                </Button>
-                <form
-                  action={async () => {
-                    "use server"
-                    await deletePlatformFaq(platform.id, faq.id)
-                  }}
-                >
-                  <Button type="submit" size="sm" variant="destructive">
-                    Delete
+          {faqs.map((faq) => {
+            const deleteAction = deletePlatformFaq.bind(
+              null,
+              platform.id,
+              faq.id
+            )
+
+            return (
+              <Card key={faq.id}>
+                <CardHeader>
+                  <CardTitle className="text-base">{faq.question}</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <MarkdownPreview
+                    content={faq.answer}
+                    className="text-muted-foreground prose-a:text-primary prose-p:leading-relaxed"
+                  />
+                </CardContent>
+                <CardFooter className="flex flex-wrap gap-2">
+                  <Button asChild size="sm" variant="secondary">
+                    <Link href={`/admin/platforms/${platform.id}/faqs/${faq.id}/edit`}>
+                      Edit
+                    </Link>
                   </Button>
-                </form>
-              </CardFooter>
-            </Card>
-          ))}
+                  <FaqDeleteDialog
+                    question={faq.question}
+                    onDelete={deleteAction}
+                  />
+                </CardFooter>
+              </Card>
+            )
+          })}
         </div>
       )}
     </div>

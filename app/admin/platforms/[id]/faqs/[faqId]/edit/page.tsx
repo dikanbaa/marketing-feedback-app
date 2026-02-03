@@ -4,9 +4,9 @@ import { notFound } from "next/navigation"
 import { updatePlatformFaq } from "../../actions"
 import { requireAdmin } from "@/lib/authz"
 import { prisma } from "@/lib/db"
+import { MarkdownEditor } from "@/components/markdown/markdown-editor"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 
 export const dynamic = "force-dynamic"
 
@@ -62,10 +62,15 @@ export default async function EditPlatformFaqPage(props: {
           <label className="text-sm font-medium">Question</label>
           <Input name="question" defaultValue={faq.question} required />
         </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Answer</label>
-          <Textarea name="answer" defaultValue={faq.answer} rows={6} required />
-        </div>
+        <MarkdownEditor
+          name="answer"
+          label="Answer"
+          defaultValue={faq.answer}
+          rows={8}
+          required
+          description="Supports Markdown."
+          previewClassName="prose-a:text-primary prose-p:leading-relaxed"
+        />
         <div className="flex flex-wrap gap-2">
           <Button type="submit">Save changes</Button>
           <Button asChild type="button" variant="secondary">

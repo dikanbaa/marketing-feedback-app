@@ -8,6 +8,7 @@ import { FeedbackList } from "./feedback-list"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { MarkdownPreview } from "@/components/markdown/markdown-preview"
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 
 export type FeedbackItem = {
@@ -153,8 +154,11 @@ export function PlatformTabs({
                   <CardHeader>
                     <CardTitle>{faq.question}</CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-0 text-sm text-muted-foreground">
-                    {faq.answer}
+                  <CardContent className="pt-0">
+                    <MarkdownPreview
+                      content={faq.answer}
+                      className="text-muted-foreground prose-a:text-primary prose-p:leading-relaxed"
+                    />
                   </CardContent>
                 </Card>
               ))}

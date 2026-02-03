@@ -38,10 +38,19 @@ export default async function AdminFeedbackDetailPage(props: {
     },
   });
 
+  const upvotes = await prisma.vote.findMany({
+    where: { feedbackId: feedback.id, value: 1 },
+    orderBy: { createdAt: "desc" },
+    include: {
+      user: { select: { name: true, email: true } },
+    },
+  });
+
   return (
     <FeedbackDetail
       feedback={feedback}
       comments={comments}
+      upvotes={upvotes}
       error={error}
       updateStatusAction={updateFeedbackStatus}
       mergeDuplicateAction={mergeDuplicate}

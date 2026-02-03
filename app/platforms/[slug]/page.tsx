@@ -15,6 +15,14 @@ export default async function PlatformPage(props: {
 
   const platform = await prisma.platform.findUnique({
     where: { slug },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      description: true,
+      color: true,
+      userGuideUrl: true,
+    },
   });
   if (!platform) notFound();
 
@@ -50,6 +58,7 @@ export default async function PlatformPage(props: {
   return (
     <PlatformView
       platform={platform}
+      userGuideHref={platform.userGuideUrl ? `/${platform.slug}/user-guide` : undefined}
       feedbackItems={items.map((item) => ({
         ...item,
         userVote: userVoteMap.get(item.id) === 1 ? 1 : null,

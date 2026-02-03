@@ -20,9 +20,20 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Input } from "@/components/ui/input";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Textarea } from "@/components/ui/textarea";
 
 type FeedbackData = {
@@ -42,6 +53,12 @@ type CommentData = {
   id: string;
   content: string;
   isOfficial: boolean;
+  createdAt: Date;
+  user: { name: string | null; email: string | null };
+};
+
+type UpvoteData = {
+  id: string;
   createdAt: Date;
   user: { name: string | null; email: string | null };
 };
@@ -80,9 +97,23 @@ function formatDate(date: Date): string {
   }).format(new Date(date));
 }
 
+function getDisplayName(user: { name: string | null; email: string | null }) {
+  return user.name ?? user.email ?? "Unknown";
+}
+
+function getInitials(user: { name: string | null; email: string | null }) {
+  const base = user.name ?? user.email?.split("@")[0] ?? "U";
+  const trimmed = base.trim();
+  if (!trimmed) return "U";
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
 export function FeedbackDetail({
   feedback,
   comments,
+  upvotes,
   error,
   updateStatusAction,
   mergeDuplicateAction,
@@ -91,6 +122,7 @@ export function FeedbackDetail({
 }: {
   feedback: FeedbackData;
   comments: CommentData[];
+  upvotes: UpvoteData[];
   error?: string;
   updateStatusAction: (input: {
     feedbackId: string;
@@ -109,6 +141,7 @@ export function FeedbackDetail({
 }) {
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [votesPage, setVotesPage] = React.useState(1);
 
   React.useEffect(() => {
     return () => {
@@ -117,6 +150,10 @@ export function FeedbackDetail({
       }
     };
   }, []);
+
+  React.useEffect(() => {
+    setVotesPage(1);
+  }, [upvotes.length]);
 
   const handleCopyIssueId = async () => {
     if (!navigator?.clipboard?.writeText) return;
@@ -133,6 +170,56 @@ export function FeedbackDetail({
       setIsIssueIdCopied(false);
     }
   };
+
+  const votesPageSize = 8;
+  const totalVotes = upvotes.length;
+  const totalVotePages = Math.max(1, Math.ceil(totalVotes / votesPageSize));
+  const clampedVotesPage = Math.min(votesPage, totalVotePages);
+  const votesSliceStart = (clampedVotesPage - 1) * votesPageSize;
+  const votesSliceEnd = votesSliceStart + votesPageSize;
+
+  React.useEffect(() => {
+    if (votesPage !== clampedVotesPage) {
+      setVotesPage(clampedVotesPage);
+    }
+  }, [votesPage, clampedVotesPage]);
+
+  const visibleUpvotes = React.useMemo(
+    () => upvotes.slice(votesSliceStart, votesSliceEnd),
+    [upvotes, votesSliceStart, votesSliceEnd]
+  );
+  const voteRange = React.useMemo(() => {
+    if (!totalVotes) {
+      return { start: 0, end: 0, total: 0 };
+    }
+    return {
+      start: votesSliceStart + 1,
+      end: Math.min(votesSliceEnd, totalVotes),
+      total: totalVotes,
+    };
+  }, [votesSliceStart, votesSliceEnd, totalVotes]);
+  const votePaginationItems = React.useMemo(() => {
+    if (totalVotePages <= 1) return [];
+    const pages = [
+      1,
+      totalVotePages,
+      clampedVotesPage - 1,
+      clampedVotesPage,
+      clampedVotesPage + 1,
+    ].filter((page) => page >= 1 && page <= totalVotePages);
+    const uniquePages = Array.from(new Set(pages)).sort((a, b) => a - b);
+    const items: Array<number | "ellipsis"> = [];
+    for (const page of uniquePages) {
+      const last = items[items.length - 1];
+      if (typeof last === "number" && page - last > 1) {
+        items.push("ellipsis");
+      }
+      items.push(page);
+    }
+    return items;
+  }, [clampedVotesPage, totalVotePages]);
+  const isVotesPrevDisabled = clampedVotesPage <= 1;
+  const isVotesNextDisabled = clampedVotesPage >= totalVotePages;
 
   return (
     <motion.div
@@ -287,6 +374,120 @@ export function FeedbackDetail({
             </div>
           )}
         </div>
+      </motion.div>
+
+      {/* Upvotes card */}
+      <motion.div
+        variants={itemVariants}
+        className="rounded-xl border bg-card p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            Upvotes
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {totalVotes > 0 ? (
+              <span className="text-xs text-muted-foreground">
+                Showing {voteRange.start}-{voteRange.end} of {voteRange.total}
+              </span>
+            ) : null}
+            <Badge variant="secondary" className="gap-1.5">
+              <ThumbsUp className="h-3.5 w-3.5" />
+              {upvotes.length} total
+            </Badge>
+          </div>
+        </div>
+
+        {upvotes.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            No upvotes yet.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {visibleUpvotes.map((vote) => (
+              <div
+                key={vote.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background/50 p-3"
+              >
+                <div className="flex items-center gap-3">
+                  <Avatar>
+                    <AvatarFallback>{getInitials(vote.user)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {getDisplayName(vote.user)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Upvoted this feedback
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="outline">{formatDate(vote.createdAt)}</Badge>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {totalVotePages > 1 ? (
+          <div className="mt-6 border-t pt-4">
+            <Pagination>
+              <PaginationContent className="flex-wrap">
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    aria-disabled={isVotesPrevDisabled}
+                    tabIndex={isVotesPrevDisabled ? -1 : 0}
+                    className={
+                      isVotesPrevDisabled ? "pointer-events-none opacity-50" : undefined
+                    }
+                    onClick={(event) => {
+                      event.preventDefault();
+                      if (!isVotesPrevDisabled) {
+                        setVotesPage(clampedVotesPage - 1);
+                      }
+                    }}
+                  />
+                </PaginationItem>
+                {votePaginationItems.map((item, index) =>
+                  item === "ellipsis" ? (
+                    <PaginationItem key={`votes-ellipsis-${index}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={item}>
+                      <PaginationLink
+                        href="#"
+                        isActive={item === clampedVotesPage}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          setVotesPage(item);
+                        }}
+                      >
+                        {item}
+                      </PaginationLink>
+                    </PaginationItem>
+                  )
+                )}
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    aria-disabled={isVotesNextDisabled}
+                    tabIndex={isVotesNextDisabled ? -1 : 0}
+                    className={
+                      isVotesNextDisabled ? "pointer-events-none opacity-50" : undefined
+                    }
+                    onClick={(event) => {
+                      event.preventDefault();
+                      if (!isVotesNextDisabled) {
+                        setVotesPage(clampedVotesPage + 1);
+                      }
+                    }}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        ) : null}
       </motion.div>
 
       {/* Status card */}

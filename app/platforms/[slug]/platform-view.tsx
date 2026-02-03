@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Plus, Trophy } from "lucide-react";
+import { BookOpen, Plus, Trophy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PlatformDescription } from "./platform-description";
@@ -25,6 +25,7 @@ type PlatformViewProps = {
   canVote: boolean;
   faqs: FaqItem[];
   manageFaqsHref?: string;
+  userGuideHref?: string;
 };
 
 export function PlatformView({
@@ -33,6 +34,7 @@ export function PlatformView({
   canVote,
   faqs,
   manageFaqsHref,
+  userGuideHref,
 }: PlatformViewProps) {
   const [activeTab, setActiveTab] = React.useState<PlatformTabValue>("feedback");
 
@@ -66,12 +68,27 @@ export function PlatformView({
             description={platform.description ?? "Feedback and ideas"}
           />
         </div>
-        <Button asChild size="lg" variant="elegant" className="group gap-2">
-          <Link href={submitConfig.href}>
-            <submitConfig.Icon className="h-4 w-4" />
-            {submitConfig.label}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {userGuideHref ? (
+            <Button asChild size="lg" variant="secondary" className="gap-2">
+              <Link
+                href={userGuideHref}
+                prefetch={false}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <BookOpen className="h-4 w-4" />
+                User guide
+              </Link>
+            </Button>
+          ) : null}
+          <Button asChild size="lg" variant="elegant" className="group gap-2">
+            <Link href={submitConfig.href}>
+              <submitConfig.Icon className="h-4 w-4" />
+              {submitConfig.label}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <PlatformTabs

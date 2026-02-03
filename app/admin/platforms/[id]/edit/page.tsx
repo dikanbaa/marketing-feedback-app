@@ -27,7 +27,14 @@ export default async function EditPlatformPage(props: {
   const [platform, platformRepos, faqCount] = await Promise.all([
     prisma.platform.findUnique({
       where: { id },
-      select: { id: true, name: true, slug: true, description: true, color: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        userGuideUrl: true,
+        color: true,
+      },
     }),
     prisma.platformGithubRepo.findMany({
       where: { platformId: id },
@@ -86,6 +93,18 @@ export default async function EditPlatformPage(props: {
           defaultValue={platform.description ?? ""}
           placeholder="Internal portal for support and customer success."
         />
+        <div className="space-y-2">
+          <label className="text-sm font-medium">User guide URL (optional)</label>
+          <Input
+            name="userGuideUrl"
+            type="url"
+            defaultValue={platform.userGuideUrl ?? ""}
+            placeholder="https://docs.example.com/guide.pdf"
+          />
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Used for the platform's user guide button and redirect.
+          </p>
+        </div>
         <div className="space-y-2">
           <label className="text-sm font-medium">Color (optional)</label>
           <Input name="color" defaultValue={platform.color ?? ""} />

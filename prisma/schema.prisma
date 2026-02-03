@@ -108,6 +108,7 @@ model Platform {
   name        String
   slug        String   @unique
   description String?
+  userGuideUrl String?
   color       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

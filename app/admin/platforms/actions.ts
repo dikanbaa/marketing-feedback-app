@@ -14,6 +14,13 @@ const platformSchema = z.object({
     .max(50)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use kebab-case (a-z, 0-9, -)"),
   description: z.string().max(2000).optional().or(z.literal("")),
+  userGuideUrl: z
+    .string()
+    .trim()
+    .url("Enter a valid URL (include https://)")
+    .max(1000)
+    .optional()
+    .or(z.literal("")),
   color: z.string().max(32).optional().or(z.literal("")),
 });
 
@@ -51,17 +58,20 @@ const createPlatformAction = createServerAction({
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description"),
+    userGuideUrl: formData.get("userGuideUrl"),
     color: formData.get("color"),
   }),
   onInvalidRedirect: "/admin/platforms/new?error=invalid",
   handler: async ({ input }) => {
-    const { name, slug, description, color } = input;
+    const { name, slug, description, userGuideUrl, color } = input;
+    const cleanedUserGuideUrl = userGuideUrl?.trim();
     try {
       await prisma.platform.create({
         data: {
           name,
           slug,
           description: description || null,
+          userGuideUrl: cleanedUserGuideUrl ? cleanedUserGuideUrl : null,
           color: color || null,
         },
       });
@@ -70,7 +80,7 @@ const createPlatformAction = createServerAction({
     }
 
     return {
-      revalidatePaths: ["/platforms", "/admin/platforms"],
+      revalidatePaths: ["/platforms", "/admin/platforms", `/${slug}/user-guide`],
       redirectTo: "/admin/platforms",
     };
   },
@@ -83,12 +93,14 @@ const updatePlatformAction = createServerAction({
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description"),
+    userGuideUrl: formData.get("userGuideUrl"),
     color: formData.get("color"),
   }),
   onInvalidRedirect: (platformId: string) =>
     `/admin/platforms/${platformId}/edit?error=invalid`,
   handler: async ({ input }, platformId: string) => {
-    const { name, slug, description, color } = input;
+    const { name, slug, description, userGuideUrl, color } = input;
+    const cleanedUserGuideUrl = userGuideUrl?.trim();
     try {
       await prisma.platform.update({
         where: { id: platformId },
@@ -96,6 +108,7 @@ const updatePlatformAction = createServerAction({
           name,
           slug,
           description: description || null,
+          userGuideUrl: cleanedUserGuideUrl ? cleanedUserGuideUrl : null,
           color: color || null,
         },
       });
@@ -109,6 +122,7 @@ const updatePlatformAction = createServerAction({
         "/admin/platforms",
         `/admin/platforms/${platformId}/edit`,
         `/platforms/${slug}`,
+        `/${slug}/user-guide`,
       ],
       redirectTo: "/admin/platforms",
     };

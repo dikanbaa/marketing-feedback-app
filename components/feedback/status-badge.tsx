@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import {
+  Activity,
   CheckCircle2,
   Circle,
   Clock,
   Eye,
-  Loader2,
   Rocket,
   Wrench,
   XCircle,
@@ -45,7 +45,7 @@ const STATUS_CONFIG: Record<
   },
   IN_PROGRESS: {
     label: "In progress",
-    icon: Loader2,
+    icon: Activity,
     className: "text-status-progress",
     bgClassName: "bg-status-progress/10 border-status-progress/20",
   },
@@ -90,7 +90,6 @@ export function StatusBadge({
       config={STATUS_CONFIG}
       showIcon={showIcon}
       animate={animate}
-      iconClassName={(s) => (s === "IN_PROGRESS" ? "animate-spin" : undefined)}
     />
   );
 }

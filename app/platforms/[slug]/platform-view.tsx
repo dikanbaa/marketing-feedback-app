@@ -19,6 +19,8 @@ import {
   type FeedbackItem,
   type FaqItem,
   type PlatformTabValue,
+  type ReleaseNote,
+  type ReleaseNoteError,
 } from "./platform-tabs";
 
 type PlatformViewProps = {
@@ -34,6 +36,9 @@ type PlatformViewProps = {
   feedbackItems: FeedbackItem[];
   canVote: boolean;
   faqs: FaqItem[];
+  releaseNotes: ReleaseNote[];
+  releaseNoteRepos: string[];
+  releaseNoteErrors: ReleaseNoteError[];
   manageFaqsHref?: string;
   userGuideHref?: string;
 };
@@ -43,6 +48,9 @@ export function PlatformView({
   feedbackItems,
   canVote,
   faqs,
+  releaseNotes,
+  releaseNoteRepos,
+  releaseNoteErrors,
   manageFaqsHref,
   userGuideHref,
 }: PlatformViewProps) {
@@ -128,6 +136,9 @@ export function PlatformView({
         feedbackItems={feedbackItems}
         canVote={canVote}
         faqs={faqs}
+        releaseNotes={releaseNotes}
+        releaseNoteRepos={releaseNoteRepos}
+        releaseNoteErrors={releaseNoteErrors}
         platformSlug={platform.slug}
         manageFaqsHref={manageFaqsHref}
         value={activeTab}

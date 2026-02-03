@@ -45,6 +45,9 @@ jobs:
             CLIENT_SECRET=${{ secrets.PULSE_PROD_CLIENT_SECRET }}
             OPENAI_API_KEY=${{ secrets.PULSE_PROD_OPENAI_API_KEY }}
             NEXT_PUBLIC_SESSION_URL=${{ vars.PULSE_NEXT_PUBLIC_SESSION_URL }}
+            GITHUB_APP_ID=${{ secrets.PULSE_PROD_GITHUB_APP_ID }}
+            GITHUB_APP_INSTALLATION_ID=${{ secrets.PULSE_PROD_GITHUB_APP_INSTALLATION_ID }}
+            GITHUB_APP_PRIVATE_KEY=${{ secrets.PULSE_PROD_GITHUB_APP_PRIVATE_KEY }}
 
       - name: Restart Kubernetes Deployment
         env:

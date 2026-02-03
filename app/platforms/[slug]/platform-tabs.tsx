@@ -8,6 +8,8 @@ import { FeedbackList } from "./feedback-list"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { ErrorMessage } from "@/components/ui/error-message"
 import { MarkdownPreview } from "@/components/markdown/markdown-preview"
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 
@@ -31,12 +33,43 @@ export type FaqItem = {
   answer: string
 }
 
-export type PlatformTabValue = "feedback" | "success" | "faqs"
+export type ReleaseNote = {
+  id: number
+  name: string | null
+  tagName: string
+  htmlUrl: string
+  body: string
+  publishedAt: string | null
+  prerelease: boolean
+  repo: string
+}
+
+export type ReleaseNoteError = {
+  repo: string
+  message: string
+  status?: number
+}
+
+export type PlatformTabValue = "feedback" | "success" | "faqs" | "release-notes"
+
+function formatReleaseDate(value?: string | null) {
+  if (!value) return null
+  const parsed = Date.parse(value)
+  if (Number.isNaN(parsed)) return null
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(parsed))
+}
 
 export function PlatformTabs({
   feedbackItems,
   canVote,
   faqs,
+  releaseNotes,
+  releaseNoteRepos,
+  releaseNoteErrors,
   platformSlug,
   manageFaqsHref,
   value,
@@ -45,6 +78,9 @@ export function PlatformTabs({
   feedbackItems: FeedbackItem[]
   canVote: boolean
   faqs: FaqItem[]
+  releaseNotes: ReleaseNote[]
+  releaseNoteRepos: string[]
+  releaseNoteErrors: ReleaseNoteError[]
   platformSlug: string
   manageFaqsHref?: string
   value?: PlatformTabValue
@@ -55,7 +91,12 @@ export function PlatformTabs({
   const standardItems = feedbackItems.filter((item) => item.type !== "SUCCESS")
   const handleValueChange = onValueChange
     ? (nextValue: string) => {
-        if (nextValue === "feedback" || nextValue === "success" || nextValue === "faqs") {
+        if (
+          nextValue === "feedback" ||
+          nextValue === "success" ||
+          nextValue === "faqs" ||
+          nextValue === "release-notes"
+        ) {
           onValueChange(nextValue)
         }
       }
@@ -70,6 +111,7 @@ export function PlatformTabs({
       <TabsList>
         <TabsTrigger value="feedback">Feedback</TabsTrigger>
         <TabsTrigger value="success">What Went Well</TabsTrigger>
+        <TabsTrigger value="release-notes">Release Notes</TabsTrigger>
         <TabsTrigger value="faqs">FAQs</TabsTrigger>
       </TabsList>
 
@@ -115,6 +157,86 @@ export function PlatformTabs({
         ) : (
           <FeedbackList items={successItems} canVote={canVote} variant="success" />
         )}
+      </TabsContent>
+
+      <TabsContent value="release-notes">
+        <div className="space-y-4">
+          {releaseNoteErrors.length > 0 ? (
+            <ErrorMessage showIcon className="rounded-xl">
+              <div className="space-y-2">
+                <p>Some release notes could not be loaded.</p>
+                <div className="space-y-1 text-xs">
+                  {releaseNoteErrors.map((error) => (
+                    <div key={error.repo}>
+                      {error.repo}: {error.message}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </ErrorMessage>
+          ) : null}
+          {releaseNoteRepos.length === 0 ? (
+            <div className="rounded-xl border bg-card p-10 text-center">
+              <div className="mx-auto max-w-md space-y-3">
+                <p className="text-muted-foreground">
+                  No GitHub repos connected yet. Connect a repo to show release notes
+                  here.
+                </p>
+              </div>
+            </div>
+          ) : releaseNotes.length === 0 ? (
+            <div className="rounded-xl border bg-card p-10 text-center">
+              <div className="mx-auto max-w-md space-y-3">
+                <p className="text-muted-foreground">
+                  No release notes yet. We'll show published GitHub releases here.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {releaseNotes.map((release) => {
+                const title = release.name?.trim() || release.tagName
+                const releaseDate = formatReleaseDate(release.publishedAt)
+                return (
+                  <Card key={`${release.repo}-${release.id}`}>
+                    <CardHeader className="space-y-2">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-2">
+                          <CardTitle className="text-lg">{title}</CardTitle>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <Badge variant="outline">{release.repo}</Badge>
+                            <Badge variant="secondary">{release.tagName}</Badge>
+                            {release.prerelease ? (
+                              <Badge variant="outline">Pre-release</Badge>
+                            ) : null}
+                            {releaseDate ? <span>{releaseDate}</span> : null}
+                          </div>
+                        </div>
+                        <Button asChild variant="ghost" size="sm">
+                          <Link href={release.htmlUrl} target="_blank" rel="noreferrer">
+                            View on GitHub
+                          </Link>
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      {release.body ? (
+                        <MarkdownPreview
+                          content={release.body}
+                          className="prose-a:text-primary prose-p:leading-relaxed"
+                        />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No release notes provided.
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </TabsContent>
 
       <TabsContent value="faqs">

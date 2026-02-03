@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { fetchGithubReleases } from "@/lib/github";
 import { PlatformView } from "./platform-view";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function PlatformPage(props: {
   });
   if (!platform) notFound();
 
-  const [items, faqs] = await Promise.all([
+  const [items, faqs, platformRepos] = await Promise.all([
     prisma.feedback.findMany({
       where: { platformId: platform.id },
       orderBy: [{ voteScore: "desc" }, { createdAt: "desc" }],
@@ -43,7 +44,40 @@ export default async function PlatformPage(props: {
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
       select: { id: true, question: true, answer: true },
     }),
+    prisma.platformGithubRepo.findMany({
+      where: { platformId: platform.id },
+      select: { owner: true, repo: true },
+    }),
   ]);
+
+  const releaseNotesResults = await Promise.all(
+    platformRepos.map(async (repo) => {
+      const result = await fetchGithubReleases({
+        owner: repo.owner,
+        repo: repo.repo,
+      });
+      return { repo: `${repo.owner}/${repo.repo}`, ...result };
+    })
+  );
+  const releaseNotes = releaseNotesResults
+    .flatMap((result) =>
+      result.releases.map((release) => ({
+        ...release,
+        repo: result.repo,
+      }))
+    )
+    .sort((a, b) => {
+      const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+      const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+      return bTime - aTime;
+    });
+  const releaseNoteErrors = releaseNotesResults
+    .filter((result) => result.error)
+    .map((result) => ({
+      repo: result.repo,
+      message: result.error ?? "GitHub API error",
+      status: result.status,
+    }));
 
   const userVotes = session?.user
     ? await prisma.vote.findMany({
@@ -70,6 +104,9 @@ export default async function PlatformPage(props: {
       }))}
       canVote={!!session?.user}
       faqs={faqs}
+      releaseNotes={releaseNotes}
+      releaseNoteRepos={platformRepos.map((repo) => `${repo.owner}/${repo.repo}`)}
+      releaseNoteErrors={releaseNoteErrors}
       manageFaqsHref={
         session?.user.role === "ADMIN"
           ? `/admin/platforms/${platform.id}/faqs`

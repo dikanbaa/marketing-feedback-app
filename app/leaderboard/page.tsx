@@ -18,7 +18,13 @@ import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export const dynamic = "force-dynamic";
@@ -60,130 +66,147 @@ const DEFAULT_BADGE_TONE: BadgeTone = {
 const BADGE_TONES: Partial<Record<BadgeKey, BadgeTone>> = {
   FIRST_VOTE: {
     container:
-      "border-sky-500/30 bg-gradient-to-br from-sky-500/10 to-blue-500/10 dark:border-sky-400/40 dark:from-sky-500/20 dark:to-blue-500/20",
-    iconBg: "bg-sky-500/15 text-sky-600 dark:text-sky-200",
-    icon: "text-sky-600 dark:text-sky-200",
-    progress: "bg-sky-500/80",
-    chip: "bg-sky-500 text-white",
+      "border-sky-500/40 bg-gradient-to-br from-sky-500/25 via-blue-500/15 to-indigo-500/20 dark:border-sky-400/50 dark:from-sky-500/30 dark:via-blue-500/20 dark:to-indigo-500/25",
+    iconBg:
+      "bg-gradient-to-br from-sky-500/25 to-indigo-500/25 text-sky-700 dark:text-sky-100",
+    icon: "text-sky-700 dark:text-sky-100",
+    progress: "bg-gradient-to-r from-sky-500 to-indigo-500",
+    chip: "bg-gradient-to-r from-sky-500 to-indigo-500 text-white",
   },
   FIRST_COMMENT: {
     container:
-      "border-violet-500/30 bg-gradient-to-br from-violet-500/10 to-purple-500/10 dark:border-violet-400/40 dark:from-violet-500/20 dark:to-purple-500/20",
-    iconBg: "bg-violet-500/15 text-violet-600 dark:text-violet-200",
-    icon: "text-violet-600 dark:text-violet-200",
-    progress: "bg-violet-500/80",
-    chip: "bg-violet-500 text-white",
+      "border-violet-500/40 bg-gradient-to-br from-violet-500/25 via-fuchsia-500/15 to-pink-500/20 dark:border-violet-400/50 dark:from-violet-500/30 dark:via-fuchsia-500/20 dark:to-pink-500/25",
+    iconBg:
+      "bg-gradient-to-br from-violet-500/25 to-pink-500/25 text-violet-700 dark:text-violet-100",
+    icon: "text-violet-700 dark:text-violet-100",
+    progress: "bg-gradient-to-r from-violet-500 to-pink-500",
+    chip: "bg-gradient-to-r from-violet-500 to-pink-500 text-white",
   },
   FIRST_IDEA: {
     container:
-      "border-amber-500/30 bg-gradient-to-br from-amber-500/10 to-orange-500/10 dark:border-amber-400/40 dark:from-amber-500/20 dark:to-orange-500/20",
-    iconBg: "bg-amber-500/15 text-amber-600 dark:text-amber-200",
-    icon: "text-amber-600 dark:text-amber-200",
-    progress: "bg-amber-500/80",
-    chip: "bg-amber-500 text-white",
+      "border-amber-500/40 bg-gradient-to-br from-amber-500/25 via-orange-500/15 to-rose-500/20 dark:border-amber-400/50 dark:from-amber-500/30 dark:via-orange-500/20 dark:to-rose-500/25",
+    iconBg:
+      "bg-gradient-to-br from-amber-500/25 to-rose-500/25 text-amber-700 dark:text-amber-100",
+    icon: "text-amber-700 dark:text-amber-100",
+    progress: "bg-gradient-to-r from-amber-500 to-rose-500",
+    chip: "bg-gradient-to-r from-amber-500 to-rose-500 text-white",
   },
   FIRST_SUCCESS: {
     container:
-      "border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-teal-500/10 dark:border-emerald-400/40 dark:from-emerald-500/20 dark:to-teal-500/20",
-    iconBg: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-200",
-    icon: "text-emerald-600 dark:text-emerald-200",
-    progress: "bg-emerald-500/80",
-    chip: "bg-emerald-500 text-white",
+      "border-emerald-500/40 bg-gradient-to-br from-emerald-500/25 via-teal-500/15 to-cyan-500/20 dark:border-emerald-400/50 dark:from-emerald-500/30 dark:via-teal-500/20 dark:to-cyan-500/25",
+    iconBg:
+      "bg-gradient-to-br from-emerald-500/25 to-cyan-500/25 text-emerald-700 dark:text-emerald-100",
+    icon: "text-emerald-700 dark:text-emerald-100",
+    progress: "bg-gradient-to-r from-emerald-500 to-cyan-500",
+    chip: "bg-gradient-to-r from-emerald-500 to-cyan-500 text-white",
   },
   FIRST_RELEASE_READ: {
     container:
-      "border-cyan-500/30 bg-gradient-to-br from-cyan-500/10 to-sky-500/10 dark:border-cyan-400/40 dark:from-cyan-500/20 dark:to-sky-500/20",
-    iconBg: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-200",
-    icon: "text-cyan-600 dark:text-cyan-200",
-    progress: "bg-cyan-500/80",
-    chip: "bg-cyan-500 text-white",
+      "border-cyan-500/40 bg-gradient-to-br from-cyan-500/25 via-sky-500/15 to-indigo-500/20 dark:border-cyan-400/50 dark:from-cyan-500/30 dark:via-sky-500/20 dark:to-indigo-500/25",
+    iconBg:
+      "bg-gradient-to-br from-cyan-500/25 to-indigo-500/25 text-cyan-700 dark:text-cyan-100",
+    icon: "text-cyan-700 dark:text-cyan-100",
+    progress: "bg-gradient-to-r from-cyan-500 to-indigo-500",
+    chip: "bg-gradient-to-r from-cyan-500 to-indigo-500 text-white",
   },
   CONTRIBUTOR_BRONZE: {
     container:
-      "border-orange-500/30 bg-gradient-to-br from-orange-500/10 to-amber-500/10 dark:border-orange-400/40 dark:from-orange-500/20 dark:to-amber-500/20",
-    iconBg: "bg-orange-500/15 text-orange-600 dark:text-orange-200",
-    icon: "text-orange-600 dark:text-orange-200",
-    progress: "bg-orange-500/80",
-    chip: "bg-orange-500 text-white",
+      "border-orange-500/40 bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-rose-500/20 dark:border-orange-400/50 dark:from-orange-500/30 dark:via-amber-500/20 dark:to-rose-500/25",
+    iconBg:
+      "bg-gradient-to-br from-orange-500/25 to-rose-500/25 text-orange-700 dark:text-orange-100",
+    icon: "text-orange-700 dark:text-orange-100",
+    progress: "bg-gradient-to-r from-orange-500 to-rose-500",
+    chip: "bg-gradient-to-r from-orange-500 to-rose-500 text-white",
   },
   CONTRIBUTOR_SILVER: {
     container:
-      "border-slate-400/40 bg-gradient-to-br from-slate-200/70 to-slate-400/30 dark:border-slate-400/40 dark:from-slate-500/20 dark:to-slate-400/10",
-    iconBg: "bg-slate-500/15 text-slate-600 dark:text-slate-200",
-    icon: "text-slate-600 dark:text-slate-200",
-    progress: "bg-slate-500/80",
-    chip: "bg-slate-500 text-white",
+      "border-slate-400/50 bg-gradient-to-br from-slate-200/80 via-slate-400/30 to-cyan-400/20 dark:border-slate-400/60 dark:from-slate-500/30 dark:via-slate-400/20 dark:to-cyan-400/20",
+    iconBg:
+      "bg-gradient-to-br from-slate-400/30 to-cyan-400/30 text-slate-700 dark:text-slate-100",
+    icon: "text-slate-700 dark:text-slate-100",
+    progress: "bg-gradient-to-r from-slate-500 to-cyan-500",
+    chip: "bg-gradient-to-r from-slate-500 to-cyan-500 text-white",
   },
   CONTRIBUTOR_GOLD: {
     container:
-      "border-yellow-500/40 bg-gradient-to-br from-yellow-500/15 to-amber-500/10 dark:border-yellow-400/40 dark:from-yellow-500/25 dark:to-amber-500/20",
-    iconBg: "bg-yellow-500/20 text-yellow-700 dark:text-yellow-200",
-    icon: "text-yellow-700 dark:text-yellow-200",
-    progress: "bg-yellow-500/80",
-    chip: "bg-yellow-500 text-amber-950",
+      "border-yellow-500/50 bg-gradient-to-br from-yellow-400/30 via-amber-500/20 to-orange-500/20 dark:border-yellow-400/60 dark:from-yellow-400/35 dark:via-amber-500/25 dark:to-orange-500/25",
+    iconBg:
+      "bg-gradient-to-br from-yellow-400/35 to-orange-500/25 text-yellow-800 dark:text-yellow-100",
+    icon: "text-yellow-800 dark:text-yellow-100",
+    progress: "bg-gradient-to-r from-yellow-400 to-orange-500",
+    chip: "bg-gradient-to-r from-yellow-400 to-orange-500 text-amber-950",
   },
   IDEA_FACTORY_BRONZE: {
     container:
-      "border-rose-500/30 bg-gradient-to-br from-rose-500/10 to-orange-500/10 dark:border-rose-400/40 dark:from-rose-500/20 dark:to-orange-500/20",
-    iconBg: "bg-rose-500/15 text-rose-600 dark:text-rose-200",
-    icon: "text-rose-600 dark:text-rose-200",
-    progress: "bg-rose-500/80",
-    chip: "bg-rose-500 text-white",
+      "border-rose-500/40 bg-gradient-to-br from-rose-500/25 via-orange-500/15 to-amber-500/20 dark:border-rose-400/50 dark:from-rose-500/30 dark:via-orange-500/20 dark:to-amber-500/25",
+    iconBg:
+      "bg-gradient-to-br from-rose-500/25 to-amber-500/25 text-rose-700 dark:text-rose-100",
+    icon: "text-rose-700 dark:text-rose-100",
+    progress: "bg-gradient-to-r from-rose-500 to-amber-500",
+    chip: "bg-gradient-to-r from-rose-500 to-amber-500 text-white",
   },
   IDEA_FACTORY_SILVER: {
     container:
-      "border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/10 to-violet-500/10 dark:border-fuchsia-400/40 dark:from-fuchsia-500/20 dark:to-violet-500/20",
-    iconBg: "bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-200",
-    icon: "text-fuchsia-600 dark:text-fuchsia-200",
-    progress: "bg-fuchsia-500/80",
-    chip: "bg-fuchsia-500 text-white",
+      "border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-500/25 via-indigo-500/15 to-sky-500/20 dark:border-fuchsia-400/50 dark:from-fuchsia-500/30 dark:via-indigo-500/20 dark:to-sky-500/25",
+    iconBg:
+      "bg-gradient-to-br from-fuchsia-500/25 to-sky-500/25 text-fuchsia-700 dark:text-fuchsia-100",
+    icon: "text-fuchsia-700 dark:text-fuchsia-100",
+    progress: "bg-gradient-to-r from-fuchsia-500 to-sky-500",
+    chip: "bg-gradient-to-r from-fuchsia-500 to-sky-500 text-white",
   },
   IDEA_FACTORY_GOLD: {
     container:
-      "border-purple-500/30 bg-gradient-to-br from-purple-500/10 to-pink-500/10 dark:border-purple-400/40 dark:from-purple-500/20 dark:to-pink-500/20",
-    iconBg: "bg-purple-500/15 text-purple-600 dark:text-purple-200",
-    icon: "text-purple-600 dark:text-purple-200",
-    progress: "bg-purple-500/80",
-    chip: "bg-purple-500 text-white",
+      "border-purple-500/40 bg-gradient-to-br from-purple-500/25 via-pink-500/15 to-indigo-500/20 dark:border-purple-400/50 dark:from-purple-500/30 dark:via-pink-500/20 dark:to-indigo-500/25",
+    iconBg:
+      "bg-gradient-to-br from-purple-500/25 to-indigo-500/25 text-purple-700 dark:text-purple-100",
+    icon: "text-purple-700 dark:text-purple-100",
+    progress: "bg-gradient-to-r from-purple-500 to-indigo-500",
+    chip: "bg-gradient-to-r from-purple-500 to-indigo-500 text-white",
   },
   COMMUNITY_HELPER_BRONZE: {
     container:
-      "border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-lime-500/10 dark:border-emerald-400/40 dark:from-emerald-500/20 dark:to-lime-500/20",
-    iconBg: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-200",
-    icon: "text-emerald-600 dark:text-emerald-200",
-    progress: "bg-emerald-500/80",
-    chip: "bg-emerald-500 text-white",
+      "border-emerald-500/40 bg-gradient-to-br from-emerald-500/25 via-lime-500/15 to-amber-400/20 dark:border-emerald-400/50 dark:from-emerald-500/30 dark:via-lime-500/20 dark:to-amber-400/25",
+    iconBg:
+      "bg-gradient-to-br from-emerald-500/25 to-lime-500/25 text-emerald-700 dark:text-emerald-100",
+    icon: "text-emerald-700 dark:text-emerald-100",
+    progress: "bg-gradient-to-r from-emerald-500 to-lime-500",
+    chip: "bg-gradient-to-r from-emerald-500 to-lime-500 text-white",
   },
   COMMUNITY_HELPER_SILVER: {
     container:
-      "border-teal-500/30 bg-gradient-to-br from-teal-500/10 to-emerald-500/10 dark:border-teal-400/40 dark:from-teal-500/20 dark:to-emerald-500/20",
-    iconBg: "bg-teal-500/15 text-teal-600 dark:text-teal-200",
-    icon: "text-teal-600 dark:text-teal-200",
-    progress: "bg-teal-500/80",
-    chip: "bg-teal-500 text-white",
+      "border-teal-500/40 bg-gradient-to-br from-teal-500/25 via-sky-500/15 to-indigo-500/20 dark:border-teal-400/50 dark:from-teal-500/30 dark:via-sky-500/20 dark:to-indigo-500/25",
+    iconBg:
+      "bg-gradient-to-br from-teal-500/25 to-indigo-500/25 text-teal-700 dark:text-teal-100",
+    icon: "text-teal-700 dark:text-teal-100",
+    progress: "bg-gradient-to-r from-teal-500 to-indigo-500",
+    chip: "bg-gradient-to-r from-teal-500 to-indigo-500 text-white",
   },
   COMMUNITY_HELPER_GOLD: {
     container:
-      "border-green-500/30 bg-gradient-to-br from-green-500/10 to-emerald-500/10 dark:border-green-400/40 dark:from-green-500/20 dark:to-emerald-500/20",
-    iconBg: "bg-green-500/15 text-green-600 dark:text-green-200",
-    icon: "text-green-600 dark:text-green-200",
-    progress: "bg-green-500/80",
-    chip: "bg-green-500 text-white",
+      "border-green-500/40 bg-gradient-to-br from-green-500/25 via-emerald-500/15 to-cyan-500/20 dark:border-green-400/50 dark:from-green-500/30 dark:via-emerald-500/20 dark:to-cyan-500/25",
+    iconBg:
+      "bg-gradient-to-br from-green-500/25 to-cyan-500/25 text-green-700 dark:text-green-100",
+    icon: "text-green-700 dark:text-green-100",
+    progress: "bg-gradient-to-r from-green-500 to-cyan-500",
+    chip: "bg-gradient-to-r from-green-500 to-cyan-500 text-white",
   },
 };
 
 const RANK_STYLES = [
   {
-    row: "bg-amber-500/10",
-    badge: "bg-amber-500/15 text-amber-700 dark:text-amber-200",
+    row: "bg-gradient-to-r from-amber-400/25 via-rose-400/10 to-transparent",
+    badge:
+      "bg-gradient-to-r from-amber-400/30 to-rose-400/20 text-amber-800 dark:text-amber-100",
   },
   {
-    row: "bg-slate-500/10",
-    badge: "bg-slate-500/15 text-slate-700 dark:text-slate-200",
+    row: "bg-gradient-to-r from-slate-400/25 via-sky-400/10 to-transparent",
+    badge:
+      "bg-gradient-to-r from-slate-400/30 to-sky-400/20 text-slate-800 dark:text-slate-100",
   },
   {
-    row: "bg-orange-500/10",
-    badge: "bg-orange-500/15 text-orange-700 dark:text-orange-200",
+    row: "bg-gradient-to-r from-orange-400/25 via-pink-400/10 to-transparent",
+    badge:
+      "bg-gradient-to-r from-orange-400/30 to-pink-400/20 text-orange-800 dark:text-orange-100",
   },
 ];
 
@@ -253,8 +276,15 @@ export default async function LeaderboardPage() {
     <div className="space-y-8">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">Leaderboard</h1>
-          <Badge variant="secondary" className="text-xs">
+          <h1 className="text-3xl font-semibold tracking-tight">
+            <span className="bg-gradient-to-r from-foreground via-foreground to-foreground/60 bg-clip-text text-transparent">
+              Leaderboard
+            </span>
+          </h1>
+          <Badge
+            variant="outline"
+            className="border-white/10 bg-gradient-to-r from-fuchsia-500/25 via-indigo-500/20 to-cyan-500/20 text-[10px] uppercase tracking-[0.2em] text-foreground/80"
+          >
             All-time
           </Badge>
         </div>
@@ -264,16 +294,21 @@ export default async function LeaderboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[2.2fr,1fr]">
-        <Card>
+        <Card className="relative overflow-hidden border-muted/60 bg-card/80 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-fuchsia-500/50 to-sky-500/50" />
+          <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-fuchsia-500/25 to-sky-500/15 blur-3xl" />
           <CardHeader className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle>All-time leaders</CardTitle>
-                <p className="text-sm text-muted-foreground">
+                <CardDescription>
                   Showing top {topUsers.length} contributors
-                </p>
+                </CardDescription>
               </div>
-              <Badge variant="secondary" className="text-xs">
+              <Badge
+                variant="outline"
+                className="border-white/10 bg-gradient-to-r from-fuchsia-500/15 via-indigo-500/10 to-sky-500/15 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
+              >
                 Updated live
               </Badge>
             </div>
@@ -288,7 +323,10 @@ export default async function LeaderboardPage() {
                   return (
                     <div
                       key={entry.userId}
-                      className={cn("rounded-xl border p-3", rankStyle?.row)}
+                      className={cn(
+                        "rounded-2xl border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
+                        rankStyle?.row,
+                      )}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
@@ -308,7 +346,7 @@ export default async function LeaderboardPage() {
                         </div>
                         <Badge
                           className={cn(
-                            "gap-1 border-0 px-2 py-0 text-[10px] uppercase tracking-wide",
+                            "gap-1 border-0 px-2 py-0 text-[10px] uppercase tracking-wide shadow-sm",
                             rankStyle?.badge ?? "bg-muted text-muted-foreground",
                           )}
                           title={index === 0 ? "Champion" : "Top 3"}
@@ -329,12 +367,14 @@ export default async function LeaderboardPage() {
                 No activity yet. Votes and comments will populate the leaderboard.
               </div>
             ) : (
-              <div className="rounded-xl border">
+              <div className="rounded-2xl border border-muted/60 bg-background/40 backdrop-blur">
                 <div className="max-h-[520px] overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead className="sticky top-0 z-10 bg-card/95 text-xs text-muted-foreground backdrop-blur">
-                      <tr className="border-b">
-                        <th className="px-4 py-2 text-left font-medium">Rank</th>
+                  <table className="w-full text-[13px]">
+                    <thead className="sticky top-0 z-10 bg-card/80 text-[11px] uppercase tracking-[0.2em] text-muted-foreground backdrop-blur">
+                      <tr className="border-b border-muted/40">
+                        <th className="px-4 py-2 text-left font-medium">
+                          Rank
+                        </th>
                         <th className="px-4 py-2 text-left font-medium">
                           Contributor
                         </th>
@@ -354,15 +394,15 @@ export default async function LeaderboardPage() {
                           <tr
                             key={entry.userId}
                             className={cn(
-                              "border-b last:border-b-0",
+                              "border-b border-muted/40 transition-colors last:border-b-0 hover:bg-muted/40",
                               rankStyle?.row,
-                              isCurrentUser && "bg-primary/5",
+                              isCurrentUser && "bg-primary/10",
                             )}
                           >
                             <td className="px-4 py-3">
                               <span
                                 className={cn(
-                                  "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
+                                  "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold shadow-sm ring-1 ring-white/10",
                                   rankStyle?.badge ??
                                     "bg-muted text-muted-foreground",
                                 )}
@@ -385,10 +425,10 @@ export default async function LeaderboardPage() {
                               </div>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <div className="text-sm font-semibold">
+                              <div className="text-sm font-semibold tabular-nums">
                                 {numberFormatter.format(entry.totalPoints)}
                               </div>
-                              <div className="text-xs text-muted-foreground">
+                              <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
                                 points
                               </div>
                             </td>
@@ -403,13 +443,15 @@ export default async function LeaderboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden border-muted/60 bg-card/80 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-cyan-500/50" />
+          <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-emerald-500/25 to-cyan-500/15 blur-3xl" />
           <CardHeader className="space-y-2">
             <CardTitle>Your badges</CardTitle>
             {session?.user ? (
-              <p className="text-sm text-muted-foreground">
+              <CardDescription>
                 {earnedBadgeCount} of {BADGE_DEFINITIONS.length} earned
-              </p>
+              </CardDescription>
             ) : null}
           </CardHeader>
           <CardContent className="space-y-4">
@@ -437,17 +479,20 @@ export default async function LeaderboardPage() {
                     <div
                       key={badge.key}
                       className={cn(
-                        "rounded-xl border p-3",
+                        "group rounded-2xl border p-4 transition-all duration-200",
                         earned
-                          ? cn(tone.container, "shadow-sm")
-                          : "border-dashed bg-muted/30",
+                          ? cn(
+                              tone.container,
+                              "shadow-[0_12px_30px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 hover:shadow-lg",
+                            )
+                          : "border-dashed bg-muted/20 opacity-80",
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div
                             className={cn(
-                              "flex h-10 w-10 items-center justify-center rounded-full border",
+                              "flex h-10 w-10 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105",
                               earned
                                 ? tone.iconBg
                                 : "bg-muted/60 text-muted-foreground",
@@ -477,7 +522,7 @@ export default async function LeaderboardPage() {
                         <Badge
                           variant="outline"
                           className={cn(
-                            "border-0 px-2 py-0 text-[10px] uppercase tracking-wide",
+                            "border-0 px-2 py-0 text-[10px] uppercase tracking-[0.2em] shadow-sm",
                             earned ? tone.chip : "bg-muted text-muted-foreground",
                           )}
                         >
@@ -488,7 +533,7 @@ export default async function LeaderboardPage() {
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted/70">
                           <div
                             className={cn(
-                              "h-full rounded-full",
+                              "h-full rounded-full transition-all duration-300",
                               earned
                                 ? tone.progress
                                 : "bg-muted-foreground/40",

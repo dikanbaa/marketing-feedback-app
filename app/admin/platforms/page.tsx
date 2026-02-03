@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { requireAdmin } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { ServiceStatusBadge } from "@/components/platforms/service-status";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -37,15 +38,20 @@ export default async function AdminPlatformsPage() {
           {platforms.map((p) => (
             <Card key={p.id}>
               <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span>{p.name}</span>
-                  {p.color ? (
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: p.color }}
-                      aria-label={`Color for ${p.name}`}
-                    />
-                  ) : null}
+                <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <span>{p.name}</span>
+                    {p.color ? (
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: p.color }}
+                        aria-label={`Color for ${p.name}`}
+                      />
+                    ) : null}
+                  </span>
+                  {p.serviceStatus === "OPERATIONAL" ? null : (
+                    <ServiceStatusBadge status={p.serviceStatus} />
+                  )}
                 </CardTitle>
                 <CardDescription>{p.description ?? p.slug}</CardDescription>
                 <div className="flex gap-2 pt-2">

@@ -6,6 +6,8 @@ import { ArrowRight } from "lucide-react";
 
 import type { Platform } from "@prisma/client";
 
+import { ServiceStatusBadge } from "@/components/platforms/service-status";
+
 const containerVariants = {
   hidden: {},
   visible: {
@@ -55,7 +57,7 @@ export function PlatformsList({ platforms }: { platforms: Platform[] }) {
 
               <div className="relative z-10 flex items-start justify-between gap-4">
                 <div className="space-y-2">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-lg font-semibold tracking-tight transition-colors group-hover:text-primary">
                       {platform.name}
                     </h2>
@@ -64,6 +66,9 @@ export function PlatformsList({ platforms }: { platforms: Platform[] }) {
                         className="h-2.5 w-2.5 rounded-full ring-2 ring-background"
                         style={{ backgroundColor: platform.color }}
                       />
+                    )}
+                    {platform.serviceStatus === "OPERATIONAL" ? null : (
+                      <ServiceStatusBadge status={platform.serviceStatus} />
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground line-clamp-2">

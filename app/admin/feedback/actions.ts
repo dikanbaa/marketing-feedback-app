@@ -5,6 +5,8 @@ import { NotificationType } from "@prisma/client";
 
 import { createServerAction } from "@/lib/actions/create-server-action";
 import { prisma } from "@/lib/db";
+import { POINTS } from "@/lib/gamification/rules";
+import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
 import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
 import { commentContentSchema, feedbackIdSchema } from "@/lib/validations/schemas";
@@ -293,12 +295,19 @@ export const addAdminComment = createServerAction({
           })),
         });
       }
+
+      await applyGamificationEvent(tx, {
+        userId: session.user.id,
+        pointsDelta: POINTS.comment,
+        commentDelta: 1,
+      });
     });
 
     return {
       revalidatePaths: [
         `/admin/feedback/${input.feedbackId}`,
         `/feedback/${input.feedbackId}`,
+        "/leaderboard",
       ],
       redirectTo: `/admin/feedback/${input.feedbackId}`,
     };

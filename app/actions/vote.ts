@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
 import { POINTS } from "@/lib/gamification/rules";
@@ -63,7 +65,8 @@ export async function voteOnFeedback(input: {
       select: { voteScore: true },
     });
 
-    if (pointsDelta !== 0 || voteDelta !== 0) {
+    const didUpdateStats = pointsDelta !== 0 || voteDelta !== 0;
+    if (didUpdateStats) {
       await applyGamificationEvent(tx, {
         userId: session.user.id,
         pointsDelta,
@@ -71,9 +74,12 @@ export async function voteOnFeedback(input: {
       });
     }
 
-    return { voteScore: updated.voteScore, userVote: nextUserVote };
+    return { voteScore: updated.voteScore, userVote: nextUserVote, didUpdateStats };
   });
 
-  return result;
+  if (result.didUpdateStats) {
+    revalidatePath("/leaderboard");
+  }
+  return { voteScore: result.voteScore, userVote: result.userVote };
 }
 

@@ -70,7 +70,7 @@ export const addComment = createServerAction({
     });
 
     return {
-      revalidatePaths: [`/feedback/${input.feedbackId}`],
+      revalidatePaths: [`/feedback/${input.feedbackId}`, "/leaderboard"],
       redirectTo: `/feedback/${input.feedbackId}`,
     };
   },

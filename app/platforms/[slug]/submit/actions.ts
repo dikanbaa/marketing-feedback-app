@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
@@ -123,6 +124,7 @@ export async function createFeedback(formData: FormData) {
     return created;
   });
 
+  revalidatePath("/leaderboard");
   redirect(`/feedback/${feedback.id}`);
 }
 

@@ -16,6 +16,7 @@ const releaseReadSchema = z.object({
 export const markReleaseRead = createServerAction({
   auth: "session",
   schema: releaseReadSchema,
+  parse: (input: z.infer<typeof releaseReadSchema>) => input,
   handler: async ({ session, input }) => {
     await prisma.$transaction(async (tx) => {
       const existing = await tx.releaseRead.findUnique({
@@ -45,6 +46,8 @@ export const markReleaseRead = createServerAction({
       });
     });
 
-    return { revalidatePaths: [`/platforms/${input.platformSlug}`] };
+    return {
+      revalidatePaths: [`/platforms/${input.platformSlug}`, "/leaderboard"],
+    };
   },
 });

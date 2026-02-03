@@ -1,20 +1,11 @@
 import Link from "next/link";
 import { BadgeKey } from "@prisma/client";
-import {
-  BookOpenCheck,
-  Lightbulb,
-  Medal,
-  MessageSquare,
-  Sparkles,
-  ThumbsUp,
-  Trophy,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { Medal, Trophy } from "lucide-react";
 
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/authz";
 import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
+import { BADGE_ICONS, getBadgeTone } from "@/lib/gamification/badge-visuals";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,168 +20,25 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export const dynamic = "force-dynamic";
 const LEADERBOARD_LIMIT = 200;
+const BADGE_SHOWCASE_LIMIT = 8;
 
-const BADGE_ICONS: Record<BadgeKey, LucideIcon> = {
-  FIRST_VOTE: ThumbsUp,
-  FIRST_COMMENT: MessageSquare,
-  FIRST_IDEA: Lightbulb,
-  FIRST_SUCCESS: Sparkles,
-  FIRST_RELEASE_READ: BookOpenCheck,
-  CONTRIBUTOR_BRONZE: Medal,
-  CONTRIBUTOR_SILVER: Medal,
-  CONTRIBUTOR_GOLD: Trophy,
-  IDEA_FACTORY_BRONZE: Lightbulb,
-  IDEA_FACTORY_SILVER: Lightbulb,
-  IDEA_FACTORY_GOLD: Lightbulb,
-  COMMUNITY_HELPER_BRONZE: Users,
-  COMMUNITY_HELPER_SILVER: Users,
-  COMMUNITY_HELPER_GOLD: Users,
+type BadgeShowcaseUser = {
+  id: string;
+  label: string;
+  initials: string;
+  image?: string | null;
+  totalPoints: number;
+  earnedBadgeKeys: BadgeKey[];
+  earnedBadgeCount: number;
+  rank: number;
 };
 
-type BadgeTone = {
-  container: string;
-  iconBg: string;
-  icon: string;
-  progress: string;
-  chip: string;
+type BadgeShowcaseBadge = {
+  key: BadgeKey;
+  title: string;
+  description: string;
 };
 
-const DEFAULT_BADGE_TONE: BadgeTone = {
-  container: "border-muted/60 bg-muted/30",
-  iconBg: "bg-muted/60 text-muted-foreground",
-  icon: "text-muted-foreground",
-  progress: "bg-muted-foreground/60",
-  chip: "bg-muted text-muted-foreground",
-};
-
-const BADGE_TONES: Partial<Record<BadgeKey, BadgeTone>> = {
-  FIRST_VOTE: {
-    container:
-      "border-sky-500/40 bg-gradient-to-br from-sky-500/25 via-blue-500/15 to-indigo-500/20 dark:border-sky-400/50 dark:from-sky-500/30 dark:via-blue-500/20 dark:to-indigo-500/25",
-    iconBg:
-      "bg-gradient-to-br from-sky-500/25 to-indigo-500/25 text-sky-700 dark:text-sky-100",
-    icon: "text-sky-700 dark:text-sky-100",
-    progress: "bg-gradient-to-r from-sky-500 to-indigo-500",
-    chip: "bg-gradient-to-r from-sky-500 to-indigo-500 text-white",
-  },
-  FIRST_COMMENT: {
-    container:
-      "border-violet-500/40 bg-gradient-to-br from-violet-500/25 via-fuchsia-500/15 to-pink-500/20 dark:border-violet-400/50 dark:from-violet-500/30 dark:via-fuchsia-500/20 dark:to-pink-500/25",
-    iconBg:
-      "bg-gradient-to-br from-violet-500/25 to-pink-500/25 text-violet-700 dark:text-violet-100",
-    icon: "text-violet-700 dark:text-violet-100",
-    progress: "bg-gradient-to-r from-violet-500 to-pink-500",
-    chip: "bg-gradient-to-r from-violet-500 to-pink-500 text-white",
-  },
-  FIRST_IDEA: {
-    container:
-      "border-amber-500/40 bg-gradient-to-br from-amber-500/25 via-orange-500/15 to-rose-500/20 dark:border-amber-400/50 dark:from-amber-500/30 dark:via-orange-500/20 dark:to-rose-500/25",
-    iconBg:
-      "bg-gradient-to-br from-amber-500/25 to-rose-500/25 text-amber-700 dark:text-amber-100",
-    icon: "text-amber-700 dark:text-amber-100",
-    progress: "bg-gradient-to-r from-amber-500 to-rose-500",
-    chip: "bg-gradient-to-r from-amber-500 to-rose-500 text-white",
-  },
-  FIRST_SUCCESS: {
-    container:
-      "border-emerald-500/40 bg-gradient-to-br from-emerald-500/25 via-teal-500/15 to-cyan-500/20 dark:border-emerald-400/50 dark:from-emerald-500/30 dark:via-teal-500/20 dark:to-cyan-500/25",
-    iconBg:
-      "bg-gradient-to-br from-emerald-500/25 to-cyan-500/25 text-emerald-700 dark:text-emerald-100",
-    icon: "text-emerald-700 dark:text-emerald-100",
-    progress: "bg-gradient-to-r from-emerald-500 to-cyan-500",
-    chip: "bg-gradient-to-r from-emerald-500 to-cyan-500 text-white",
-  },
-  FIRST_RELEASE_READ: {
-    container:
-      "border-cyan-500/40 bg-gradient-to-br from-cyan-500/25 via-sky-500/15 to-indigo-500/20 dark:border-cyan-400/50 dark:from-cyan-500/30 dark:via-sky-500/20 dark:to-indigo-500/25",
-    iconBg:
-      "bg-gradient-to-br from-cyan-500/25 to-indigo-500/25 text-cyan-700 dark:text-cyan-100",
-    icon: "text-cyan-700 dark:text-cyan-100",
-    progress: "bg-gradient-to-r from-cyan-500 to-indigo-500",
-    chip: "bg-gradient-to-r from-cyan-500 to-indigo-500 text-white",
-  },
-  CONTRIBUTOR_BRONZE: {
-    container:
-      "border-orange-500/40 bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-rose-500/20 dark:border-orange-400/50 dark:from-orange-500/30 dark:via-amber-500/20 dark:to-rose-500/25",
-    iconBg:
-      "bg-gradient-to-br from-orange-500/25 to-rose-500/25 text-orange-700 dark:text-orange-100",
-    icon: "text-orange-700 dark:text-orange-100",
-    progress: "bg-gradient-to-r from-orange-500 to-rose-500",
-    chip: "bg-gradient-to-r from-orange-500 to-rose-500 text-white",
-  },
-  CONTRIBUTOR_SILVER: {
-    container:
-      "border-slate-400/50 bg-gradient-to-br from-slate-200/80 via-slate-400/30 to-cyan-400/20 dark:border-slate-400/60 dark:from-slate-500/30 dark:via-slate-400/20 dark:to-cyan-400/20",
-    iconBg:
-      "bg-gradient-to-br from-slate-400/30 to-cyan-400/30 text-slate-700 dark:text-slate-100",
-    icon: "text-slate-700 dark:text-slate-100",
-    progress: "bg-gradient-to-r from-slate-500 to-cyan-500",
-    chip: "bg-gradient-to-r from-slate-500 to-cyan-500 text-white",
-  },
-  CONTRIBUTOR_GOLD: {
-    container:
-      "border-yellow-500/50 bg-gradient-to-br from-yellow-400/30 via-amber-500/20 to-orange-500/20 dark:border-yellow-400/60 dark:from-yellow-400/35 dark:via-amber-500/25 dark:to-orange-500/25",
-    iconBg:
-      "bg-gradient-to-br from-yellow-400/35 to-orange-500/25 text-yellow-800 dark:text-yellow-100",
-    icon: "text-yellow-800 dark:text-yellow-100",
-    progress: "bg-gradient-to-r from-yellow-400 to-orange-500",
-    chip: "bg-gradient-to-r from-yellow-400 to-orange-500 text-amber-950",
-  },
-  IDEA_FACTORY_BRONZE: {
-    container:
-      "border-rose-500/40 bg-gradient-to-br from-rose-500/25 via-orange-500/15 to-amber-500/20 dark:border-rose-400/50 dark:from-rose-500/30 dark:via-orange-500/20 dark:to-amber-500/25",
-    iconBg:
-      "bg-gradient-to-br from-rose-500/25 to-amber-500/25 text-rose-700 dark:text-rose-100",
-    icon: "text-rose-700 dark:text-rose-100",
-    progress: "bg-gradient-to-r from-rose-500 to-amber-500",
-    chip: "bg-gradient-to-r from-rose-500 to-amber-500 text-white",
-  },
-  IDEA_FACTORY_SILVER: {
-    container:
-      "border-fuchsia-500/40 bg-gradient-to-br from-fuchsia-500/25 via-indigo-500/15 to-sky-500/20 dark:border-fuchsia-400/50 dark:from-fuchsia-500/30 dark:via-indigo-500/20 dark:to-sky-500/25",
-    iconBg:
-      "bg-gradient-to-br from-fuchsia-500/25 to-sky-500/25 text-fuchsia-700 dark:text-fuchsia-100",
-    icon: "text-fuchsia-700 dark:text-fuchsia-100",
-    progress: "bg-gradient-to-r from-fuchsia-500 to-sky-500",
-    chip: "bg-gradient-to-r from-fuchsia-500 to-sky-500 text-white",
-  },
-  IDEA_FACTORY_GOLD: {
-    container:
-      "border-purple-500/40 bg-gradient-to-br from-purple-500/25 via-pink-500/15 to-indigo-500/20 dark:border-purple-400/50 dark:from-purple-500/30 dark:via-pink-500/20 dark:to-indigo-500/25",
-    iconBg:
-      "bg-gradient-to-br from-purple-500/25 to-indigo-500/25 text-purple-700 dark:text-purple-100",
-    icon: "text-purple-700 dark:text-purple-100",
-    progress: "bg-gradient-to-r from-purple-500 to-indigo-500",
-    chip: "bg-gradient-to-r from-purple-500 to-indigo-500 text-white",
-  },
-  COMMUNITY_HELPER_BRONZE: {
-    container:
-      "border-emerald-500/40 bg-gradient-to-br from-emerald-500/25 via-lime-500/15 to-amber-400/20 dark:border-emerald-400/50 dark:from-emerald-500/30 dark:via-lime-500/20 dark:to-amber-400/25",
-    iconBg:
-      "bg-gradient-to-br from-emerald-500/25 to-lime-500/25 text-emerald-700 dark:text-emerald-100",
-    icon: "text-emerald-700 dark:text-emerald-100",
-    progress: "bg-gradient-to-r from-emerald-500 to-lime-500",
-    chip: "bg-gradient-to-r from-emerald-500 to-lime-500 text-white",
-  },
-  COMMUNITY_HELPER_SILVER: {
-    container:
-      "border-teal-500/40 bg-gradient-to-br from-teal-500/25 via-sky-500/15 to-indigo-500/20 dark:border-teal-400/50 dark:from-teal-500/30 dark:via-sky-500/20 dark:to-indigo-500/25",
-    iconBg:
-      "bg-gradient-to-br from-teal-500/25 to-indigo-500/25 text-teal-700 dark:text-teal-100",
-    icon: "text-teal-700 dark:text-teal-100",
-    progress: "bg-gradient-to-r from-teal-500 to-indigo-500",
-    chip: "bg-gradient-to-r from-teal-500 to-indigo-500 text-white",
-  },
-  COMMUNITY_HELPER_GOLD: {
-    container:
-      "border-green-500/40 bg-gradient-to-br from-green-500/25 via-emerald-500/15 to-cyan-500/20 dark:border-green-400/50 dark:from-green-500/30 dark:via-emerald-500/20 dark:to-cyan-500/25",
-    iconBg:
-      "bg-gradient-to-br from-green-500/25 to-cyan-500/25 text-green-700 dark:text-green-100",
-    icon: "text-green-700 dark:text-green-100",
-    progress: "bg-gradient-to-r from-green-500 to-cyan-500",
-    chip: "bg-gradient-to-r from-green-500 to-cyan-500 text-white",
-  },
-};
 
 const RANK_STYLES = [
   {
@@ -209,10 +57,6 @@ const RANK_STYLES = [
       "bg-gradient-to-r from-orange-400/30 to-pink-400/20 text-orange-800 dark:text-orange-100",
   },
 ];
-
-function getBadgeTone(key: BadgeKey) {
-  return BADGE_TONES[key] ?? DEFAULT_BADGE_TONE;
-}
 
 function getUserLabel(user: { name?: string | null; email?: string | null }) {
   return user.name ?? user.email ?? "Unknown";
@@ -271,10 +115,60 @@ export default async function LeaderboardPage() {
     return count + (earned ? 1 : 0);
   }, 0);
   const podiumUsers = topUsers.slice(0, 3);
+  const badgeShowcaseEntries = topUsers.slice(0, BADGE_SHOWCASE_LIMIT);
+  const badgeShowcaseIds = badgeShowcaseEntries.map((entry) => entry.userId);
+  const badgeShowcaseBadges: BadgeShowcaseBadge[] = BADGE_DEFINITIONS.map(
+    (badge) => ({
+      key: badge.key,
+      title: badge.title,
+      description: badge.description,
+    }),
+  );
+  const badgeShowcaseRecords = badgeShowcaseIds.length
+    ? await prisma.userBadge.findMany({
+        where: { userId: { in: badgeShowcaseIds } },
+        select: { userId: true, badgeKey: true },
+      })
+    : [];
+  const badgesByUserId = new Map<string, BadgeKey[]>();
+  for (const record of badgeShowcaseRecords) {
+    const existing = badgesByUserId.get(record.userId);
+    if (existing) {
+      existing.push(record.badgeKey);
+    } else {
+      badgesByUserId.set(record.userId, [record.badgeKey]);
+    }
+  }
+  const badgeShowcaseUsers: BadgeShowcaseUser[] = badgeShowcaseEntries.map(
+    (entry, index) => {
+      const recordedBadges = badgesByUserId.get(entry.userId) ?? [];
+      const earnedKeys = new Set(recordedBadges);
+      for (const badge of BADGE_DEFINITIONS) {
+        const currentValue = entry[badge.metric] ?? 0;
+        if (currentValue >= badge.threshold) {
+          earnedKeys.add(badge.key);
+        }
+      }
+      const earnedBadgeKeys = BADGE_DEFINITIONS.filter((badge) =>
+        earnedKeys.has(badge.key),
+      ).map((badge) => badge.key);
+
+      return {
+        id: entry.userId,
+        label: getUserLabel(entry.user),
+        initials: getUserInitials(entry.user),
+        image: entry.user.image,
+        totalPoints: entry.totalPoints,
+        earnedBadgeKeys,
+        earnedBadgeCount: earnedKeys.size,
+        rank: index + 1,
+      };
+    },
+  );
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
+    <div className="space-y-4">
+      <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">
             <span className="bg-gradient-to-r from-foreground via-foreground to-foreground/60 bg-clip-text text-transparent">
@@ -293,11 +187,11 @@ export default async function LeaderboardPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[2.2fr,1fr]">
-        <Card className="relative overflow-hidden border-muted/60 bg-card/80 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+      <div className="grid gap-4 lg:grid-cols-[2.2fr,1fr]">
+        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-fuchsia-500/50 to-sky-500/50" />
           <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-fuchsia-500/25 to-sky-500/15 blur-3xl" />
-          <CardHeader className="space-y-4">
+          <CardHeader className="space-y-2 px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle>All-time leaders</CardTitle>
@@ -313,7 +207,7 @@ export default async function LeaderboardPage() {
               </Badge>
             </div>
             {podiumUsers.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-3">
                 {podiumUsers.map((entry, index) => {
                   const label = getUserLabel(entry.user);
                   const initials = getUserInitials(entry.user);
@@ -324,13 +218,13 @@ export default async function LeaderboardPage() {
                     <div
                       key={entry.userId}
                       className={cn(
-                        "rounded-2xl border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
+                        "rounded-xl border p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
                         rankStyle?.row,
                       )}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <Avatar className="size-9">
+                          <Avatar className="size-8">
                             <AvatarImage
                               src={entry.user.image ?? undefined}
                               alt={label}
@@ -338,15 +232,17 @@ export default async function LeaderboardPage() {
                             <AvatarFallback>{initials}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <div className="text-sm font-semibold">{label}</div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-[13px] font-semibold">
+                              {label}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground">
                               {numberFormatter.format(entry.totalPoints)} points
                             </div>
                           </div>
                         </div>
                         <Badge
                           className={cn(
-                            "gap-1 border-0 px-2 py-0 text-[10px] uppercase tracking-wide shadow-sm",
+                            "gap-1 border-0 px-2 py-0 text-[9px] uppercase tracking-wide shadow-sm",
                             rankStyle?.badge ?? "bg-muted text-muted-foreground",
                           )}
                           title={index === 0 ? "Champion" : "Top 3"}
@@ -361,24 +257,24 @@ export default async function LeaderboardPage() {
               </div>
             ) : null}
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-5">
             {topUsers.length === 0 ? (
               <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
                 No activity yet. Votes and comments will populate the leaderboard.
               </div>
             ) : (
               <div className="rounded-2xl border border-muted/60 bg-background/40 backdrop-blur">
-                <div className="max-h-[520px] overflow-auto">
-                  <table className="w-full text-[13px]">
-                    <thead className="sticky top-0 z-10 bg-card/80 text-[11px] uppercase tracking-[0.2em] text-muted-foreground backdrop-blur">
+                <div className="max-h-[480px] overflow-auto">
+                  <table className="w-full text-[12px]">
+                    <thead className="sticky top-0 z-10 bg-card/80 text-[10px] uppercase tracking-[0.2em] text-muted-foreground backdrop-blur">
                       <tr className="border-b border-muted/40">
-                        <th className="px-4 py-2 text-left font-medium">
+                        <th className="px-3 py-1.5 text-left font-medium">
                           Rank
                         </th>
-                        <th className="px-4 py-2 text-left font-medium">
+                        <th className="px-3 py-1.5 text-left font-medium">
                           Contributor
                         </th>
-                        <th className="px-4 py-2 text-right font-medium">
+                        <th className="px-3 py-1.5 text-right font-medium">
                           Points
                         </th>
                       </tr>
@@ -399,10 +295,10 @@ export default async function LeaderboardPage() {
                               isCurrentUser && "bg-primary/10",
                             )}
                           >
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-2">
                               <span
                                 className={cn(
-                                  "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold shadow-sm ring-1 ring-white/10",
+                                  "inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold shadow-sm ring-1 ring-white/10",
                                   rankStyle?.badge ??
                                     "bg-muted text-muted-foreground",
                                 )}
@@ -410,25 +306,25 @@ export default async function LeaderboardPage() {
                                 {index + 1}
                               </span>
                             </td>
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-2">
                               <div className="flex items-center gap-3">
-                                <Avatar className="size-8">
+                                <Avatar className="size-7">
                                   <AvatarImage
                                     src={entry.user.image ?? undefined}
                                     alt={label}
                                   />
                                   <AvatarFallback>{initials}</AvatarFallback>
                                 </Avatar>
-                                <div className="text-sm font-medium">
+                                <div className="text-[13px] font-medium">
                                   {label}
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="text-sm font-semibold tabular-nums">
+                            <td className="px-3 py-2 text-right">
+                              <div className="text-[13px] font-semibold tabular-nums">
                                 {numberFormatter.format(entry.totalPoints)}
                               </div>
-                              <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                              <div className="text-[9px] uppercase tracking-wide text-muted-foreground">
                                 points
                               </div>
                             </td>
@@ -443,27 +339,35 @@ export default async function LeaderboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden border-muted/60 bg-card/80 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+        <Card
+          id="your-badges"
+          className="relative gap-4 scroll-mt-24 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60"
+        >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-cyan-500/50" />
           <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-emerald-500/25 to-cyan-500/15 blur-3xl" />
-          <CardHeader className="space-y-2">
-            <CardTitle>Your badges</CardTitle>
-            {session?.user ? (
-              <CardDescription>
-                {earnedBadgeCount} of {BADGE_DEFINITIONS.length} earned
-              </CardDescription>
-            ) : null}
+          <CardHeader className="space-y-1 px-5">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>Your badges</CardTitle>
+              {session?.user ? (
+                <Badge
+                  variant="outline"
+                  className="border-white/10 bg-muted/40 text-[9px] uppercase tracking-[0.2em] text-muted-foreground"
+                >
+                  {earnedBadgeCount}/{BADGE_DEFINITIONS.length}
+                </Badge>
+              ) : null}
+            </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-2 px-5">
             {!session?.user ? (
-              <div className="space-y-3 text-sm text-muted-foreground">
+              <div className="space-y-2 text-sm text-muted-foreground">
                 <p>Sign in to track your achievements and points.</p>
                 <Button asChild variant="secondary" size="sm">
                   <Link href="/login">Sign in</Link>
                 </Button>
               </div>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-2">
                 {BADGE_DEFINITIONS.map((badge) => {
                   const currentValue = currentStats?.[badge.metric] ?? 0;
                   const earned =
@@ -478,21 +382,24 @@ export default async function LeaderboardPage() {
                   return (
                     <div
                       key={badge.key}
+                      title={`${badge.title} - ${badge.description}${
+                        earned ? "" : " (locked)"
+                      }`}
                       className={cn(
-                        "group rounded-2xl border p-4 transition-all duration-200",
+                        "group rounded-lg border p-2.5 transition-all duration-200",
                         earned
                           ? cn(
                               tone.container,
-                              "shadow-[0_12px_30px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 hover:shadow-lg",
+                              "shadow-sm hover:-translate-y-0.5 hover:shadow-md",
                             )
                           : "border-dashed bg-muted/20 opacity-80",
                       )}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5">
                           <div
                             className={cn(
-                              "flex h-10 w-10 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105",
+                              "flex h-7 w-7 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105",
                               earned
                                 ? tone.iconBg
                                 : "bg-muted/60 text-muted-foreground",
@@ -500,37 +407,32 @@ export default async function LeaderboardPage() {
                           >
                             <Icon
                               className={cn(
-                                "h-5 w-5",
+                                "h-3.5 w-3.5",
                                 earned ? tone.icon : "text-muted-foreground",
                               )}
                             />
                           </div>
-                          <div>
-                            <div
-                              className={cn(
-                                "text-sm font-semibold",
-                                !earned && "text-muted-foreground",
-                              )}
-                            >
-                              {badge.title}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              {badge.description}
-                            </div>
+                          <div
+                            className={cn(
+                              "text-[11px] font-semibold",
+                              !earned && "text-muted-foreground",
+                            )}
+                          >
+                            {badge.title}
                           </div>
                         </div>
                         <Badge
                           variant="outline"
                           className={cn(
-                            "border-0 px-2 py-0 text-[10px] uppercase tracking-[0.2em] shadow-sm",
+                            "border-0 px-2 py-0 text-[9px] uppercase tracking-[0.16em] shadow-sm",
                             earned ? tone.chip : "bg-muted text-muted-foreground",
                           )}
                         >
                           {earned ? "Earned" : "In progress"}
                         </Badge>
                       </div>
-                      <div className="mt-3 flex items-center gap-2 text-[10px] text-muted-foreground">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted/70">
+                      <div className="mt-1.5 flex items-center gap-2 text-[9px] text-muted-foreground">
+                        <div className="h-0.5 flex-1 overflow-hidden rounded-full bg-muted/70">
                           <div
                             className={cn(
                               "h-full rounded-full transition-all duration-300",
@@ -541,11 +443,12 @@ export default async function LeaderboardPage() {
                             style={{ width: `${progress * 100}%` }}
                           />
                         </div>
-                        <span>
+                        <span className="tabular-nums">
                           {Math.min(currentValue, badge.threshold)}/
                           {badge.threshold}
                         </span>
                       </div>
+                      <span className="sr-only">{badge.description}</span>
                     </div>
                   );
                 })}
@@ -554,6 +457,141 @@ export default async function LeaderboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-fuchsia-500/50" />
+        <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-indigo-500/20 to-fuchsia-500/15 blur-3xl" />
+        <CardHeader className="space-y-1 px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>Badge showcase</CardTitle>
+              <CardDescription>
+                Explore the trophy cases from the leaderboard&apos;s top
+                contributors.
+              </CardDescription>
+            </div>
+            <Badge
+              variant="outline"
+              className="border-white/10 bg-gradient-to-r from-indigo-500/15 via-fuchsia-500/10 to-purple-500/15 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
+            >
+              Trophy cases
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="px-5">
+          {badgeShowcaseUsers.length === 0 ? (
+            <div className="rounded-xl border bg-card p-4 text-center text-sm text-muted-foreground">
+              Badges will appear once contributors start earning them.
+            </div>
+          ) : (
+            <div className="flex gap-3 overflow-x-auto pb-2 pr-1">
+              {badgeShowcaseUsers.map((user, index) => {
+                const earnedBadgeSet = new Set(user.earnedBadgeKeys);
+                const rankStyle = RANK_STYLES[user.rank - 1];
+                return (
+                  <div key={user.id} className="min-w-[250px] max-w-[320px] flex-1">
+                    <div
+                      className={cn(
+                        "group relative h-full rounded-xl border border-muted/50 bg-card/70 p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md animate-fade-in-up",
+                        rankStyle?.row,
+                      )}
+                      style={{ animationDelay: `${index * 90}ms` }}
+                    >
+                      <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                        <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-transparent" />
+                      </div>
+                      <div className="relative z-10 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="size-9 ring-1 ring-white/10">
+                              <AvatarImage
+                                src={user.image ?? undefined}
+                                alt={user.label}
+                              />
+                              <AvatarFallback>{user.initials}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="text-[13px] font-semibold">
+                                {user.label}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {numberFormatter.format(user.totalPoints)} points
+                              </div>
+                            </div>
+                          </div>
+                          <Badge
+                            className={cn(
+                              "gap-1 border-0 px-2 py-0 text-[9px] uppercase tracking-wide shadow-sm",
+                              rankStyle?.badge ?? "bg-muted text-muted-foreground",
+                              user.rank === 1 && "animate-pulse-glow",
+                            )}
+                          >
+                            #{user.rank}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                          <span>{user.earnedBadgeCount} badges earned</span>
+                          <span className="text-[9px] uppercase tracking-[0.2em]">
+                            Trophy case
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {badgeShowcaseBadges.map((badge) => {
+                            const earned = earnedBadgeSet.has(badge.key);
+                            const tone = getBadgeTone(badge.key);
+                            const Icon = BADGE_ICONS[badge.key];
+                            const isFeatured =
+                              earned && badge.key.includes("GOLD");
+                            return (
+                              <div
+                                key={badge.key}
+                                title={`${badge.title} - ${badge.description}${
+                                  earned ? "" : " (locked)"
+                                }`}
+                                className={cn(
+                                  "group/badge relative flex items-center justify-center rounded-lg border p-1.5 transition-all duration-200",
+                                  earned
+                                    ? cn(
+                                        tone.container,
+                                        "shadow-[0_10px_20px_rgba(15,23,42,0.08)] hover:-translate-y-0.5",
+                                      )
+                                    : "border-dashed bg-muted/20 opacity-60",
+                                )}
+                              >
+                                <div
+                                  className={cn(
+                                    "flex h-8 w-8 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover/badge:scale-105",
+                                    earned
+                                      ? cn(
+                                          tone.iconBg,
+                                          isFeatured && "animate-pulse-glow",
+                                        )
+                                      : "bg-muted/60 text-muted-foreground",
+                                  )}
+                                >
+                                  <Icon
+                                    className={cn(
+                                      "h-3.5 w-3.5",
+                                      earned
+                                        ? tone.icon
+                                        : "text-muted-foreground",
+                                    )}
+                                  />
+                                </div>
+                                <span className="sr-only">{badge.title}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

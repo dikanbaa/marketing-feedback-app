@@ -14,6 +14,7 @@ import { useAppDispatch } from "@/lib/store/hooks";
 import { loadUnreadCount } from "@/lib/store/slices/notifications-slice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationsDropdown } from "@/components/notifications/notifications-dropdown";
+import { BadgesPopover } from "@/components/badges/badges-popover";
 
 const navItems = [
   { href: "/platforms", label: "Platforms" },
@@ -111,6 +112,7 @@ export function SiteHeader() {
           <ThemeToggle />
           {session?.user ? (
             <>
+              <BadgesPopover />
               <NotificationsDropdown />
               <span className="hidden text-sm text-muted-foreground sm:inline">
                 {session.user.name ?? session.user.email}

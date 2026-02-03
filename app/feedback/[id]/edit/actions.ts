@@ -5,6 +5,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { createServerAction } from "@/lib/actions/create-server-action";
 import { SUCCESS_SUBTYPES } from "@/lib/feedback/success-subtype";
+import { POINTS } from "@/lib/gamification/rules";
+import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 
 const successSubtypeSchema = z.enum(SUCCESS_SUBTYPES);
 
@@ -48,7 +50,11 @@ const updateFeedbackAction = createServerAction({
   handler: async ({ session, input }) => {
     const feedback = await prisma.feedback.findUnique({
       where: { id: input.feedbackId },
-      select: { authorId: true, platform: { select: { slug: true } } },
+      select: {
+        authorId: true,
+        type: true,
+        platform: { select: { slug: true } },
+      },
     });
 
     if (!feedback) {
@@ -59,18 +65,45 @@ const updateFeedbackAction = createServerAction({
       return { redirectTo: `/feedback/${input.feedbackId}` };
     }
 
-    await prisma.feedback.update({
-      where: { id: input.feedbackId },
-      data: {
-        title: input.title,
-        description: input.description,
-        type: input.type,
-        successSubtype: input.type === "SUCCESS" ? (input.successSubtype ?? "SUCCESS_STORY") : null,
-      },
+    const wasSuccess = feedback.type === "SUCCESS";
+    const isSuccess = input.type === "SUCCESS";
+    const shouldUpdateStats = wasSuccess !== isSuccess;
+    const pointsDelta = shouldUpdateStats
+      ? isSuccess
+        ? POINTS.success - POINTS.idea
+        : POINTS.idea - POINTS.success
+      : 0;
+    const ideaDelta = shouldUpdateStats ? (isSuccess ? -1 : 1) : 0;
+    const successDelta = shouldUpdateStats ? (isSuccess ? 1 : -1) : 0;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.feedback.update({
+        where: { id: input.feedbackId },
+        data: {
+          title: input.title,
+          description: input.description,
+          type: input.type,
+          successSubtype:
+            input.type === "SUCCESS" ? (input.successSubtype ?? "SUCCESS_STORY") : null,
+        },
+      });
+
+      if (shouldUpdateStats) {
+        await applyGamificationEvent(tx, {
+          userId: feedback.authorId,
+          pointsDelta,
+          ideaDelta,
+          successDelta,
+        });
+      }
     });
 
     return {
-      revalidatePaths: [`/feedback/${input.feedbackId}`, `/platforms/${feedback.platform.slug}`],
+      revalidatePaths: [
+        `/feedback/${input.feedbackId}`,
+        `/platforms/${feedback.platform.slug}`,
+        "/leaderboard",
+      ],
       redirectTo: `/feedback/${input.feedbackId}`,
     };
   },

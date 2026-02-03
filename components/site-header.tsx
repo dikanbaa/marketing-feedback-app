@@ -17,6 +17,7 @@ import { NotificationsDropdown } from "@/components/notifications/notifications-
 
 const navItems = [
   { href: "/platforms", label: "Platforms" },
+  { href: "/leaderboard", label: "Leaderboard" },
 ];
 
 const adminNavItem = { href: "/admin", label: "Admin" };

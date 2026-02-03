@@ -44,6 +44,23 @@ enum NotificationType {
   NEW_COMMENT
 }
 
+enum BadgeKey {
+  FIRST_VOTE
+  FIRST_COMMENT
+  FIRST_IDEA
+  FIRST_SUCCESS
+  FIRST_RELEASE_READ
+  CONTRIBUTOR_BRONZE
+  CONTRIBUTOR_SILVER
+  CONTRIBUTOR_GOLD
+  IDEA_FACTORY_BRONZE
+  IDEA_FACTORY_SILVER
+  IDEA_FACTORY_GOLD
+  COMMUNITY_HELPER_BRONZE
+  COMMUNITY_HELPER_SILVER
+  COMMUNITY_HELPER_GOLD
+}
+
 enum PlatformServiceStatus {
   OPERATIONAL
   DEGRADED
@@ -70,6 +87,9 @@ model User {
   comments Comment[]
   watching FeedbackWatcher[]
   notifications Notification[]
+  stats UserStats?
+  badges UserBadge[]
+  releaseReads ReleaseRead[]
 }
 
 model Account {
@@ -290,5 +310,49 @@ model Notification {
   @@index([feedbackId, createdAt])
   @@index([commentId])
   @@index([userId, readAt])
+}
+
+model UserStats {
+  id               String   @id @default(cuid())
+  totalPoints      Int      @default(0)
+  voteCount        Int      @default(0)
+  commentCount     Int      @default(0)
+  ideaCount        Int      @default(0)
+  successCount     Int      @default(0)
+  releaseReadCount Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([totalPoints])
+}
+
+model UserBadge {
+  id       String   @id @default(cuid())
+  badgeKey BadgeKey
+  earnedAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeKey])
+  @@index([userId, earnedAt])
+  @@index([badgeKey, earnedAt])
+}
+
+model ReleaseRead {
+  id        String   @id @default(cuid())
+  releaseId String
+  repo      String
+  readAt    DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, releaseId])
+  @@index([userId, readAt])
+  @@index([releaseId])
 }
 

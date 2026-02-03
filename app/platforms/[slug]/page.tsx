@@ -79,6 +79,19 @@ export default async function PlatformPage(props: {
       status: result.status,
     }));
 
+  const releaseReadIds =
+    session?.user && releaseNotes.length > 0
+      ? (
+          await prisma.releaseRead.findMany({
+            where: {
+              userId: session.user.id,
+              releaseId: { in: releaseNotes.map((note) => String(note.id)) },
+            },
+            select: { releaseId: true },
+          })
+        ).map((read) => read.releaseId)
+      : [];
+
   const userVotes = session?.user
     ? await prisma.vote.findMany({
         where: {
@@ -107,6 +120,8 @@ export default async function PlatformPage(props: {
       releaseNotes={releaseNotes}
       releaseNoteRepos={platformRepos.map((repo) => `${repo.owner}/${repo.repo}`)}
       releaseNoteErrors={releaseNoteErrors}
+      releaseReadIds={releaseReadIds}
+      canMarkReleaseRead={!!session?.user}
       manageFaqsHref={
         session?.user.role === "ADMIN"
           ? `/admin/platforms/${platform.id}/faqs`

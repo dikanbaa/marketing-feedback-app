@@ -1,9 +1,11 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
 import { Plus, Timer, Trophy } from "lucide-react"
 import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 
+import { markReleaseRead } from "@/app/actions/release-notes"
 import { FeedbackList } from "./feedback-list"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
@@ -70,6 +72,8 @@ export function PlatformTabs({
   releaseNotes,
   releaseNoteRepos,
   releaseNoteErrors,
+  releaseReadIds,
+  canMarkReleaseRead,
   platformSlug,
   manageFaqsHref,
   value,
@@ -81,6 +85,8 @@ export function PlatformTabs({
   releaseNotes: ReleaseNote[]
   releaseNoteRepos: string[]
   releaseNoteErrors: ReleaseNoteError[]
+  releaseReadIds: string[]
+  canMarkReleaseRead: boolean
   platformSlug: string
   manageFaqsHref?: string
   value?: PlatformTabValue
@@ -101,6 +107,31 @@ export function PlatformTabs({
         }
       }
     : undefined
+  const [isPending, startTransition] = React.useTransition()
+  const [readIds, setReadIds] = React.useState(() => new Set(releaseReadIds))
+
+  React.useEffect(() => {
+    setReadIds(new Set(releaseReadIds))
+  }, [releaseReadIds.join("|")])
+
+  const handleMarkRead = (release: ReleaseNote) => {
+    if (!canMarkReleaseRead) return
+    const releaseId = String(release.id)
+    if (readIds.has(releaseId)) return
+
+    startTransition(async () => {
+      await markReleaseRead({
+        releaseId,
+        repo: release.repo,
+        platformSlug,
+      })
+      setReadIds((prev) => {
+        const next = new Set(prev)
+        next.add(releaseId)
+        return next
+      })
+    })
+  }
   const tabsProps =
     value !== undefined
       ? { value, onValueChange: handleValueChange }
@@ -201,6 +232,8 @@ export function PlatformTabs({
               {releaseNotes.map((release) => {
                 const title = release.name?.trim() || release.tagName
                 const releaseDate = formatReleaseDate(release.publishedAt)
+                const releaseId = String(release.id)
+                const isRead = readIds.has(releaseId)
                 return (
                   <Card key={`${release.repo}-${release.id}`}>
                     <CardHeader className="space-y-2">
@@ -216,11 +249,29 @@ export function PlatformTabs({
                             {releaseDate ? <span>{releaseDate}</span> : null}
                           </div>
                         </div>
-                        <Button asChild variant="ghost" size="sm">
-                          <Link href={release.htmlUrl} target="_blank" rel="noreferrer">
-                            View on GitHub
-                          </Link>
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {isRead ? (
+                            <Badge variant="secondary">Read</Badge>
+                          ) : canMarkReleaseRead ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleMarkRead(release)}
+                              disabled={isPending}
+                            >
+                              Mark as read
+                            </Button>
+                          ) : null}
+                          <Button asChild variant="ghost" size="sm">
+                            <Link
+                              href={release.htmlUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              View on GitHub
+                            </Link>
+                          </Button>
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent className="pt-0">

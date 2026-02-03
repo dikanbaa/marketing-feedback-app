@@ -8,6 +8,8 @@ import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
 import { watchFeedback } from "@/lib/feedback/watchers";
 import { SUCCESS_SUBTYPES } from "@/lib/feedback/success-subtype";
+import { POINTS } from "@/lib/gamification/rules";
+import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 
 const MAX_SCREENSHOTS = 5;
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -89,23 +91,37 @@ export async function createFeedback(formData: FormData) {
       ? `${parsed.data.description}\n\n---\nClarifications\n${parsed.data.clarifications.trim()}\n`
       : parsed.data.description;
 
-  const feedback = await prisma.feedback.create({
-    data: {
-      title: parsed.data.title,
-      description,
-      type: parsed.data.type,
-      successSubtype:
-        parsed.data.type === "SUCCESS" ? (parsed.data.successSubtype ?? "SUCCESS_STORY") : null,
-      platformId: platform.id,
-      authorId: session.user.id,
-      screenshots: {
-        create: screenshots,
+  const feedback = await prisma.$transaction(async (tx) => {
+    const created = await tx.feedback.create({
+      data: {
+        title: parsed.data.title,
+        description,
+        type: parsed.data.type,
+        successSubtype:
+          parsed.data.type === "SUCCESS"
+            ? (parsed.data.successSubtype ?? "SUCCESS_STORY")
+            : null,
+        platformId: platform.id,
+        authorId: session.user.id,
+        screenshots: {
+          create: screenshots,
+        },
       },
-    },
-    select: { id: true },
-  });
+      select: { id: true },
+    });
 
-  await watchFeedback(prisma, { feedbackId: feedback.id, userId: session.user.id });
+    await watchFeedback(tx, { feedbackId: created.id, userId: session.user.id });
+
+    const isSuccess = parsed.data.type === "SUCCESS";
+    await applyGamificationEvent(tx, {
+      userId: session.user.id,
+      pointsDelta: isSuccess ? POINTS.success : POINTS.idea,
+      successDelta: isSuccess ? 1 : 0,
+      ideaDelta: isSuccess ? 0 : 1,
+    });
+
+    return created;
+  });
 
   redirect(`/feedback/${feedback.id}`);
 }

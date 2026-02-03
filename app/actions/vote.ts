@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
+import { POINTS } from "@/lib/gamification/rules";
+import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 
 export async function voteOnFeedback(input: {
   feedbackId: string;
@@ -26,6 +28,8 @@ export async function voteOnFeedback(input: {
     });
 
     let nextUserVote: 1 | null = 1;
+    let pointsDelta = 0;
+    let voteDelta = 0;
 
     if (!existing) {
       await tx.vote.create({
@@ -35,9 +39,13 @@ export async function voteOnFeedback(input: {
           value,
         },
       });
+      pointsDelta = POINTS.vote;
+      voteDelta = 1;
     } else if (existing.value === 1) {
       await tx.vote.delete({ where: { id: existing.id } });
       nextUserVote = null;
+      pointsDelta = -POINTS.vote;
+      voteDelta = -1;
     } else {
       await tx.vote.update({
         where: { id: existing.id },
@@ -54,6 +62,14 @@ export async function voteOnFeedback(input: {
       data: { voteScore: likeCount },
       select: { voteScore: true },
     });
+
+    if (pointsDelta !== 0 || voteDelta !== 0) {
+      await applyGamificationEvent(tx, {
+        userId: session.user.id,
+        pointsDelta,
+        voteDelta,
+      });
+    }
 
     return { voteScore: updated.voteScore, userVote: nextUserVote };
   });

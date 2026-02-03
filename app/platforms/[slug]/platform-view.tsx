@@ -39,6 +39,8 @@ type PlatformViewProps = {
   releaseNotes: ReleaseNote[];
   releaseNoteRepos: string[];
   releaseNoteErrors: ReleaseNoteError[];
+  releaseReadIds: string[];
+  canMarkReleaseRead: boolean;
   manageFaqsHref?: string;
   userGuideHref?: string;
 };
@@ -51,6 +53,8 @@ export function PlatformView({
   releaseNotes,
   releaseNoteRepos,
   releaseNoteErrors,
+  releaseReadIds,
+  canMarkReleaseRead,
   manageFaqsHref,
   userGuideHref,
 }: PlatformViewProps) {
@@ -139,6 +143,8 @@ export function PlatformView({
         releaseNotes={releaseNotes}
         releaseNoteRepos={releaseNoteRepos}
         releaseNoteErrors={releaseNoteErrors}
+        releaseReadIds={releaseReadIds}
+        canMarkReleaseRead={canMarkReleaseRead}
         platformSlug={platform.slug}
         manageFaqsHref={manageFaqsHref}
         value={activeTab}

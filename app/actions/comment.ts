@@ -5,6 +5,8 @@ import { NotificationType } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { createServerAction } from "@/lib/actions/create-server-action";
+import { POINTS } from "@/lib/gamification/rules";
+import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
 import { commentContentSchema, feedbackIdSchema } from "@/lib/validations/schemas";
 
@@ -59,6 +61,12 @@ export const addComment = createServerAction({
           })),
         });
       }
+
+      await applyGamificationEvent(tx, {
+        userId: session.user.id,
+        pointsDelta: POINTS.comment,
+        commentDelta: 1,
+      });
     });
 
     return {

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Plus, Trophy } from "lucide-react"
+import { Plus, Timer, Trophy } from "lucide-react"
 import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 
 import { FeedbackList } from "./feedback-list"
@@ -161,6 +161,10 @@ export function PlatformTabs({
 
       <TabsContent value="release-notes">
         <div className="space-y-4">
+          <Badge variant="secondary" className="gap-1 text-xs">
+            <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+            Release notes refresh every 5 minutes.
+          </Badge>
           {releaseNoteErrors.length > 0 ? (
             <ErrorMessage showIcon className="rounded-xl">
               <div className="space-y-2">

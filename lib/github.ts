@@ -226,7 +226,7 @@ export async function fetchGithubReleases(input: {
   const auth = await getGithubAuth();
   const authLabel = formatAuthForLog(auth);
   const perPage = input.perPage ?? 5;
-  const revalidateSeconds = input.revalidateSeconds ?? 900;
+  const revalidateSeconds = input.revalidateSeconds ?? 300;
   const cacheKey = `${input.owner}/${input.repo}:${perPage}:${auth.source}`;
   const now = Date.now();
 

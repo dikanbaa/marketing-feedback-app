@@ -1,0 +1,9 @@
+DO $$ BEGIN
+  CREATE TYPE "PlatformServiceStatus" AS ENUM ('OPERATIONAL', 'DEGRADED', 'PARTIAL_OUTAGE', 'MAJOR_OUTAGE', 'MAINTENANCE');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
+
+ALTER TABLE "Platform"
+  ADD COLUMN IF NOT EXISTS "serviceStatus" "PlatformServiceStatus" NOT NULL DEFAULT 'OPERATIONAL',
+  ADD COLUMN IF NOT EXISTS "serviceStatusMessage" TEXT;

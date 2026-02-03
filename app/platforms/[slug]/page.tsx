@@ -22,6 +22,8 @@ export default async function PlatformPage(props: {
       description: true,
       color: true,
       userGuideUrl: true,
+      serviceStatus: true,
+      serviceStatusMessage: true,
     },
   });
   if (!platform) notFound();

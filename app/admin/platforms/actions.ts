@@ -1,5 +1,6 @@
 "use server";
 
+import { PlatformServiceStatus } from "@prisma/client";
 import { z } from "zod";
 
 import { prisma } from "@/lib/db";
@@ -22,6 +23,8 @@ const platformSchema = z.object({
     .optional()
     .or(z.literal("")),
   color: z.string().max(32).optional().or(z.literal("")),
+  serviceStatus: z.nativeEnum(PlatformServiceStatus),
+  serviceStatusMessage: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
 const repoSchema = z
@@ -60,11 +63,21 @@ const createPlatformAction = createServerAction({
     description: formData.get("description"),
     userGuideUrl: formData.get("userGuideUrl"),
     color: formData.get("color"),
+    serviceStatus: formData.get("serviceStatus"),
+    serviceStatusMessage: formData.get("serviceStatusMessage"),
   }),
   onInvalidRedirect: "/admin/platforms/new?error=invalid",
   handler: async ({ input }) => {
-    const { name, slug, description, userGuideUrl, color } = input;
+    const { name, slug, description, userGuideUrl, color, serviceStatus, serviceStatusMessage } =
+      input;
     const cleanedUserGuideUrl = userGuideUrl?.trim();
+    const cleanedServiceStatusMessage = serviceStatusMessage?.trim();
+    const normalizedServiceStatusMessage =
+      serviceStatus === "OPERATIONAL"
+        ? null
+        : cleanedServiceStatusMessage
+          ? cleanedServiceStatusMessage
+          : null;
     try {
       await prisma.platform.create({
         data: {
@@ -73,6 +86,8 @@ const createPlatformAction = createServerAction({
           description: description || null,
           userGuideUrl: cleanedUserGuideUrl ? cleanedUserGuideUrl : null,
           color: color || null,
+          serviceStatus,
+          serviceStatusMessage: normalizedServiceStatusMessage,
         },
       });
     } catch {
@@ -95,12 +110,22 @@ const updatePlatformAction = createServerAction({
     description: formData.get("description"),
     userGuideUrl: formData.get("userGuideUrl"),
     color: formData.get("color"),
+    serviceStatus: formData.get("serviceStatus"),
+    serviceStatusMessage: formData.get("serviceStatusMessage"),
   }),
   onInvalidRedirect: (platformId: string) =>
     `/admin/platforms/${platformId}/edit?error=invalid`,
   handler: async ({ input }, platformId: string) => {
-    const { name, slug, description, userGuideUrl, color } = input;
+    const { name, slug, description, userGuideUrl, color, serviceStatus, serviceStatusMessage } =
+      input;
     const cleanedUserGuideUrl = userGuideUrl?.trim();
+    const cleanedServiceStatusMessage = serviceStatusMessage?.trim();
+    const normalizedServiceStatusMessage =
+      serviceStatus === "OPERATIONAL"
+        ? null
+        : cleanedServiceStatusMessage
+          ? cleanedServiceStatusMessage
+          : null;
     try {
       await prisma.platform.update({
         where: { id: platformId },
@@ -110,6 +135,8 @@ const updatePlatformAction = createServerAction({
           description: description || null,
           userGuideUrl: cleanedUserGuideUrl ? cleanedUserGuideUrl : null,
           color: color || null,
+          serviceStatus,
+          serviceStatusMessage: normalizedServiceStatusMessage,
         },
       });
     } catch {

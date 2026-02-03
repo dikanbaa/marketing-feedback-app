@@ -2,8 +2,17 @@ import Link from "next/link";
 
 import { createPlatform } from "@/app/admin/platforms/actions";
 import { requireAdmin } from "@/lib/authz";
+import { PLATFORM_SERVICE_STATUS_OPTIONS } from "@/lib/platform-service-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { PlatformDescriptionField } from "@/components/platform-description-field";
 
 export default async function NewPlatformPage(props: {
@@ -47,6 +56,34 @@ export default async function NewPlatformPage(props: {
           <Input name="userGuideUrl" type="url" placeholder="https://docs.example.com/guide.pdf" />
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
             Used for the platform's user guide button and redirect.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Service status</label>
+          <Select name="serviceStatus" defaultValue="OPERATIONAL">
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select status" />
+            </SelectTrigger>
+            <SelectContent>
+              {PLATFORM_SERVICE_STATUS_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Displays at the top of the platform page when not operational.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Status message (optional)</label>
+          <Textarea
+            name="serviceStatusMessage"
+            placeholder="We are investigating elevated error rates."
+          />
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Shown alongside the status banner.
           </p>
         </div>
         <div className="space-y-2">

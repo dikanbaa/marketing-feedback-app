@@ -5,28 +5,43 @@ Pulse is an internal feedback platform for collecting, organizing, and prioritiz
 ## Features
 
 **Feedback Management**
-- Submit bug reports, feature requests, and improvement suggestions
+- Submit bug reports, feature requests, improvements, and success stories
 - Attach screenshots to feedback submissions
 - Track feedback status (New, Under Review, Planned, In Progress, Fixed, Shipped, Completed, Declined)
 - Comment on feedback items with support for official responses
+- Watch items to get notified on updates
 
 **Voting System**
-- Like feedback to surface high-priority items
-- Like counts help teams prioritize what to work on next
+- Vote on feedback to surface high-priority items
+- Vote counts help teams prioritize what to work on next
 
 **Platform Organization**
 - Organize feedback by platform or product
 - Each platform has its own dedicated feedback board
+- Service status banners, FAQs, and user guide links per platform
+
+**Notifications**
+- In-app notifications for comments, status changes, and other activity
+- Unread counts and recent notification history
+
+**Administration**
+- Admin dashboard for managing platforms and feedback
+- Update feedback status and merge duplicate items
+- Manage platform FAQs, service status, and GitHub repo links
+- Role-based access control (User and Admin roles)
+
+**GitHub Integration**
+- Attach one or more repos to a platform
+- Pull release notes into the platform page
+- Create GitHub issues for planned feedback (when configured)
+
+**Gamification**
+- Points, badges, and a leaderboard for participation
 
 **AI-Powered Features**
 - Automatic categorization of feedback type (Bug, Feature, Improvement, Other)
 - Duplicate detection to prevent redundant submissions
 - Clarifying question generation to improve feedback quality
-
-**Administration**
-- Admin dashboard for managing platforms and feedback
-- Update feedback status and merge duplicate items
-- Role-based access control (User and Admin roles)
 
 **Authentication**
 - Okta OIDC integration for single sign-on
@@ -34,13 +49,14 @@ Pulse is an internal feedback platform for collecting, organizing, and prioritiz
 
 ## Tech Stack
 
-- **Framework**: Next.js 16 with App Router
+- **Framework**: Next.js 16.1 with App Router
+- **UI**: React 19, Radix UI primitives
 - **Database**: PostgreSQL with Prisma ORM
 - **Authentication**: NextAuth.js v5 with Okta OIDC provider
 - **Styling**: Tailwind CSS 4
-- **UI Components**: Radix UI primitives with custom styling
 - **Animations**: Framer Motion
 - **AI/LLM**: OpenAI API for categorization and duplicate detection
+- **State**: Redux Toolkit
 - **Validation**: Zod
 
 ## Prerequisites
@@ -48,7 +64,7 @@ Pulse is an internal feedback platform for collecting, organizing, and prioritiz
 - Node.js 20 or later
 - PostgreSQL database
 - Okta tenant (or another OIDC provider with configuration changes)
-- OpenAI API key (for AI features)
+- OpenAI API key (required for AI features)
 
 ## Getting Started
 
@@ -83,7 +99,17 @@ Required environment variables:
 | `NEXT_PUBLIC_CLIENT_ID` | Okta OAuth client ID |
 | `CLIENT_SECRET` | Okta OAuth client secret |
 | `WELL_KNOWN_URL` | Okta OpenID Connect discovery URL |
+
+Optional environment variables:
+
+| Variable | Description |
+|----------|-------------|
 | `OPENAI_API_KEY` | OpenAI API key for AI features |
+| `NEXT_PUBLIC_AUTH_URL` | Okta base URL (used in client links) |
+| `NEXT_PUBLIC_REDIRECT_URL` | Redirect URL for login helpers |
+| `NEXT_PUBLIC_JWT_SECRET` | JWT secret for downstream APIs |
+| `NEXT_PUBLIC_API_URL` | External API base URL |
+| `NEXT_PUBLIC_SESSION_URL` | URL for session fetches |
 | `GITHUB_APP_ID` | GitHub App ID for issue creation |
 | `GITHUB_APP_INSTALLATION_ID` | GitHub App installation ID |
 | `GITHUB_APP_PRIVATE_KEY` | GitHub App private key (PEM) |
@@ -128,11 +154,13 @@ pulse/
 │   ├── admin/             # Admin dashboard and management pages
 │   ├── api/               # API routes (auth, LLM endpoints, screenshots)
 │   ├── feedback/          # Feedback detail and edit pages
+│   ├── leaderboard/       # Gamification leaderboard
 │   ├── login/             # Login page
 │   ├── logout/            # Logout page
 │   └── platforms/         # Platform listing and feedback submission
 ├── components/            # Reusable React components
 │   ├── feedback/          # Feedback-specific components
+│   ├── notifications/     # Notification UI
 │   └── ui/                # Base UI components (buttons, cards, etc.)
 ├── lib/                   # Shared utilities and configuration
 │   ├── api/               # API client utilities
@@ -148,10 +176,17 @@ The main entities in the database:
 
 - **User**: Team members who can submit and vote on feedback
 - **Platform**: Products or systems that receive feedback
+- **PlatformFaq**: FAQs displayed on platform pages
 - **Feedback**: Individual bug reports, feature requests, or suggestions
 - **Vote**: User votes on feedback items
 - **Comment**: Discussion threads on feedback
 - **Screenshot**: Image attachments for feedback
+- **FeedbackWatcher**: Users subscribed to feedback updates
+- **Notification**: Activity notifications for users
+- **PlatformGithubRepo**: GitHub repos linked to platforms
+- **FeedbackGithubIssue**: Issues created from feedback items
+- **ReleaseRead**: Release notes read tracking
+- **UserStats / UserBadge**: Gamification points and badges
 
 ## Docker
 

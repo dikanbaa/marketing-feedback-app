@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { motion } from "motion/react"
-import { Medal } from "lucide-react"
+import { ArrowUpRight, Medal, Sparkles, Trophy } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -27,6 +27,45 @@ type BadgeResponse = {
   badges: BadgeProgress[]
   earnedCount: number
   totalCount: number
+  rank: number | null
+  totalPoints: number | null
+  pointsToNextRank: number | null
+}
+
+type RankTone = {
+  container: string
+  iconBg: string
+  chip: string
+}
+
+const RANK_TONES: RankTone[] = [
+  {
+    container:
+      "border-amber-500/40 bg-gradient-to-br from-amber-500/20 via-rose-500/10 to-transparent",
+    iconBg:
+      "bg-gradient-to-br from-amber-500/30 to-rose-500/20 text-amber-800 dark:text-amber-100",
+    chip: "bg-gradient-to-r from-amber-500/30 to-rose-500/20 text-amber-900 dark:text-amber-100",
+  },
+  {
+    container:
+      "border-slate-400/40 bg-gradient-to-br from-slate-400/20 via-sky-400/10 to-transparent",
+    iconBg:
+      "bg-gradient-to-br from-slate-400/30 to-sky-400/20 text-slate-800 dark:text-slate-100",
+    chip: "bg-gradient-to-r from-slate-400/30 to-sky-400/20 text-slate-900 dark:text-slate-100",
+  },
+  {
+    container:
+      "border-orange-400/40 bg-gradient-to-br from-orange-400/20 via-pink-400/10 to-transparent",
+    iconBg:
+      "bg-gradient-to-br from-orange-400/30 to-pink-400/20 text-orange-800 dark:text-orange-100",
+    chip: "bg-gradient-to-r from-orange-400/30 to-pink-400/20 text-orange-900 dark:text-orange-100",
+  },
+]
+
+const DEFAULT_RANK_TONE: RankTone = {
+  container: "border-border/60 bg-muted/30",
+  iconBg: "bg-muted/60 text-muted-foreground",
+  chip: "bg-muted text-muted-foreground",
 }
 
 export function BadgesPopover() {
@@ -35,6 +74,16 @@ export function BadgesPopover() {
   const [badges, setBadges] = React.useState<BadgeProgress[]>([])
   const [earnedCount, setEarnedCount] = React.useState(0)
   const [totalCount, setTotalCount] = React.useState(0)
+  const [rank, setRank] = React.useState<number | null>(null)
+  const [totalPoints, setTotalPoints] = React.useState<number | null>(null)
+  const [pointsToNextRank, setPointsToNextRank] = React.useState<number | null>(
+    null
+  )
+
+  const numberFormatter = React.useMemo(
+    () => new Intl.NumberFormat("en-US"),
+    []
+  )
 
   const refresh = React.useCallback(async () => {
     setStatus("loading")
@@ -52,6 +101,13 @@ export function BadgesPopover() {
       setTotalCount(
         typeof data.totalCount === "number" ? data.totalCount : nextBadges.length
       )
+      setRank(typeof data.rank === "number" ? data.rank : null)
+      setTotalPoints(
+        typeof data.totalPoints === "number" ? data.totalPoints : null
+      )
+      setPointsToNextRank(
+        typeof data.pointsToNextRank === "number" ? data.pointsToNextRank : null
+      )
       setStatus("idle")
     } catch {
       setStatus("error")
@@ -62,6 +118,25 @@ export function BadgesPopover() {
     if (!open) return
     refresh()
   }, [open, refresh])
+
+  const rankTone =
+    typeof rank === "number" && rank <= RANK_TONES.length
+      ? RANK_TONES[rank - 1]
+      : DEFAULT_RANK_TONE
+  const RankIcon = rank === 1 ? Trophy : rank && rank <= 3 ? Medal : Sparkles
+  const formattedPoints =
+    typeof totalPoints === "number"
+      ? numberFormatter.format(totalPoints)
+      : "0"
+  const formattedPointsToNext =
+    typeof pointsToNextRank === "number"
+      ? numberFormatter.format(pointsToNextRank)
+      : null
+  const nextRank = typeof rank === "number" && rank > 1 ? rank - 1 : null
+  const targetPoints =
+    typeof totalPoints === "number" && typeof pointsToNextRank === "number"
+      ? totalPoints + pointsToNextRank
+      : null
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -88,6 +163,68 @@ export function BadgesPopover() {
               {earnedCount}/{totalCount}
             </Badge>
           ) : null}
+        </div>
+        <div className="px-4 pb-2 pt-3">
+          {status === "loading" ? (
+            <RankSkeleton />
+          ) : status === "error" ? (
+            <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
+              Rank info unavailable.
+            </div>
+          ) : typeof rank !== "number" ? (
+            <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
+              Start contributing to earn a leaderboard rank.
+            </div>
+          ) : (
+            <div
+              className={cn(
+                "rounded-2xl border p-3 shadow-sm",
+                rankTone.container,
+                rank === 1 && "animate-pulse-glow"
+              )}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={cn(
+                      "flex h-10 w-10 items-center justify-center rounded-full border ring-1 ring-white/10",
+                      rankTone.iconBg
+                    )}
+                  >
+                    <RankIcon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      Leaderboard rank
+                    </div>
+                    <div className="text-lg font-semibold">#{rank}</div>
+                  </div>
+                </div>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "border-0 px-2 py-1 text-[10px] uppercase tracking-[0.2em] shadow-sm",
+                    rankTone.chip
+                  )}
+                >
+                  {formattedPoints} pts
+                </Badge>
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <ArrowUpRight className="h-3 w-3" />
+                  {rank === 1 || formattedPointsToNext === null || nextRank === null
+                    ? "You're leading the leaderboard."
+                    : `${formattedPointsToNext} pts to pass #${nextRank}`}
+                </span>
+                {typeof targetPoints === "number" ? (
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Goal {numberFormatter.format(targetPoints)} pts
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
         <div className="px-4 py-4">
           {status === "loading" ? (
@@ -204,6 +341,27 @@ function BadgesSkeleton() {
           <Skeleton className="h-10 w-10 rounded-full" />
         </div>
       ))}
+    </div>
+  )
+}
+
+function RankSkeleton() {
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card/60 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-10 w-10 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-24 rounded-full" />
+            <Skeleton className="h-4 w-14 rounded-full" />
+          </div>
+        </div>
+        <Skeleton className="h-6 w-16 rounded-full" />
+      </div>
+      <div className="mt-3 flex items-center justify-between">
+        <Skeleton className="h-3 w-28 rounded-full" />
+        <Skeleton className="h-3 w-20 rounded-full" />
+      </div>
     </div>
   )
 }

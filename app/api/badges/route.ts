@@ -11,6 +11,9 @@ export async function GET() {
       badges: [],
       earnedCount: 0,
       totalCount: BADGE_DEFINITIONS.length,
+      rank: null,
+      totalPoints: null,
+      pointsToNextRank: null,
     })
   }
 
@@ -24,6 +27,7 @@ export async function GET() {
         ideaCount: true,
         successCount: true,
         releaseReadCount: true,
+        updatedAt: true,
       },
     }),
     prisma.userBadge.findMany({
@@ -49,9 +53,46 @@ export async function GET() {
     }
   })
 
+  let rank: number | null = null
+  let pointsToNextRank: number | null = null
+
+  if (stats) {
+    const [higherCount, tieCount, nextHigher] = await Promise.all([
+      prisma.userStats.count({
+        where: { totalPoints: { gt: stats.totalPoints } },
+      }),
+      prisma.userStats.count({
+        where: {
+          totalPoints: stats.totalPoints,
+          updatedAt: { gt: stats.updatedAt },
+        },
+      }),
+      prisma.userStats.findFirst({
+        where: { totalPoints: { gt: stats.totalPoints } },
+        orderBy: [{ totalPoints: "asc" }, { updatedAt: "asc" }],
+        select: { totalPoints: true },
+      }),
+    ])
+
+    rank = higherCount + tieCount + 1
+    if (rank > 1) {
+      if (tieCount > 0) {
+        pointsToNextRank = 1
+      } else if (nextHigher) {
+        pointsToNextRank = Math.max(
+          1,
+          nextHigher.totalPoints - stats.totalPoints + 1
+        )
+      }
+    }
+  }
+
   return NextResponse.json({
     badges,
     earnedCount: badges.filter((badge) => badge.earned).length,
     totalCount: BADGE_DEFINITIONS.length,
+    rank,
+    totalPoints: stats?.totalPoints ?? null,
+    pointsToNextRank,
   })
 }

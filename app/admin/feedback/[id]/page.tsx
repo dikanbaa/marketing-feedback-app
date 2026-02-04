@@ -35,6 +35,7 @@ export default async function AdminFeedbackDetailPage(props: {
     orderBy: { createdAt: "asc" },
     include: {
       user: { select: { name: true, email: true } },
+      screenshots: { select: { id: true, filename: true }, orderBy: { createdAt: "asc" } },
     },
   });
 

@@ -239,7 +239,11 @@ model Screenshot {
   feedbackId String
   feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
   @@index([feedbackId])
+  @@index([commentId])
 }
 
 model Vote {
@@ -271,6 +275,7 @@ model Comment {
   feedbackId String
   feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
   notifications Notification[]
+  screenshots Screenshot[]
 
   @@index([feedbackId, createdAt])
   @@index([userId, createdAt])

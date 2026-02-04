@@ -3,6 +3,7 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ThumbsUp } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,8 +15,9 @@ export function VoteButtons(props: {
   initialScore: number;
   initialUserVote: 1 | null;
   canVote: boolean;
+  isOwner: boolean;
 }) {
-  const { feedbackId, initialScore, initialUserVote, canVote } = props;
+  const { feedbackId, initialScore, initialUserVote, canVote, isOwner } = props;
 
   const dispatch = useAppDispatch();
   const voteEntry = useAppSelector((state) => selectVoteEntry(state, feedbackId));
@@ -37,8 +39,14 @@ export function VoteButtons(props: {
   }, [dispatch, feedbackId, initialScore, initialUserVote]);
 
   function onToggleLike() {
+    if (isOwner) {
+      toast.info("You can't upvote your own feedback.");
+      return;
+    }
     dispatch(toggleVote({ feedbackId, canVote }));
   }
+
+  const isButtonDisabled = !canVote || isPending;
 
   return (
     <div className="flex items-center gap-2">
@@ -47,13 +55,15 @@ export function VoteButtons(props: {
           type="button"
           variant={userVote === 1 ? "default" : "secondary"}
           size="icon-sm"
-          disabled={!canVote || isPending}
+          disabled={isButtonDisabled}
           onClick={onToggleLike}
           aria-label="Like"
+          aria-disabled={isOwner || isButtonDisabled}
           className={cn(
             "relative overflow-hidden transition-all duration-200",
             userVote === 1 && "bg-vote-up text-white hover:bg-vote-up/90",
-            !canVote && "opacity-50"
+            !canVote && "opacity-50",
+            isOwner && "cursor-not-allowed opacity-60"
           )}
         >
           <motion.div

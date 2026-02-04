@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ThumbsUp, MessageCircle, Clock, Trophy } from "lucide-react";
+import { toast } from "sonner";
 
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 
@@ -18,6 +19,7 @@ import { hydrateVotes, selectVoteEntry, toggleVote } from "@/lib/store/slices/vo
 
 type FeedbackItem = {
   id: string;
+  authorId: string;
   title: string;
   description: string;
   status: FeedbackStatus;
@@ -69,10 +71,12 @@ function formatRelativeDate(date: Date) {
 export function FeedbackList({
   items,
   canVote,
+  currentUserId,
   variant = "standard",
 }: {
   items: FeedbackItem[];
   canVote: boolean;
+  currentUserId?: string | null;
   variant?: "standard" | "success";
 }) {
   const dispatch = useAppDispatch();
@@ -103,6 +107,7 @@ export function FeedbackList({
           key={feedback.id}
           feedback={feedback}
           canVote={canVote}
+          currentUserId={currentUserId}
           variant={variant}
         />
       ))}
@@ -113,10 +118,12 @@ export function FeedbackList({
 function FeedbackCard({
   feedback,
   canVote,
+  currentUserId,
   variant,
 }: {
   feedback: FeedbackItem;
   canVote: boolean;
+  currentUserId?: string | null;
   variant: "standard" | "success";
 }) {
   const router = useRouter();
@@ -126,11 +133,16 @@ function FeedbackCard({
   const userVote = voteEntry?.userVote ?? feedback.userVote;
   const isPending = voteEntry?.isPending ?? false;
   const [isHovered, setIsHovered] = React.useState(false);
+  const isOwner = Boolean(currentUserId && feedback.authorId === currentUserId);
 
   function handleVote(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
 
+    if (isOwner) {
+      toast.info("You can't upvote your own feedback.");
+      return;
+    }
     if (!canVote || isPending) return;
     dispatch(toggleVote({ feedbackId: feedback.id, canVote }));
   }
@@ -180,12 +192,14 @@ function FeedbackCard({
                 onClick={handleVote}
                 disabled={!canVote || isPending}
                 aria-label={userVote === 1 ? "Remove vote" : "Upvote"}
+                aria-disabled={isOwner || !canVote || isPending}
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums transition-all",
                   "bg-background/80 text-muted-foreground",
-                  canVote && "hover:border-primary/40 hover:text-foreground",
+                  canVote && !isOwner && "hover:border-primary/40 hover:text-foreground",
                   userVote === 1 && "border-vote-up/30 bg-vote-up/10 text-vote-up",
-                  isPending && "opacity-60"
+                  isPending && "opacity-60",
+                  isOwner && "cursor-not-allowed opacity-60"
                 )}
               >
                 <ThumbsUp
@@ -238,9 +252,10 @@ function FeedbackCard({
               onClick={handleVote}
               className={cn(
                 "flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-r py-4 transition-all duration-200",
-                canVote && "cursor-pointer hover:bg-primary/5",
+                canVote && !isOwner && "cursor-pointer hover:bg-primary/5",
                 userVote === 1 && "bg-vote-up/10",
-                isPending && "opacity-50"
+                isPending && "opacity-50",
+                isOwner && "cursor-not-allowed opacity-60"
               )}
             >
               <motion.div
@@ -251,7 +266,7 @@ function FeedbackCard({
                   className={cn(
                     "h-5 w-5 transition-colors",
                     userVote === 1 ? "text-vote-up" : "text-muted-foreground",
-                    canVote && !userVote && "group-hover:text-foreground"
+                    canVote && !userVote && !isOwner && "group-hover:text-foreground"
                   )}
                 />
               </motion.div>

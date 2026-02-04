@@ -17,6 +17,7 @@ import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 
 export type FeedbackItem = {
   id: string
+  authorId: string
   title: string
   description: string
   status: FeedbackStatus
@@ -68,6 +69,7 @@ function formatReleaseDate(value?: string | null) {
 export function PlatformTabs({
   feedbackItems,
   canVote,
+  currentUserId,
   faqs,
   releaseNotes,
   releaseNoteRepos,
@@ -81,6 +83,7 @@ export function PlatformTabs({
 }: {
   feedbackItems: FeedbackItem[]
   canVote: boolean
+  currentUserId?: string | null
   faqs: FaqItem[]
   releaseNotes: ReleaseNote[]
   releaseNoteRepos: string[]
@@ -164,7 +167,7 @@ export function PlatformTabs({
             </div>
           </div>
         ) : (
-          <FeedbackList items={standardItems} canVote={canVote} />
+          <FeedbackList items={standardItems} canVote={canVote} currentUserId={currentUserId} />
         )}
       </TabsContent>
 
@@ -186,7 +189,12 @@ export function PlatformTabs({
             </div>
           </div>
         ) : (
-          <FeedbackList items={successItems} canVote={canVote} variant="success" />
+          <FeedbackList
+            items={successItems}
+            canVote={canVote}
+            currentUserId={currentUserId}
+            variant="success"
+          />
         )}
       </TabsContent>
 

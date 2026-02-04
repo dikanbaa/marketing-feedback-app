@@ -107,6 +107,7 @@ export function FeedbackDetail({
 }) {
   const canEdit = session?.user?.id === feedback.authorId;
   const isAdmin = session?.user?.role === "ADMIN";
+  const isOwner = session?.user?.id === feedback.authorId;
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isWatchPending, startWatchTransition] = React.useTransition();
@@ -200,6 +201,7 @@ export function FeedbackDetail({
             initialScore={feedback.voteScore}
             initialUserVote={existingVote?.value === 1 ? 1 : null}
             canVote={canVote}
+            isOwner={isOwner}
           />
           <span className="h-4 w-px bg-border" />
           <div className="flex flex-wrap items-center gap-2">

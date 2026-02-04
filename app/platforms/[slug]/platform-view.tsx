@@ -35,6 +35,7 @@ type PlatformViewProps = {
   };
   feedbackItems: FeedbackItem[];
   canVote: boolean;
+  currentUserId?: string | null;
   faqs: FaqItem[];
   releaseNotes: ReleaseNote[];
   releaseNoteRepos: string[];
@@ -49,6 +50,7 @@ export function PlatformView({
   platform,
   feedbackItems,
   canVote,
+  currentUserId,
   faqs,
   releaseNotes,
   releaseNoteRepos,
@@ -139,6 +141,7 @@ export function PlatformView({
       <PlatformTabs
         feedbackItems={feedbackItems}
         canVote={canVote}
+        currentUserId={currentUserId}
         faqs={faqs}
         releaseNotes={releaseNotes}
         releaseNoteRepos={releaseNoteRepos}

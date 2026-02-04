@@ -19,6 +19,17 @@ export async function voteOnFeedback(input: {
   const { feedbackId } = input;
   const value = 1 as const;
 
+  const feedback = await prisma.feedback.findUnique({
+    where: { id: feedbackId },
+    select: { authorId: true },
+  });
+  if (!feedback) {
+    throw new Error("feedback_not_found");
+  }
+  if (feedback.authorId === session.user.id) {
+    throw new Error("self_vote_not_allowed");
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     const existing = await tx.vote.findUnique({
       where: {

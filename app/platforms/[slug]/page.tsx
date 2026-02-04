@@ -116,6 +116,7 @@ export default async function PlatformPage(props: {
         successSubtype: item.successSubtype ?? null,
       }))}
       canVote={!!session?.user}
+      currentUserId={session?.user?.id ?? null}
       faqs={faqs}
       releaseNotes={releaseNotes}
       releaseNoteRepos={platformRepos.map((repo) => `${repo.owner}/${repo.repo}`)}

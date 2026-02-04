@@ -247,7 +247,7 @@ export function FeedbackDetail({
 
         {/* Meta info */}
         <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge status={feedback.status} />
+          {feedback.type !== "SUCCESS" ? <StatusBadge status={feedback.status} /> : null}
           <TypeBadge type={feedback.type} />
           {feedback.duplicateOf && (
             <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">

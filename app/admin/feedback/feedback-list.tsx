@@ -285,7 +285,7 @@ export function FeedbackList({
 
                     {/* Badges row */}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <StatusBadge status={f.status} animate={false} />
+                      {f.type !== "SUCCESS" ? <StatusBadge status={f.status} animate={false} /> : null}
                       <TypeBadge type={f.type} animate={false} />
                       {f.type === "SUCCESS" && f.successSubtype ? (
                         <SuccessSubtypeBadge

@@ -190,7 +190,7 @@ export function FeedbackDetail({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge status={feedback.status} />
+          {feedback.type !== "SUCCESS" ? <StatusBadge status={feedback.status} /> : null}
           <TypeBadge type={feedback.type} />
           {feedback.type === "SUCCESS" && feedback.successSubtype ? (
             <SuccessSubtypeBadge subtype={feedback.successSubtype} size="md" />

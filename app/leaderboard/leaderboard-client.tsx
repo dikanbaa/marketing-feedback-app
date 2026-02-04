@@ -552,7 +552,7 @@ export function LeaderboardClient({
             ) : (
               <motion.div
                 variants={gridVariants}
-                className="flex gap-3 overflow-x-auto pb-2 pr-1"
+                className="flex gap-3 overflow-x-auto py-2 pr-1"
               >
                 {badgeShowcaseUsers.map((user) => {
                   const earnedBadgeSet = new Set(user.earnedBadgeKeys);

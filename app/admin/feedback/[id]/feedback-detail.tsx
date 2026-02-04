@@ -34,7 +34,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionsTextarea } from "@/components/ui/mentions-textarea";
+import { MentionText } from "@/components/mentions/mention-text";
 
 type FeedbackData = {
   id: string;
@@ -137,6 +138,7 @@ export function FeedbackDetail({
     feedbackId: string;
     content: string;
     isOfficial: boolean;
+    mentionIds?: string[];
   }) => Promise<void>;
 }) {
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
@@ -311,7 +313,7 @@ export function FeedbackDetail({
             Description
           </h2>
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-            {feedback.description}
+            <MentionText text={feedback.description} />
           </p>
         </motion.div>
       )}
@@ -367,7 +369,7 @@ export function FeedbackDetail({
                     )}
                   </div>
                   <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
-                    {comment.content}
+                    <MentionText text={comment.content} />
                   </p>
                 </div>
               ))}
@@ -646,30 +648,48 @@ function CommentForm({
     feedbackId: string;
     content: string;
     isOfficial: boolean;
+    mentionIds?: string[];
   }) => Promise<void>;
 }) {
   const [isPending, startTransition] = React.useTransition();
   const formRef = React.useRef<HTMLFormElement>(null);
+  const [formKey, setFormKey] = React.useState(0);
 
   return (
     <form
       ref={formRef}
       action={(formData) => {
         startTransition(async () => {
+          let mentionIds: string[] = [];
+          const mentionsRaw = formData.get("mentions");
+          if (typeof mentionsRaw === "string" && mentionsRaw) {
+            try {
+              const parsed = JSON.parse(mentionsRaw);
+              if (Array.isArray(parsed)) {
+                mentionIds = parsed.map((id) => String(id)).filter(Boolean);
+              }
+            } catch {
+              mentionIds = [];
+            }
+          }
           await addCommentAction({
             feedbackId,
             content: String(formData.get("content") ?? ""),
             isOfficial: formData.get("isOfficial") === "on",
+            mentionIds,
           });
           formRef.current?.reset();
+          setFormKey((prev) => prev + 1);
         });
       }}
       className="space-y-4"
     >
-      <Textarea
+      <MentionsTextarea
+        key={formKey}
         name="content"
         placeholder="Share your thoughts..."
-        className="min-h-24 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
+        minHeight={96}
+        className="transition-shadow focus-within:shadow-md focus-within:shadow-primary/5"
         required
         disabled={isPending}
       />

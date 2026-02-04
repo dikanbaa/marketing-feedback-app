@@ -8,12 +8,13 @@ import { createServerAction } from "@/lib/actions/create-server-action";
 import { POINTS } from "@/lib/gamification/rules";
 import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
-import { commentContentSchema, feedbackIdSchema } from "@/lib/validations/schemas";
+import { commentContentSchema, feedbackIdSchema, mentionIdsSchema } from "@/lib/validations/schemas";
 
 const commentSchema = z.object({
   feedbackId: feedbackIdSchema,
   content: commentContentSchema,
   isOfficial: z.boolean().optional(),
+  mentionIds: mentionIdsSchema.optional(),
 });
 
 export const addComment = createServerAction({
@@ -34,6 +35,10 @@ export const addComment = createServerAction({
       };
     }
 
+    const mentionIds = Array.from(
+      new Set((input.mentionIds ?? []).map((id) => String(id)).filter(Boolean))
+    ).filter((id) => id !== session.user.id);
+
     await prisma.$transaction(async (tx) => {
       const comment = await tx.comment.create({
         data: {
@@ -45,15 +50,27 @@ export const addComment = createServerAction({
         select: { id: true },
       });
 
+      if (mentionIds.length > 0) {
+        await tx.notification.createMany({
+          data: mentionIds.map((userId) => ({
+            userId,
+            feedbackId: input.feedbackId,
+            commentId: comment.id,
+            type: NotificationType.MENTION,
+          })),
+        });
+      }
+
       const recipientIds = await getFeedbackRecipientIds(tx, {
         feedbackId: input.feedbackId,
         authorId: feedback.authorId,
         actorUserId: session.user.id,
       });
 
-      if (recipientIds.length > 0) {
+      const commentRecipientIds = recipientIds.filter((id) => !mentionIds.includes(id));
+      if (commentRecipientIds.length > 0) {
         await tx.notification.createMany({
-          data: recipientIds.map((userId) => ({
+          data: commentRecipientIds.map((userId) => ({
             userId,
             feedbackId: input.feedbackId,
             commentId: comment.id,

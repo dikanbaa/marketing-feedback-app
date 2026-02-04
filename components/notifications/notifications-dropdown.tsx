@@ -20,7 +20,7 @@ import type { BadgeKey } from "@prisma/client";
 
 type ApiNotification = {
   id: string;
-  type: "STATUS_CHANGE" | "NEW_COMMENT" | "BADGE_EARNED";
+  type: "STATUS_CHANGE" | "NEW_COMMENT" | "BADGE_EARNED" | "MENTION";
   createdAt: string;
   readAt: string | null;
   statusFrom: string | null;
@@ -220,22 +220,40 @@ function NotificationRow({
   const [offset, setOffset] = React.useState(0);
   const [dragging, setDragging] = React.useState(false);
   const [dismissed, setDismissed] = React.useState(false);
+  const [collapsing, setCollapsing] = React.useState(false);
+  const [rowHeight, setRowHeight] = React.useState<number | null>(null);
   const start = React.useRef({ x: 0, y: 0 });
   const moved = React.useRef(false);
+  const rowRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!dismissed) return;
     setOffset(-220);
+    if (rowRef.current) {
+      setRowHeight(rowRef.current.getBoundingClientRect().height);
+    }
+    const raf = window.requestAnimationFrame(() => {
+      setCollapsing(true);
+    });
     const timer = window.setTimeout(() => {
       onDismiss(notification);
-    }, 160);
-    return () => window.clearTimeout(timer);
+    }, 320);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
   }, [dismissed, notification, onDismiss]);
+
+  React.useEffect(() => {
+    if (!rowRef.current || rowHeight !== null) return;
+    setRowHeight(rowRef.current.getBoundingClientRect().height);
+  }, [rowHeight]);
 
   const isUnread = !notification.readAt;
   const isComment = notification.type === "NEW_COMMENT";
   const isStatus = notification.type === "STATUS_CHANGE";
   const isBadge = notification.type === "BADGE_EARNED";
+  const isMention = notification.type === "MENTION";
   const author =
     notification.comment?.user?.name ??
     notification.comment?.user?.email ??
@@ -254,6 +272,8 @@ function NotificationRow({
         )}`
       : `Status changed to ${formatStatus(notification.statusTo)}`
     : "";
+
+  const deleteReveal = dismissed ? 1 : Math.min(1, Math.abs(offset) / 80);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dismissed) return;
@@ -303,35 +323,62 @@ function NotificationRow({
       ? `/feedback/${notification.feedback.id}`
       : "/leaderboard#your-badges";
 
-  const labelText = isComment ? "New comment" : isStatus ? "Status update" : "Badge earned";
-  const labelVariant = isComment ? "secondary" : isBadge ? "outline" : "default";
+  const labelText = isComment
+    ? "New comment"
+    : isMention
+      ? "Mention"
+      : isStatus
+        ? "Status update"
+        : "Badge earned";
+  const labelVariant = isComment ? "secondary" : isMention ? "outline" : isBadge ? "outline" : "default";
 
   return (
     <div
+      ref={rowRef}
       className={cn(
-        "group relative overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm",
-        isUnread && "border-primary/40"
+        "transition-[max-height,opacity,margin-top] duration-300 ease-in-out",
+        collapsing && "opacity-0"
       )}
+      style={{
+        maxHeight: collapsing ? 0 : rowHeight ?? undefined,
+        marginTop: collapsing ? 0 : undefined,
+        overflow: "hidden",
+      }}
     >
-      <div className="absolute inset-0 flex items-center justify-end bg-destructive px-4">
-        <Trash2 className="h-5 w-5 text-white" />
-      </div>
       <div
         className={cn(
-          "relative flex w-full gap-3 bg-card px-4 py-3 transition-transform",
-          dragging ? "" : "duration-200"
+          "group relative overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm transition-shadow",
+          isUnread && "border-primary/40"
         )}
-        style={{
-          transform: `translateX(${dismissed ? -220 : offset}px)`,
-          opacity: dismissed ? 0 : 1,
-          touchAction: "pan-y",
-        }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishSwipe}
-        onPointerCancel={finishSwipe}
       >
-        <div className="flex flex-1 flex-col gap-2">
+        <div
+          className="absolute inset-0 flex items-center justify-end bg-gradient-to-l from-destructive via-destructive/80 to-destructive/30 px-4"
+          style={{ opacity: deleteReveal }}
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-white/90">
+            <span className="rounded-full bg-white/20 p-2">
+              <Trash2 className="h-4 w-4" />
+            </span>
+            <span>Delete</span>
+          </div>
+        </div>
+        <div
+          className={cn(
+            "relative flex w-full gap-3 bg-card px-4 py-3",
+            dragging ? "transition-none" : "transition-[transform,opacity] duration-300 ease-out"
+          )}
+          style={{
+            transform: `translateX(${dismissed ? -220 : offset}px)`,
+            opacity: dismissed ? 0 : 1,
+            touchAction: "pan-y",
+            pointerEvents: dismissed ? "none" : "auto",
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishSwipe}
+          onPointerCancel={finishSwipe}
+        >
+          <div className="flex flex-1 flex-col gap-2">
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <Badge variant={labelVariant} className="px-2 py-0.5">
               {labelText}
@@ -352,6 +399,13 @@ function NotificationRow({
                 {author} commented - {truncate(notification.comment.content)}
               </div>
             ) : null}
+            {isMention ? (
+              <div className="text-muted-foreground">
+                {notification.comment
+                  ? `${author} mentioned you - ${truncate(notification.comment.content)}`
+                  : `You were mentioned in ${notification.feedback?.title ?? "feedback"}`}
+              </div>
+            ) : null}
             {isStatus && statusText ? (
               <div className="text-muted-foreground">{statusText}</div>
             ) : null}
@@ -365,16 +419,17 @@ function NotificationRow({
             </div>
           </Link>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={handleDelete}
-          className="mt-0.5 text-muted-foreground hover:text-destructive"
-          aria-label="Delete notification"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={handleDelete}
+            className="mt-0.5 text-muted-foreground hover:text-destructive"
+            aria-label="Delete notification"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

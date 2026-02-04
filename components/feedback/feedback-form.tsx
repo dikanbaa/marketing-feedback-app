@@ -7,7 +7,7 @@ import { AlertCircle, Check, Lightbulb, Loader2, MessageSquare, Sparkles, Trophy
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionsTextarea } from "@/components/ui/mentions-textarea";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
 import { SuccessSubtypeOption } from "@/components/feedback/success-subtype-badge";
 import { FadeIn } from "@/components/ui/animated-container";
@@ -267,18 +267,17 @@ export function FeedbackForm(props: FeedbackFormProps) {
             {descriptionLength}/{MAX_DESCRIPTION_LENGTH}
           </span>
         </div>
-        <Textarea
+        <MentionsTextarea
           name="description"
           value={description}
           maxLength={MAX_DESCRIPTION_LENGTH}
-          aria-invalid={showValidation && descriptionMissing}
-          onChange={(e) => {
-            const next = e.target.value;
+          ariaInvalid={showValidation && descriptionMissing}
+          onChange={(next) => {
             dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, title, next)));
             dispatch(setDescription(next));
           }}
           placeholder="What are you trying to do? What's the expected behavior? Include steps if helpful."
-          className="min-h-40 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
+          className="transition-shadow focus-within:shadow-md focus-within:shadow-primary/5"
           required
         />
         {showValidation && descriptionMissing && (

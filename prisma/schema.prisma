@@ -42,6 +42,7 @@ enum FeedbackStatus {
 enum NotificationType {
   STATUS_CHANGE
   NEW_COMMENT
+  MENTION
   BADGE_EARNED
 }
 

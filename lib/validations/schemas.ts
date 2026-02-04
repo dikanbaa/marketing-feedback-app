@@ -17,4 +17,5 @@ export const llmDuplicatesBodySchema = z.object({
 });
 
 export const commentContentSchema = z.string().min(1).max(4000);
+export const mentionIdsSchema = z.array(z.string().min(1)).max(20);
 

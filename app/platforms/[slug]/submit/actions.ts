@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { Prisma } from "@prisma/client";
+import { NotificationType, type Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
@@ -63,6 +63,17 @@ async function processScreenshots(formData: FormData) {
   return screenshots;
 }
 
+function parseMentionIds(rawValue: FormDataEntryValue | null) {
+  if (typeof rawValue !== "string" || rawValue.trim().length === 0) return [];
+  try {
+    const parsed = JSON.parse(rawValue);
+    if (!Array.isArray(parsed)) return [];
+    return Array.from(new Set(parsed.map((id) => String(id)).filter(Boolean)));
+  } catch {
+    return [];
+  }
+}
+
 export async function createFeedback(formData: FormData) {
   const session = await requireSession();
 
@@ -86,6 +97,9 @@ export async function createFeedback(formData: FormData) {
   if (!platform) redirect("/platforms");
 
   const screenshots = await processScreenshots(formData);
+  const mentionIds = parseMentionIds(formData.get("mentions")).filter(
+    (id) => id !== session.user.id
+  );
 
   const description =
     parsed.data.clarifications && parsed.data.clarifications.trim().length > 0
@@ -110,6 +124,16 @@ export async function createFeedback(formData: FormData) {
       },
       select: { id: true },
     });
+
+    if (mentionIds.length > 0) {
+      await tx.notification.createMany({
+        data: mentionIds.map((userId) => ({
+          userId,
+          feedbackId: created.id,
+          type: NotificationType.MENTION,
+        })),
+      });
+    }
 
     await watchFeedback(tx, { feedbackId: created.id, userId: session.user.id });
 

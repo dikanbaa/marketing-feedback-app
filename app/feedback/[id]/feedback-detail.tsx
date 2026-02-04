@@ -28,8 +28,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionsTextarea } from "@/components/ui/mentions-textarea";
 import { FadeIn } from "@/components/ui/animated-container";
+import { MentionText } from "@/components/mentions/mention-text";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 
 type FeedbackWithRelations = {
@@ -264,7 +265,7 @@ export function FeedbackDetail({
           </CardHeader>
           <CardContent>
             <p className="whitespace-pre-wrap text-foreground/90 leading-relaxed">
-              {feedback.description}
+              <MentionText text={feedback.description} />
             </p>
           </CardContent>
         </Card>
@@ -340,7 +341,7 @@ export function FeedbackDetail({
                       )}
                     </div>
                     <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
-                      {comment.content}
+                      <MentionText text={comment.content} />
                     </p>
                   </FadeIn>
                 ))}
@@ -438,26 +439,43 @@ function CommentForm({
 }) {
   const [isPending, startTransition] = React.useTransition();
   const formRef = React.useRef<HTMLFormElement>(null);
+  const [formKey, setFormKey] = React.useState(0);
 
   return (
     <form
       ref={formRef}
       action={(formData) => {
         startTransition(async () => {
+          let mentionIds: string[] = [];
+          const mentionsRaw = formData.get("mentions");
+          if (typeof mentionsRaw === "string" && mentionsRaw) {
+            try {
+              const parsed = JSON.parse(mentionsRaw);
+              if (Array.isArray(parsed)) {
+                mentionIds = parsed.map((id) => String(id)).filter(Boolean);
+              }
+            } catch {
+              mentionIds = [];
+            }
+          }
           await addComment({
             feedbackId,
             content: String(formData.get("content") ?? ""),
             isOfficial: formData.get("isOfficial") === "on" && isAdmin,
+            mentionIds,
           });
           formRef.current?.reset();
+          setFormKey((prev) => prev + 1);
         });
       }}
       className="space-y-4"
     >
-      <Textarea
+      <MentionsTextarea
+        key={formKey}
         name="content"
         placeholder="Share your thoughts..."
-        className="min-h-24 resize-none transition-shadow focus:shadow-md focus:shadow-primary/5"
+        minHeight={96}
+        className="transition-shadow focus-within:shadow-md focus-within:shadow-primary/5"
         required
         disabled={isPending}
       />

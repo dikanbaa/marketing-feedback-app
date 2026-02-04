@@ -1,15 +1,16 @@
 import type { BadgeKey } from "@prisma/client"
+import type { Icon } from "@phosphor-icons/react"
 import {
-  BookOpenCheck,
+  BookOpen,
+  ChatDots,
+  Handshake,
   Lightbulb,
   Medal,
-  MessageSquare,
-  Sparkles,
+  RocketLaunch,
+  Sparkle,
   ThumbsUp,
   Trophy,
-  Users,
-  type LucideIcon,
-} from "lucide-react"
+} from "@phosphor-icons/react/ssr"
 
 export type BadgeTone = {
   container: string
@@ -19,21 +20,21 @@ export type BadgeTone = {
   chip: string
 }
 
-export const BADGE_ICONS: Record<BadgeKey, LucideIcon> = {
+export const BADGE_ICONS: Record<BadgeKey, Icon> = {
   FIRST_VOTE: ThumbsUp,
-  FIRST_COMMENT: MessageSquare,
+  FIRST_COMMENT: ChatDots,
   FIRST_IDEA: Lightbulb,
-  FIRST_SUCCESS: Sparkles,
-  FIRST_RELEASE_READ: BookOpenCheck,
+  FIRST_SUCCESS: Sparkle,
+  FIRST_RELEASE_READ: BookOpen,
   CONTRIBUTOR_BRONZE: Medal,
   CONTRIBUTOR_SILVER: Medal,
   CONTRIBUTOR_GOLD: Trophy,
-  IDEA_FACTORY_BRONZE: Lightbulb,
-  IDEA_FACTORY_SILVER: Lightbulb,
-  IDEA_FACTORY_GOLD: Lightbulb,
-  COMMUNITY_HELPER_BRONZE: Users,
-  COMMUNITY_HELPER_SILVER: Users,
-  COMMUNITY_HELPER_GOLD: Users,
+  IDEA_FACTORY_BRONZE: RocketLaunch,
+  IDEA_FACTORY_SILVER: RocketLaunch,
+  IDEA_FACTORY_GOLD: RocketLaunch,
+  COMMUNITY_HELPER_BRONZE: Handshake,
+  COMMUNITY_HELPER_SILVER: Handshake,
+  COMMUNITY_HELPER_GOLD: Handshake,
 }
 
 export const DEFAULT_BADGE_TONE: BadgeTone = {

@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { motion } from "motion/react"
-import { ArrowUpRight, Medal, Sparkles, Trophy } from "lucide-react"
+import { ArrowUpRight, Medal, Sparkle, Trophy } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -123,7 +123,7 @@ export function BadgesPopover() {
     typeof rank === "number" && rank <= RANK_TONES.length
       ? RANK_TONES[rank - 1]
       : DEFAULT_RANK_TONE
-  const RankIcon = rank === 1 ? Trophy : rank && rank <= 3 ? Medal : Sparkles
+  const RankIcon = rank === 1 ? Trophy : rank && rank <= 3 ? Medal : Sparkle
   const formattedPoints =
     typeof totalPoints === "number"
       ? numberFormatter.format(totalPoints)
@@ -143,7 +143,7 @@ export function BadgesPopover() {
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon-sm" className="relative">
           <span className="sr-only">Your badges</span>
-          <Medal className="h-4 w-4" />
+          <Medal className="h-4 w-4" weight="duotone" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -191,7 +191,7 @@ export function BadgesPopover() {
                       rankTone.iconBg
                     )}
                   >
-                    <RankIcon className="h-4 w-4" />
+                    <RankIcon className="h-4 w-4" weight="duotone" />
                   </div>
                   <div>
                     <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -212,7 +212,7 @@ export function BadgesPopover() {
               </div>
               <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <ArrowUpRight className="h-3 w-3" />
+                  <ArrowUpRight className="h-3 w-3" weight="duotone" />
                   {rank === 1 || formattedPointsToNext === null || nextRank === null
                     ? "You're leading the leaderboard."
                     : `${formattedPointsToNext} pts to pass #${nextRank}`}
@@ -299,6 +299,7 @@ function BadgeTile({ badge }: { badge: BadgeProgress }) {
             "h-4 w-4",
             badge.earned ? tone.icon : "text-muted-foreground"
           )}
+          weight="duotone"
         />
       </div>
       <div className="pointer-events-none absolute inset-0 flex translate-y-1 flex-col justify-end gap-1 rounded-xl bg-background/90 px-2 pb-2 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-hover:backdrop-blur-sm">

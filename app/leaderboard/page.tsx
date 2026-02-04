@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeKey } from "@prisma/client";
-import { Medal, Trophy } from "lucide-react";
+import { Medal, Trophy } from "@phosphor-icons/react/ssr";
 
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/authz";
@@ -247,7 +247,7 @@ export default async function LeaderboardPage() {
                           )}
                           title={index === 0 ? "Champion" : "Top 3"}
                         >
-                          <RankIcon className="size-3" />
+                          <RankIcon className="size-3" weight="duotone" />
                           {rankLabel}
                         </Badge>
                       </div>
@@ -410,6 +410,7 @@ export default async function LeaderboardPage() {
                                 "h-3.5 w-3.5",
                                 earned ? tone.icon : "text-muted-foreground",
                               )}
+                              weight="duotone"
                             />
                           </div>
                           <div
@@ -576,6 +577,7 @@ export default async function LeaderboardPage() {
                                         ? tone.icon
                                         : "text-muted-foreground",
                                     )}
+                                    weight="duotone"
                                   />
                                 </div>
                                 <span className="sr-only">{badge.title}</span>

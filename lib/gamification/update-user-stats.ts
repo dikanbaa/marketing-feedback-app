@@ -91,8 +91,27 @@ async function awardBadges(
 
   if (earned.length === 0) return;
 
+  const existing = await db.userBadge.findMany({
+    where: { userId, badgeKey: { in: earned } },
+    select: { badgeKey: true },
+  });
+
+  const existingKeys = new Set(existing.map((record) => record.badgeKey));
+  const newBadgeKeys = earned.filter((badgeKey) => !existingKeys.has(badgeKey));
+
+  if (newBadgeKeys.length === 0) return;
+
   await db.userBadge.createMany({
-    data: earned.map((badgeKey) => ({ userId, badgeKey })),
+    data: newBadgeKeys.map((badgeKey) => ({ userId, badgeKey })),
+    skipDuplicates: true,
+  });
+
+  await db.notification.createMany({
+    data: newBadgeKeys.map((badgeKey) => ({
+      userId,
+      type: "BADGE_EARNED",
+      badgeKey,
+    })),
     skipDuplicates: true,
   });
 }

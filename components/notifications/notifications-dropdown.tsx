@@ -12,22 +12,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { selectUnreadCount, setUnreadCount } from "@/lib/store/slices/notifications-slice";
+import type { BadgeKey } from "@prisma/client";
 
 type ApiNotification = {
   id: string;
-  type: "STATUS_CHANGE" | "NEW_COMMENT";
+  type: "STATUS_CHANGE" | "NEW_COMMENT" | "BADGE_EARNED";
   createdAt: string;
   readAt: string | null;
   statusFrom: string | null;
   statusTo: string | null;
+  badgeKey: BadgeKey | null;
   feedback: {
     id: string;
     title: string;
     platform: { name: string; slug: string };
-  };
+  } | null;
   comment: {
     content: string;
     user: { name: string | null; email: string | null };
@@ -232,10 +235,17 @@ function NotificationRow({
   const isUnread = !notification.readAt;
   const isComment = notification.type === "NEW_COMMENT";
   const isStatus = notification.type === "STATUS_CHANGE";
+  const isBadge = notification.type === "BADGE_EARNED";
   const author =
     notification.comment?.user?.name ??
     notification.comment?.user?.email ??
     "Someone";
+
+  const badgeDefinition = notification.badgeKey
+    ? BADGE_DEFINITIONS.find((badge) => badge.key === notification.badgeKey)
+    : null;
+  const badgeTitle = badgeDefinition?.title ?? "Badge earned";
+  const badgeDescription = badgeDefinition?.description ?? "You earned a badge.";
 
   const statusText = notification.statusTo
     ? notification.statusFrom
@@ -287,6 +297,15 @@ function NotificationRow({
     onMarkRead(notification);
   };
 
+  const detailHref = isBadge
+    ? "/leaderboard#your-badges"
+    : notification.feedback
+      ? `/feedback/${notification.feedback.id}`
+      : "/leaderboard#your-badges";
+
+  const labelText = isComment ? "New comment" : isStatus ? "Status update" : "Badge earned";
+  const labelVariant = isComment ? "secondary" : isBadge ? "outline" : "default";
+
   return (
     <div
       className={cn(
@@ -314,19 +333,19 @@ function NotificationRow({
       >
         <div className="flex flex-1 flex-col gap-2">
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <Badge variant={isComment ? "secondary" : "default"} className="px-2 py-0.5">
-              {isComment ? "New comment" : "Status update"}
+            <Badge variant={labelVariant} className="px-2 py-0.5">
+              {labelText}
             </Badge>
             {isUnread && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
             <span>{formatDate(notification.createdAt)}</span>
           </div>
           <Link
-            href={`/feedback/${notification.feedback.id}`}
+            href={detailHref}
             onClick={handleItemClick}
             className="space-y-1 text-sm"
           >
             <div className="font-medium text-foreground">
-              {notification.feedback.title}
+              {isBadge ? badgeTitle : notification.feedback?.title ?? "Feedback update"}
             </div>
             {isComment && notification.comment ? (
               <div className="text-muted-foreground">
@@ -336,8 +355,13 @@ function NotificationRow({
             {isStatus && statusText ? (
               <div className="text-muted-foreground">{statusText}</div>
             ) : null}
+            {isBadge ? (
+              <div className="text-muted-foreground">{badgeDescription}</div>
+            ) : null}
             <div className="text-xs text-muted-foreground">
-              {notification.feedback.platform.name}
+              {isBadge
+                ? "View your badges"
+                : notification.feedback?.platform.name ?? "Feedback update"}
             </div>
           </Link>
         </div>

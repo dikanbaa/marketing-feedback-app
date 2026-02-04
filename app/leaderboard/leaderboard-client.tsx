@@ -6,7 +6,11 @@ import { motion, type Variants } from "motion/react";
 import { Medal, Trophy } from "@phosphor-icons/react/ssr";
 import type { BadgeKey } from "@prisma/client";
 
-import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
+import {
+  BADGE_DEFINITIONS,
+  POINTS,
+  type BadgeMetric,
+} from "@/lib/gamification/rules";
 import { BADGE_ICONS, getBadgeTone } from "@/lib/gamification/badge-visuals";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -90,6 +94,23 @@ const RANK_STYLES = [
     badge:
       "bg-gradient-to-r from-orange-400/30 to-pink-400/20 text-orange-800 dark:text-orange-100",
   },
+];
+
+const BADGE_METRIC_LABELS: Record<BadgeMetric, string> = {
+  totalPoints: "points",
+  voteCount: "votes",
+  commentCount: "comments",
+  ideaCount: "ideas",
+  successCount: "success stories",
+  releaseReadCount: "release notes",
+};
+
+const POINTS_GUIDE = [
+  { label: "Votes", value: POINTS.vote },
+  { label: "Comments", value: POINTS.comment },
+  { label: "Ideas", value: POINTS.idea },
+  { label: "Success stories", value: POINTS.success },
+  { label: "Release reads", value: POINTS.releaseRead },
 ];
 
 const containerVariants: Variants = {
@@ -356,7 +377,7 @@ export function LeaderboardClient({
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-cyan-500/50" />
             <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-emerald-500/25 to-cyan-500/15 blur-3xl" />
-            <CardHeader className="space-y-1 px-5">
+            <CardHeader className="space-y-2 px-5">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle>Your badges</CardTitle>
                 {isSignedIn ? (
@@ -368,8 +389,26 @@ export function LeaderboardClient({
                   </Badge>
                 ) : null}
               </div>
+              <CardDescription>
+                Earn badges by voting, commenting, submitting ideas, sharing
+                success stories, and reading release notes.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 px-5">
+            <CardContent className="space-y-3 px-5">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border/60 bg-muted/20 px-3 py-2 text-[10px] text-muted-foreground">
+                <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Points guide
+                </span>
+                {POINTS_GUIDE.map((entry) => (
+                  <Badge
+                    key={entry.label}
+                    variant="outline"
+                    className="border-border/60 bg-background/60 px-2 py-0 text-[9px] font-normal text-muted-foreground"
+                  >
+                    {entry.label} +{entry.value}
+                  </Badge>
+                ))}
+              </div>
               {!isSignedIn ? (
                 <div className="space-y-2 text-sm text-muted-foreground">
                   <p>Sign in to track your achievements and points.</p>
@@ -393,6 +432,7 @@ export function LeaderboardClient({
                         : 1;
                     const Icon = BADGE_ICONS[badge.key];
                     const tone = getBadgeTone(badge.key);
+                    const metricLabel = BADGE_METRIC_LABELS[badge.metric];
                     return (
                       <motion.div key={badge.key} variants={itemVariants}>
                         <TiltCard tilt={5} scale={1.02} hoverLift={-2}>
@@ -448,6 +488,9 @@ export function LeaderboardClient({
                                 {earned ? "Earned" : "In progress"}
                               </Badge>
                             </div>
+                            <div className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                              {badge.description}
+                            </div>
                             <div className="mt-1.5 flex items-center gap-2 text-[9px] text-muted-foreground">
                               <div className="h-0.5 flex-1 overflow-hidden rounded-full bg-muted/70">
                                 <div
@@ -462,7 +505,7 @@ export function LeaderboardClient({
                               </div>
                               <span className="tabular-nums">
                                 {Math.min(currentValue, badge.threshold)}/
-                                {badge.threshold}
+                                {badge.threshold} {metricLabel}
                               </span>
                             </div>
                             <span className="sr-only">

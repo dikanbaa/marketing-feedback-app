@@ -46,6 +46,11 @@ export default async function LeaderboardPage() {
 
   const [topUsers, currentStats, currentBadges] = await Promise.all([
     prisma.userStats.findMany({
+      where: {
+        user: {
+          role: "USER",
+        },
+      },
       orderBy: [{ totalPoints: "desc" }, { updatedAt: "desc" }],
       take: LEADERBOARD_LIMIT,
       include: {

@@ -1,22 +1,10 @@
-import Link from "next/link";
 import { BadgeKey } from "@prisma/client";
-import { Medal, Trophy } from "@phosphor-icons/react/ssr";
 
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/authz";
 import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
-import { BADGE_ICONS, getBadgeTone } from "@/lib/gamification/badge-visuals";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+import { LeaderboardClient } from "./leaderboard-client";
 
 export const dynamic = "force-dynamic";
 const LEADERBOARD_LIMIT = 200;
@@ -39,25 +27,6 @@ type BadgeShowcaseBadge = {
   description: string;
 };
 
-
-const RANK_STYLES = [
-  {
-    row: "bg-gradient-to-r from-amber-400/25 via-rose-400/10 to-transparent",
-    badge:
-      "bg-gradient-to-r from-amber-400/30 to-rose-400/20 text-amber-800 dark:text-amber-100",
-  },
-  {
-    row: "bg-gradient-to-r from-slate-400/25 via-sky-400/10 to-transparent",
-    badge:
-      "bg-gradient-to-r from-slate-400/30 to-sky-400/20 text-slate-800 dark:text-slate-100",
-  },
-  {
-    row: "bg-gradient-to-r from-orange-400/25 via-pink-400/10 to-transparent",
-    badge:
-      "bg-gradient-to-r from-orange-400/30 to-pink-400/20 text-orange-800 dark:text-orange-100",
-  },
-];
-
 function getUserLabel(user: { name?: string | null; email?: string | null }) {
   return user.name ?? user.email ?? "Unknown";
 }
@@ -74,7 +43,6 @@ function getUserInitials(user: { name?: string | null; email?: string | null }) 
 
 export default async function LeaderboardPage() {
   const session = await getSession();
-  const numberFormatter = new Intl.NumberFormat("en-US");
 
   const [topUsers, currentStats, currentBadges] = await Promise.all([
     prisma.userStats.findMany({
@@ -114,7 +82,6 @@ export default async function LeaderboardPage() {
       earnedBadgeKeys.has(badge.key) || currentValue >= badge.threshold;
     return count + (earned ? 1 : 0);
   }, 0);
-  const podiumUsers = topUsers.slice(0, 3);
   const badgeShowcaseEntries = topUsers.slice(0, BADGE_SHOWCASE_LIMIT);
   const badgeShowcaseIds = badgeShowcaseEntries.map((entry) => entry.userId);
   const badgeShowcaseBadges: BadgeShowcaseBadge[] = BADGE_DEFINITIONS.map(
@@ -122,7 +89,7 @@ export default async function LeaderboardPage() {
       key: badge.key,
       title: badge.title,
       description: badge.description,
-    }),
+    })
   );
   const badgeShowcaseRecords = badgeShowcaseIds.length
     ? await prisma.userBadge.findMany({
@@ -150,7 +117,7 @@ export default async function LeaderboardPage() {
         }
       }
       const earnedBadgeKeys = BADGE_DEFINITIONS.filter((badge) =>
-        earnedKeys.has(badge.key),
+        earnedKeys.has(badge.key)
       ).map((badge) => badge.key);
 
       return {
@@ -163,437 +130,19 @@ export default async function LeaderboardPage() {
         earnedBadgeCount: earnedKeys.size,
         rank: index + 1,
       };
-    },
+    }
   );
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            <span className="bg-gradient-to-r from-foreground via-foreground to-foreground/60 bg-clip-text text-transparent">
-              Leaderboard
-            </span>
-          </h1>
-          <Badge
-            variant="outline"
-            className="border-white/10 bg-gradient-to-r from-fuchsia-500/25 via-indigo-500/20 to-cyan-500/20 text-[10px] uppercase tracking-[0.2em] text-foreground/80"
-          >
-            All-time
-          </Badge>
-        </div>
-        <p className="text-muted-foreground">
-          Top contributors ranked by all-time points.
-        </p>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[2.2fr,1fr]">
-        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-fuchsia-500/50 to-sky-500/50" />
-          <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-fuchsia-500/25 to-sky-500/15 blur-3xl" />
-          <CardHeader className="space-y-2 px-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>All-time leaders</CardTitle>
-                <CardDescription>
-                  Showing top {topUsers.length} contributors
-                </CardDescription>
-              </div>
-              <Badge
-                variant="outline"
-                className="border-white/10 bg-gradient-to-r from-fuchsia-500/15 via-indigo-500/10 to-sky-500/15 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
-              >
-                Updated live
-              </Badge>
-            </div>
-            {podiumUsers.length > 0 ? (
-              <div className="grid gap-2 sm:grid-cols-3">
-                {podiumUsers.map((entry, index) => {
-                  const label = getUserLabel(entry.user);
-                  const initials = getUserInitials(entry.user);
-                  const rankStyle = RANK_STYLES[index];
-                  const rankLabel = `#${index + 1}`;
-                  const RankIcon = index === 0 ? Trophy : Medal;
-                  return (
-                    <div
-                      key={entry.userId}
-                      className={cn(
-                        "rounded-xl border p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
-                        rankStyle?.row,
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="size-8">
-                            <AvatarImage
-                              src={entry.user.image ?? undefined}
-                              alt={label}
-                            />
-                            <AvatarFallback>{initials}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <div className="text-[13px] font-semibold">
-                              {label}
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">
-                              {numberFormatter.format(entry.totalPoints)} points
-                            </div>
-                          </div>
-                        </div>
-                        <Badge
-                          className={cn(
-                            "gap-1 border-0 px-2 py-0 text-[9px] uppercase tracking-wide shadow-sm",
-                            rankStyle?.badge ?? "bg-muted text-muted-foreground",
-                          )}
-                          title={index === 0 ? "Champion" : "Top 3"}
-                        >
-                          <RankIcon className="size-3" weight="duotone" />
-                          {rankLabel}
-                        </Badge>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
-          </CardHeader>
-          <CardContent className="px-5">
-            {topUsers.length === 0 ? (
-              <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
-                No activity yet. Votes and comments will populate the leaderboard.
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-muted/60 bg-background/40 backdrop-blur">
-                <div className="max-h-[480px] overflow-auto">
-                  <table className="w-full text-[12px]">
-                    <thead className="sticky top-0 z-10 bg-card/80 text-[10px] uppercase tracking-[0.2em] text-muted-foreground backdrop-blur">
-                      <tr className="border-b border-muted/40">
-                        <th className="px-3 py-1.5 text-left font-medium">
-                          Rank
-                        </th>
-                        <th className="px-3 py-1.5 text-left font-medium">
-                          Contributor
-                        </th>
-                        <th className="px-3 py-1.5 text-right font-medium">
-                          Points
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {topUsers.map((entry, index) => {
-                        const label = getUserLabel(entry.user);
-                        const initials = getUserInitials(entry.user);
-                        const rankStyle = RANK_STYLES[index];
-                        const isCurrentUser =
-                          entry.userId === session?.user?.id;
-                        return (
-                          <tr
-                            key={entry.userId}
-                            className={cn(
-                              "border-b border-muted/40 transition-colors last:border-b-0 hover:bg-muted/40",
-                              rankStyle?.row,
-                              isCurrentUser && "bg-primary/10",
-                            )}
-                          >
-                            <td className="px-3 py-2">
-                              <span
-                                className={cn(
-                                  "inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold shadow-sm ring-1 ring-white/10",
-                                  rankStyle?.badge ??
-                                    "bg-muted text-muted-foreground",
-                                )}
-                              >
-                                {index + 1}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2">
-                              <div className="flex items-center gap-3">
-                                <Avatar className="size-7">
-                                  <AvatarImage
-                                    src={entry.user.image ?? undefined}
-                                    alt={label}
-                                  />
-                                  <AvatarFallback>{initials}</AvatarFallback>
-                                </Avatar>
-                                <div className="text-[13px] font-medium">
-                                  {label}
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-right">
-                              <div className="text-[13px] font-semibold tabular-nums">
-                                {numberFormatter.format(entry.totalPoints)}
-                              </div>
-                              <div className="text-[9px] uppercase tracking-wide text-muted-foreground">
-                                points
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card
-          id="your-badges"
-          className="relative gap-4 scroll-mt-24 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60"
-        >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-cyan-500/50" />
-          <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-emerald-500/25 to-cyan-500/15 blur-3xl" />
-          <CardHeader className="space-y-1 px-5">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle>Your badges</CardTitle>
-              {session?.user ? (
-                <Badge
-                  variant="outline"
-                  className="border-white/10 bg-muted/40 text-[9px] uppercase tracking-[0.2em] text-muted-foreground"
-                >
-                  {earnedBadgeCount}/{BADGE_DEFINITIONS.length}
-                </Badge>
-              ) : null}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2 px-5">
-            {!session?.user ? (
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <p>Sign in to track your achievements and points.</p>
-                <Button asChild variant="secondary" size="sm">
-                  <Link href="/login">Sign in</Link>
-                </Button>
-              </div>
-            ) : (
-              <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-2">
-                {BADGE_DEFINITIONS.map((badge) => {
-                  const currentValue = currentStats?.[badge.metric] ?? 0;
-                  const earned =
-                    earnedBadgeKeys.has(badge.key) ||
-                    currentValue >= badge.threshold;
-                  const progress =
-                    badge.threshold > 0
-                      ? Math.min(currentValue / badge.threshold, 1)
-                      : 1;
-                  const Icon = BADGE_ICONS[badge.key];
-                  const tone = getBadgeTone(badge.key);
-                  return (
-                    <div
-                      key={badge.key}
-                      title={`${badge.title} - ${badge.description}${
-                        earned ? "" : " (locked)"
-                      }`}
-                      className={cn(
-                        "group rounded-lg border p-2.5 transition-all duration-200",
-                        earned
-                          ? cn(
-                              tone.container,
-                              "shadow-sm hover:-translate-y-0.5 hover:shadow-md",
-                            )
-                          : "border-dashed bg-muted/20 opacity-80",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <div
-                            className={cn(
-                              "flex h-7 w-7 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105",
-                              earned
-                                ? tone.iconBg
-                                : "bg-muted/60 text-muted-foreground",
-                            )}
-                          >
-                            <Icon
-                              className={cn(
-                                "h-3.5 w-3.5",
-                                earned ? tone.icon : "text-muted-foreground",
-                              )}
-                              weight="duotone"
-                            />
-                          </div>
-                          <div
-                            className={cn(
-                              "text-[11px] font-semibold",
-                              !earned && "text-muted-foreground",
-                            )}
-                          >
-                            {badge.title}
-                          </div>
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "border-0 px-2 py-0 text-[9px] uppercase tracking-[0.16em] shadow-sm",
-                            earned ? tone.chip : "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {earned ? "Earned" : "In progress"}
-                        </Badge>
-                      </div>
-                      <div className="mt-1.5 flex items-center gap-2 text-[9px] text-muted-foreground">
-                        <div className="h-0.5 flex-1 overflow-hidden rounded-full bg-muted/70">
-                          <div
-                            className={cn(
-                              "h-full rounded-full transition-all duration-300",
-                              earned
-                                ? tone.progress
-                                : "bg-muted-foreground/40",
-                            )}
-                            style={{ width: `${progress * 100}%` }}
-                          />
-                        </div>
-                        <span className="tabular-nums">
-                          {Math.min(currentValue, badge.threshold)}/
-                          {badge.threshold}
-                        </span>
-                      </div>
-                      <span className="sr-only">{badge.description}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-fuchsia-500/50" />
-        <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-indigo-500/20 to-fuchsia-500/15 blur-3xl" />
-        <CardHeader className="space-y-1 px-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle>Badge showcase</CardTitle>
-              <CardDescription>
-                Explore the trophy cases from the leaderboard&apos;s top
-                contributors.
-              </CardDescription>
-            </div>
-            <Badge
-              variant="outline"
-              className="border-white/10 bg-gradient-to-r from-indigo-500/15 via-fuchsia-500/10 to-purple-500/15 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
-            >
-              Trophy cases
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="px-5">
-          {badgeShowcaseUsers.length === 0 ? (
-            <div className="rounded-xl border bg-card p-4 text-center text-sm text-muted-foreground">
-              Badges will appear once contributors start earning them.
-            </div>
-          ) : (
-            <div className="flex gap-3 overflow-x-auto pb-2 pr-1">
-              {badgeShowcaseUsers.map((user, index) => {
-                const earnedBadgeSet = new Set(user.earnedBadgeKeys);
-                const rankStyle = RANK_STYLES[user.rank - 1];
-                return (
-                  <div key={user.id} className="min-w-[250px] max-w-[320px] flex-1">
-                    <div
-                      className={cn(
-                        "group relative h-full rounded-xl border border-muted/50 bg-card/70 p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md animate-fade-in-up",
-                        rankStyle?.row,
-                      )}
-                      style={{ animationDelay: `${index * 90}ms` }}
-                    >
-                      <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                        <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-transparent" />
-                      </div>
-                      <div className="relative z-10 space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="size-9 ring-1 ring-white/10">
-                              <AvatarImage
-                                src={user.image ?? undefined}
-                                alt={user.label}
-                              />
-                              <AvatarFallback>{user.initials}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <div className="text-[13px] font-semibold">
-                                {user.label}
-                              </div>
-                              <div className="text-[11px] text-muted-foreground">
-                                {numberFormatter.format(user.totalPoints)} points
-                              </div>
-                            </div>
-                          </div>
-                          <Badge
-                            className={cn(
-                              "gap-1 border-0 px-2 py-0 text-[9px] uppercase tracking-wide shadow-sm",
-                              rankStyle?.badge ?? "bg-muted text-muted-foreground",
-                              user.rank === 1 && "animate-pulse-glow",
-                            )}
-                          >
-                            #{user.rank}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                          <span>{user.earnedBadgeCount} badges earned</span>
-                          <span className="text-[9px] uppercase tracking-[0.2em]">
-                            Trophy case
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {badgeShowcaseBadges.map((badge) => {
-                            const earned = earnedBadgeSet.has(badge.key);
-                            const tone = getBadgeTone(badge.key);
-                            const Icon = BADGE_ICONS[badge.key];
-                            const isFeatured =
-                              earned && badge.key.includes("GOLD");
-                            return (
-                              <div
-                                key={badge.key}
-                                title={`${badge.title} - ${badge.description}${
-                                  earned ? "" : " (locked)"
-                                }`}
-                                className={cn(
-                                  "group/badge relative flex items-center justify-center rounded-lg border p-1.5 transition-all duration-200",
-                                  earned
-                                    ? cn(
-                                        tone.container,
-                                        "shadow-[0_10px_20px_rgba(15,23,42,0.08)] hover:-translate-y-0.5",
-                                      )
-                                    : "border-dashed bg-muted/20 opacity-60",
-                                )}
-                              >
-                                <div
-                                  className={cn(
-                                    "flex h-8 w-8 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover/badge:scale-105",
-                                    earned
-                                      ? cn(
-                                          tone.iconBg,
-                                          isFeatured && "animate-pulse-glow",
-                                        )
-                                      : "bg-muted/60 text-muted-foreground",
-                                  )}
-                                >
-                                  <Icon
-                                    className={cn(
-                                      "h-3.5 w-3.5",
-                                      earned
-                                        ? tone.icon
-                                        : "text-muted-foreground",
-                                    )}
-                                    weight="duotone"
-                                  />
-                                </div>
-                                <span className="sr-only">{badge.title}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <LeaderboardClient
+      topUsers={topUsers}
+      currentUserId={session?.user?.id ?? null}
+      isSignedIn={Boolean(session?.user)}
+      currentStats={currentStats}
+      earnedBadgeKeys={[...earnedBadgeKeys]}
+      earnedBadgeCount={earnedBadgeCount}
+      badgeShowcaseUsers={badgeShowcaseUsers}
+      badgeShowcaseBadges={badgeShowcaseBadges}
+    />
   );
 }

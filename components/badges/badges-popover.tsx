@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TiltCard } from "@/components/ui/tilt-card"
 import { BADGE_ICONS, getBadgeTone } from "@/lib/gamification/badge-visuals"
 import { cn } from "@/lib/utils"
 import type { BadgeKey } from "@prisma/client"
@@ -151,116 +152,125 @@ export function BadgesPopover() {
         sideOffset={12}
         className="w-[320px] rounded-2xl border-border/70 bg-popover/95 p-0 shadow-2xl backdrop-blur sm:w-[360px]"
       >
-        <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-          <div className="text-sm font-semibold">Your badges</div>
-          {status === "loading" ? (
-            <Skeleton className="h-5 w-12 rounded-full" />
-          ) : totalCount > 0 ? (
-            <Badge
-              variant="outline"
-              className="border-white/10 bg-muted/40 text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
-            >
-              {earnedCount}/{totalCount}
-            </Badge>
-          ) : null}
-        </div>
-        <div className="px-4 pb-2 pt-3">
-          {status === "loading" ? (
-            <RankSkeleton />
-          ) : status === "error" ? (
-            <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
-              Rank info unavailable.
-            </div>
-          ) : typeof rank !== "number" ? (
-            <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
-              Start contributing to earn a leaderboard rank.
-            </div>
-          ) : (
-            <div
-              className={cn(
-                "rounded-2xl border p-3 shadow-sm",
-                rankTone.container,
-                rank === 1 && "animate-pulse-glow"
-              )}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div
+        <motion.div
+          initial={{ opacity: 0, y: 8, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 22 }}
+          className="will-change-transform"
+        >
+          <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+            <div className="text-sm font-semibold">Your badges</div>
+            {status === "loading" ? (
+              <Skeleton className="h-5 w-12 rounded-full" />
+            ) : totalCount > 0 ? (
+              <Badge
+                variant="outline"
+                className="border-white/10 bg-muted/40 text-[10px] uppercase tracking-[0.2em] text-muted-foreground"
+              >
+                {earnedCount}/{totalCount}
+              </Badge>
+            ) : null}
+          </div>
+          <div className="px-4 pb-2 pt-3">
+            {status === "loading" ? (
+              <RankSkeleton />
+            ) : status === "error" ? (
+              <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
+                Rank info unavailable.
+              </div>
+            ) : typeof rank !== "number" ? (
+              <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
+                Start contributing to earn a leaderboard rank.
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  "rounded-2xl border p-3 shadow-sm",
+                  rankTone.container,
+                  rank === 1 && "animate-pulse-glow"
+                )}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        "flex h-10 w-10 items-center justify-center rounded-full border ring-1 ring-white/10",
+                        rankTone.iconBg
+                      )}
+                    >
+                      <RankIcon className="h-4 w-4" weight="duotone" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                        Leaderboard rank
+                      </div>
+                      <div className="text-lg font-semibold">#{rank}</div>
+                    </div>
+                  </div>
+                  <Badge
+                    variant="outline"
                     className={cn(
-                      "flex h-10 w-10 items-center justify-center rounded-full border ring-1 ring-white/10",
-                      rankTone.iconBg
+                      "border-0 px-2 py-1 text-[10px] uppercase tracking-[0.2em] shadow-sm",
+                      rankTone.chip
                     )}
                   >
-                    <RankIcon className="h-4 w-4" weight="duotone" />
-                  </div>
-                  <div>
-                    <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                      Leaderboard rank
-                    </div>
-                    <div className="text-lg font-semibold">#{rank}</div>
-                  </div>
+                    {formattedPoints} pts
+                  </Badge>
                 </div>
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "border-0 px-2 py-1 text-[10px] uppercase tracking-[0.2em] shadow-sm",
-                    rankTone.chip
-                  )}
-                >
-                  {formattedPoints} pts
-                </Badge>
-              </div>
-              <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <ArrowUpRight className="h-3 w-3" weight="duotone" />
-                  {rank === 1 || formattedPointsToNext === null || nextRank === null
-                    ? "You're leading the leaderboard."
-                    : `${formattedPointsToNext} pts to pass #${nextRank}`}
-                </span>
-                {typeof targetPoints === "number" ? (
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                    Goal {numberFormatter.format(targetPoints)} pts
+                <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <ArrowUpRight className="h-3 w-3" weight="duotone" />
+                    {rank === 1 ||
+                    formattedPointsToNext === null ||
+                    nextRank === null
+                      ? "You're leading the leaderboard."
+                      : `${formattedPointsToNext} pts to pass #${nextRank}`}
                   </span>
-                ) : null}
+                  {typeof targetPoints === "number" ? (
+                    <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      Goal {numberFormatter.format(targetPoints)} pts
+                    </span>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-        <div className="px-4 py-4">
-          {status === "loading" ? (
-            <BadgesSkeleton />
-          ) : status === "error" ? (
-            <div className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
-              <div>Unable to load badges.</div>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-3"
-                onClick={refresh}
-              >
-                Try again
-              </Button>
-            </div>
-          ) : badges.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
-              Badges will appear once you start contributing.
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {badges.map((badge) => (
-                <BadgeTile key={badge.key} badge={badge} />
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="flex items-center justify-between border-t border-border/70 px-4 py-3">
-          <span className="text-[11px] text-muted-foreground">
-            Keep contributing to unlock more.
-          </span>
-          <Button asChild size="sm" variant="secondary">
-            <Link href="/leaderboard#your-badges">View all</Link>
-          </Button>
-        </div>
+            )}
+          </div>
+          <div className="px-4 py-4">
+            {status === "loading" ? (
+              <BadgesSkeleton />
+            ) : status === "error" ? (
+              <div className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
+                <div>Unable to load badges.</div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-3"
+                  onClick={refresh}
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : badges.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
+                Badges will appear once you start contributing.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {badges.map((badge) => (
+                  <BadgeTile key={badge.key} badge={badge} />
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex items-center justify-between border-t border-border/70 px-4 py-3">
+            <span className="text-[11px] text-muted-foreground">
+              Keep contributing to unlock more.
+            </span>
+            <Button asChild size="sm" variant="secondary">
+              <Link href="/leaderboard#your-badges">View all</Link>
+            </Button>
+          </div>
+        </motion.div>
       </PopoverContent>
     </Popover>
   )
@@ -277,57 +287,62 @@ function BadgeTile({ badge }: { badge: BadgeProgress }) {
     : Math.max(0, Math.min(computedProgress, 1))
 
   return (
-    <motion.div
-      whileHover={{ y: -2, scale: 1.02 }}
-      transition={{ type: "spring", stiffness: 280, damping: 22 }}
+    <TiltCard
+      tilt={8}
+      scale={1.03}
+      hoverLift={-3}
+      className="w-full"
       title={`${badge.title} - ${badge.description}${badge.earned ? "" : " (locked)"}`}
-      className={cn(
-        "group relative flex h-20 items-center justify-center overflow-hidden rounded-xl border p-2 transition-shadow",
-        badge.earned
-          ? cn(tone.container, "shadow-sm hover:shadow-md")
-          : "border-dashed bg-muted/20 text-muted-foreground/70"
-      )}
     >
       <div
         className={cn(
-          "flex h-10 w-10 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105",
-          badge.earned ? tone.iconBg : "bg-muted/60 text-muted-foreground"
+          "group relative flex h-20 items-center justify-center overflow-hidden rounded-xl border p-2 transition-shadow",
+          badge.earned
+            ? cn(tone.container, "shadow-sm hover:shadow-md")
+            : "border-dashed bg-muted/20 text-muted-foreground/70"
         )}
       >
-        <Icon
+        <div
           className={cn(
-            "h-4 w-4",
-            badge.earned ? tone.icon : "text-muted-foreground"
+            "flex h-10 w-10 items-center justify-center rounded-full border ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105",
+            badge.earned ? tone.iconBg : "bg-muted/60 text-muted-foreground"
           )}
-          weight="duotone"
-        />
-      </div>
-      <div className="pointer-events-none absolute inset-0 flex translate-y-1 flex-col justify-end gap-1 rounded-xl bg-background/90 px-2 pb-2 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-hover:backdrop-blur-sm">
-        <div className="text-[11px] font-semibold text-foreground">
-          {badge.title}
+        >
+          <Icon
+            className={cn(
+              "h-4 w-4",
+              badge.earned ? tone.icon : "text-muted-foreground"
+            )}
+            weight="duotone"
+          />
         </div>
-        <div className="flex items-center gap-2 text-[9px] text-muted-foreground">
-          <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted/70">
-            <motion.div
-              initial={false}
-              animate={{ width: `${progress * 100}%` }}
-              transition={{ duration: 0.35 }}
-              className={cn(
-                "h-full rounded-full",
-                badge.earned ? tone.progress : "bg-muted-foreground/40"
-              )}
-            />
+        <div className="pointer-events-none absolute inset-0 flex translate-y-1 flex-col justify-end gap-1 rounded-xl bg-background/90 px-2 pb-2 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-hover:backdrop-blur-sm">
+          <div className="text-[11px] font-semibold text-foreground">
+            {badge.title}
           </div>
-          <span className="tabular-nums">
-            {Math.min(currentValue, threshold)}/{threshold}
-          </span>
+          <div className="flex items-center gap-2 text-[9px] text-muted-foreground">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted/70">
+              <motion.div
+                initial={false}
+                animate={{ width: `${progress * 100}%` }}
+                transition={{ duration: 0.35 }}
+                className={cn(
+                  "h-full rounded-full",
+                  badge.earned ? tone.progress : "bg-muted-foreground/40"
+                )}
+              />
+            </div>
+            <span className="tabular-nums">
+              {Math.min(currentValue, threshold)}/{threshold}
+            </span>
+          </div>
+          <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+            {badge.earned ? "Earned" : "In progress"}
+          </div>
         </div>
-        <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-          {badge.earned ? "Earned" : "In progress"}
-        </div>
+        <span className="sr-only">{badge.description}</span>
       </div>
-      <span className="sr-only">{badge.description}</span>
-    </motion.div>
+    </TiltCard>
   )
 }
 

@@ -138,7 +138,7 @@ export default function Home() {
           variants={containerVariants}
           className="grid gap-4 pt-8 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {features.map((feature, index) => (
+          {features.map((feature) => (
             <motion.div
               key={feature.title}
               variants={featureCardVariants}

@@ -112,7 +112,7 @@ export function PlatformTabs({
 
   React.useEffect(() => {
     setReadIds(new Set(releaseReadIds))
-  }, [releaseReadIds.join("|")])
+  }, [releaseReadIds])
 
   const handleMarkRead = (release: ReleaseNote) => {
     if (!canMarkReleaseRead) return
@@ -223,7 +223,7 @@ export function PlatformTabs({
             <div className="rounded-xl border bg-card p-10 text-center">
               <div className="mx-auto max-w-md space-y-3">
                 <p className="text-muted-foreground">
-                  No release notes yet. We'll show published GitHub releases here.
+                  No release notes yet. We will show published GitHub releases here.
                 </p>
               </div>
             </div>

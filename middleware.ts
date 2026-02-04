@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 
 export default auth((req) => {
   const isLoggedIn = !!req.auth;
-  const pathname = req.nextUrl.pathname;
 
   if (!isLoggedIn) {
     const signInUrl = new URL("/login", req.nextUrl.origin);

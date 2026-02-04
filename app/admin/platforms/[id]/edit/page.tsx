@@ -113,7 +113,7 @@ export default async function EditPlatformPage(props: {
             placeholder="https://docs.example.com/guide.pdf"
           />
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Used for the platform's user guide button and redirect.
+            Used for the platform user guide button and redirect.
           </p>
         </div>
         <div className="space-y-2">

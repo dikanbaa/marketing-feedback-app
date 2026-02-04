@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import { ImagePlus, X, Upload } from "lucide-react";
 
@@ -15,10 +16,8 @@ type ScreenshotFile = {
 };
 
 export function ScreenshotUpload({
-  value,
   onChange,
 }: {
-  value: File[];
   onChange: (files: File[]) => void;
 }) {
   const [screenshots, setScreenshots] = React.useState<ScreenshotFile[]>([]);
@@ -164,10 +163,13 @@ export function ScreenshotUpload({
                 transition={{ delay: index * 0.05 }}
                 className="group relative aspect-video overflow-hidden rounded-lg border bg-muted"
               >
-                <img
+                <Image
                   src={screenshot.preview}
                   alt={screenshot.file.name}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+                  className="object-cover"
+                  unoptimized
                 />
                 <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/40" />
                 <button

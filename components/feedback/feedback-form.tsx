@@ -86,10 +86,15 @@ export function FeedbackForm(props: FeedbackFormProps) {
   const analysisState = isHydrated ? formState.analysisState : "idle";
   const analysisError = isHydrated ? formState.analysisError : false;
   const duplicates = isHydrated ? formState.duplicates : [];
-  const questions = isHydrated ? formState.questions : [];
-  const answers = isHydrated ? formState.answers : {};
+  const questions = React.useMemo(
+    () => (isHydrated ? formState.questions : []),
+    [isHydrated, formState.questions]
+  );
+  const answers = React.useMemo(
+    () => (isHydrated ? formState.answers : {}),
+    [isHydrated, formState.answers]
+  );
 
-  const [screenshots, setScreenshots] = React.useState<File[]>([]);
   const [analysisStepIndex, setAnalysisStepIndex] = React.useState(0);
 
   const computedCheckState = isHydrated
@@ -129,7 +134,6 @@ export function FeedbackForm(props: FeedbackFormProps) {
   }, [dispatch, platformSlug, initialTitle, initialDescription, initialType, initialSuccessSubtype, showAiTools]);
 
   function handleScreenshotsChange(files: File[]) {
-    setScreenshots(files);
     onScreenshotsChange?.(files);
   }
 
@@ -284,7 +288,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
 
       {showScreenshots && (
         <FadeIn delay={0.22}>
-          <ScreenshotUpload value={screenshots} onChange={handleScreenshotsChange} />
+          <ScreenshotUpload onChange={handleScreenshotsChange} />
         </FadeIn>
       )}
 

@@ -335,12 +335,11 @@ export function StatsDashboard({ data }: { data: StatsData }) {
       null,
     [data.userActivity, focusedUserId]
   );
-  const focusedUserFeed = React.useMemo(() => {
-    if (!focusedUser?.id) return [];
-    return data.activityFeed
-      .filter((event) => event.user.id === focusedUser.id)
-      .slice(0, 6);
-  }, [data.activityFeed, focusedUser?.id]);
+  const focusedUserFeed = focusedUser?.id
+    ? data.activityFeed
+        .filter((event) => event.user.id === focusedUser.id)
+        .slice(0, 6)
+    : [];
 
   const summaryCards = [
     {

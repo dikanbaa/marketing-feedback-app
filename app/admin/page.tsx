@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { requireAdmin } from "@/lib/authz";
 import { AdminDashboard } from "./admin-dashboard";
 

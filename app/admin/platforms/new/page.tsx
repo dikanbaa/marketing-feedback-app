@@ -55,7 +55,7 @@ export default async function NewPlatformPage(props: {
           <label className="text-sm font-medium">User guide URL (optional)</label>
           <Input name="userGuideUrl" type="url" placeholder="https://docs.example.com/guide.pdf" />
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Used for the platform's user guide button and redirect.
+            Used for the platform user guide button and redirect.
           </p>
         </div>
         <div className="space-y-2">

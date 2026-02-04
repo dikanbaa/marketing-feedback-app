@@ -226,7 +226,7 @@ const clearDuplicateSchema = z.object({
 export const clearDuplicate = createServerAction({
   auth: "admin",
   schema: clearDuplicateSchema,
-  onInvalidRedirect: (_input: z.infer<typeof clearDuplicateSchema>) => "/admin/feedback",
+  onInvalidRedirect: () => "/admin/feedback",
   handler: async ({ input }) => {
     await prisma.feedback.update({
       where: { id: input.feedbackId },

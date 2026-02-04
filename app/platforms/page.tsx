@@ -1,12 +1,6 @@
 import Link from "next/link";
 
 import { prisma } from "@/lib/db";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { PlatformsList } from "./platforms-list";
 
 export const dynamic = "force-dynamic";

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ThumbsUp, MessageCircle, Clock, Trophy } from "lucide-react";
 import { toast } from "sonner";
@@ -71,15 +71,21 @@ function formatRelativeDate(date: Date) {
 export function FeedbackList({
   items,
   canVote,
+  detailHrefBase = "/feedback",
   currentUserId,
   variant = "standard",
 }: {
   items: FeedbackItem[];
   canVote: boolean;
+  detailHrefBase?: string;
   currentUserId?: string | null;
   variant?: "standard" | "success";
 }) {
   const dispatch = useAppDispatch();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const returnTo = queryString ? `${pathname}?${queryString}` : pathname;
 
   React.useEffect(() => {
     dispatch(
@@ -107,6 +113,8 @@ export function FeedbackList({
           key={feedback.id}
           feedback={feedback}
           canVote={canVote}
+          detailHrefBase={detailHrefBase}
+          returnTo={returnTo}
           currentUserId={currentUserId}
           variant={variant}
         />
@@ -118,11 +126,15 @@ export function FeedbackList({
 function FeedbackCard({
   feedback,
   canVote,
+  detailHrefBase,
+  returnTo,
   currentUserId,
   variant,
 }: {
   feedback: FeedbackItem;
   canVote: boolean;
+  detailHrefBase: string;
+  returnTo: string;
   currentUserId?: string | null;
   variant: "standard" | "success";
 }) {
@@ -148,7 +160,12 @@ function FeedbackCard({
   }
 
   function handleCardClick() {
-    router.push(`/feedback/${feedback.id}`);
+    const detailHref = `${detailHrefBase}/${feedback.id}`;
+    if (detailHrefBase === "/admin/feedback" && returnTo) {
+      router.push(`${detailHref}?from=${encodeURIComponent(returnTo)}`);
+      return;
+    }
+    router.push(detailHref);
   }
 
   if (variant === "success") {

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import {
   ArrowLeft,
@@ -141,6 +142,13 @@ export function FeedbackDetail({
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [votesPage, setVotesPage] = React.useState(1);
+  const searchParams = useSearchParams();
+  const fromParam = searchParams.get("from");
+  const safeFromParam =
+    fromParam && fromParam.startsWith("/") && !fromParam.startsWith("//")
+      ? fromParam
+      : null;
+  const backHref = safeFromParam ?? "/admin/feedback";
 
   React.useEffect(() => {
     return () => {
@@ -230,7 +238,7 @@ export function FeedbackDetail({
       {/* Back link */}
       <motion.div variants={itemVariants}>
         <Link
-          href="/admin/feedback"
+          href={backHref}
           className="group inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
@@ -567,10 +575,16 @@ export function FeedbackDetail({
             <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
               <p className="mb-3 text-sm">
                 This item is marked as a duplicate of{" "}
-                <Link
-                  className="font-medium text-primary underline-offset-2 hover:underline"
-                  href={`/admin/feedback/${feedback.duplicateOf.id}`}
-                >
+              <Link
+                className="font-medium text-primary underline-offset-2 hover:underline"
+                href={
+                  safeFromParam
+                    ? `/admin/feedback/${feedback.duplicateOf.id}?from=${encodeURIComponent(
+                        safeFromParam
+                      )}`
+                    : `/admin/feedback/${feedback.duplicateOf.id}`
+                }
+              >
                   {feedback.duplicateOf.title}
                 </Link>
               </p>

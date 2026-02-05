@@ -34,6 +34,7 @@ export default async function PlatformPage(props: {
     : 1;
 
   const session = await getSession();
+  const isAdmin = session?.user.role === "ADMIN";
 
   const platform = await getPlatformBySlug(slug, {
     id: true,
@@ -188,6 +189,7 @@ export default async function PlatformPage(props: {
       standardPagination={standardPagination}
       successPagination={successPagination}
       canVote={!!session?.user}
+      isAdmin={isAdmin}
       currentUserId={session?.user?.id ?? null}
       faqs={faqs}
       releaseNotes={releaseNotes}

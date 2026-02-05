@@ -40,6 +40,7 @@ type PlatformViewProps = {
   standardPagination: PaginationState;
   successPagination: PaginationState;
   canVote: boolean;
+  isAdmin?: boolean;
   currentUserId?: string | null;
   faqs: FaqItem[];
   releaseNotes: ReleaseNote[];
@@ -59,6 +60,7 @@ export function PlatformView({
   standardPagination,
   successPagination,
   canVote,
+  isAdmin,
   currentUserId,
   faqs,
   releaseNotes,
@@ -176,6 +178,7 @@ export function PlatformView({
         standardPagination={standardPagination}
         successPagination={successPagination}
         canVote={canVote}
+        isAdmin={isAdmin}
         currentUserId={currentUserId}
         faqs={faqs}
         releaseNotes={releaseNotes}

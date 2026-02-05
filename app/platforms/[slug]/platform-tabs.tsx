@@ -226,6 +226,7 @@ export function PlatformTabs({
   standardPagination,
   successPagination,
   canVote,
+  isAdmin,
   currentUserId,
   faqs,
   releaseNotes,
@@ -245,6 +246,7 @@ export function PlatformTabs({
   standardPagination: PaginationState
   successPagination: PaginationState
   canVote: boolean
+  isAdmin?: boolean
   currentUserId?: string | null
   faqs: FaqItem[]
   releaseNotes: ReleaseNote[]
@@ -302,6 +304,7 @@ export function PlatformTabs({
       ? { value, onValueChange: handleValueChange }
       : { defaultValue: "feedback" as const }
   const selectedValue = value ?? "feedback"
+  const feedbackDetailBase = isAdmin ? "/admin/feedback" : "/feedback"
   const showOptimisticLoading =
     Boolean(isLoading && loadedValue && selectedValue !== loadedValue)
   const loadingTab = showOptimisticLoading ? selectedValue : null
@@ -336,6 +339,7 @@ export function PlatformTabs({
               key={`feedback-${standardPagination.page}`}
               items={standardItems}
               canVote={canVote}
+              detailHrefBase={feedbackDetailBase}
               currentUserId={currentUserId}
             />
             <FeedbackPagination pagination={standardPagination} tabValue="feedback" />
@@ -364,6 +368,7 @@ export function PlatformTabs({
               key={`success-${successPagination.page}`}
               items={successItems}
               canVote={canVote}
+              detailHrefBase={feedbackDetailBase}
               currentUserId={currentUserId}
               variant="success"
             />

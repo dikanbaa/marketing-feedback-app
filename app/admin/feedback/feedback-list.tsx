@@ -128,6 +128,8 @@ export function FeedbackList({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = React.useTransition();
+  const queryString = searchParams.toString();
+  const returnTo = queryString ? `${pathname}?${queryString}` : pathname;
 
   const activePlatform = platforms.find(
     (platform) => platform.slug === selectedPlatformSlug
@@ -375,7 +377,10 @@ export function FeedbackList({
         >
           {feedback.map((f) => (
             <motion.div key={f.id} variants={itemVariants}>
-              <Link href={`/admin/feedback/${f.id}`} className="group block">
+              <Link
+                href={`/admin/feedback/${f.id}?from=${encodeURIComponent(returnTo)}`}
+                className="group block"
+              >
                 <div className="relative overflow-hidden rounded-xl border bg-card p-5 transition-all duration-200 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
                   {/* Hover gradient */}
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

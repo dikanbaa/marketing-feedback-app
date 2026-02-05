@@ -148,7 +148,7 @@ export function FeedbackDetail({
     fromParam && fromParam.startsWith("/") && !fromParam.startsWith("//")
       ? fromParam
       : null;
-  const backHref = safeFromParam ?? "/admin/feedback";
+  const backHref = safeFromParam ?? `/platforms/${feedback.platform.slug}`;
 
   React.useEffect(() => {
     return () => {

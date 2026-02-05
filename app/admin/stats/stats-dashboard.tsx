@@ -465,7 +465,7 @@ export function StatsDashboard({ data }: { data: StatsData }) {
             Updated {formatLongDate(data.range.end)}
           </Badge>
           <Button asChild variant="secondary">
-            <Link href="/admin/feedback">View feedback</Link>
+            <Link href="/platforms">View feedback</Link>
           </Button>
           <Button asChild variant="secondary">
             <Link href="/admin/platforms">View platforms</Link>

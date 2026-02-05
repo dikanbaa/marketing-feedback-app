@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { BarChart3, Layers, MessageSquareText, Settings } from "lucide-react";
+import { BarChart3, Layers, Settings } from "lucide-react";
 
 const containerVariants = {
   hidden: {},
@@ -36,14 +36,6 @@ const adminSections = [
     icon: Layers,
     color: "from-chart-1/20 to-chart-1/5",
     iconColor: "text-chart-1",
-  },
-  {
-    href: "/admin/feedback",
-    title: "Feedback",
-    description: "Review, update status, and merge duplicates.",
-    icon: MessageSquareText,
-    color: "from-chart-2/20 to-chart-2/5",
-    iconColor: "text-chart-2",
   },
   {
     href: "/admin/stats",

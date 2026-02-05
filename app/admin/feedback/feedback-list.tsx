@@ -50,6 +50,8 @@ type PlatformOption = {
   slug: string;
 };
 
+const ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY = "pulse:admin:feedback:platform";
+
 const containerVariants = {
   hidden: {},
   visible: {
@@ -106,18 +108,52 @@ export function FeedbackList({
   const hasPlatformFilter = Boolean(activePlatform);
   const selectValue = activePlatform?.slug ?? "all";
 
-  const updatePlatform = (value: string) => {
-    startTransition(() => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (value === "all") {
-        params.delete("platform");
-      } else {
-        params.set("platform", value);
+  const updatePlatform = React.useCallback(
+    (value: string) => {
+      try {
+        if (value === "all") {
+          localStorage.removeItem(ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY);
+        } else {
+          localStorage.setItem(ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY, value);
+        }
+      } catch {}
+      startTransition(() => {
+        const params = new URLSearchParams(searchParams.toString());
+        if (value === "all") {
+          params.delete("platform");
+        } else {
+          params.set("platform", value);
+        }
+        const queryString = params.toString();
+        router.replace(queryString ? `${pathname}?${queryString}` : pathname);
+      });
+    },
+    [pathname, router, searchParams, startTransition]
+  );
+
+  React.useEffect(() => {
+    try {
+      if (selectedPlatformSlug) {
+        localStorage.setItem(
+          ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY,
+          selectedPlatformSlug
+        );
+        return;
       }
-      const queryString = params.toString();
-      router.replace(queryString ? `${pathname}?${queryString}` : pathname);
-    });
-  };
+      const stored = localStorage.getItem(ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY);
+      if (!stored) return;
+      if (stored === "all") {
+        localStorage.removeItem(ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY);
+        return;
+      }
+      const isValid = platforms.some((platform) => platform.slug === stored);
+      if (!isValid) {
+        localStorage.removeItem(ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY);
+        return;
+      }
+      updatePlatform(stored);
+    } catch {}
+  }, [platforms, selectedPlatformSlug, updatePlatform]);
 
   const emptyTitle = hasPlatformFilter
     ? `No feedback for ${activePlatform?.name ?? "this platform"}.`

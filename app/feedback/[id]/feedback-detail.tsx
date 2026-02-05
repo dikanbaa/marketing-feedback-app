@@ -20,10 +20,8 @@ import type { Session } from "next-auth";
 
 import { addComment } from "@/app/actions/comment";
 import { setFeedbackWatchState } from "@/app/actions/watch";
-import {
-  MAX_SCREENSHOT_TOTAL_SIZE,
-  ScreenshotUpload,
-} from "@/components/feedback/screenshot-upload";
+import { CommentComposer } from "@/components/feedback/comment-composer";
+import { CommentScreenshotGallery } from "@/components/feedback/comment-screenshot-gallery";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
@@ -32,7 +30,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { MentionsTextarea } from "@/components/ui/mentions-textarea";
 import { FadeIn } from "@/components/ui/animated-container";
 import { MentionText } from "@/components/mentions/mention-text";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
@@ -67,24 +64,6 @@ function formatDate(d: Date) {
     month: "short",
     day: "2-digit",
   }).format(d);
-}
-
-const MAX_SCREENSHOT_TOTAL_MB = Math.round(MAX_SCREENSHOT_TOTAL_SIZE / (1024 * 1024));
-
-function getCommentSubmitError(error: unknown) {
-  if (error instanceof Error) {
-    const message = error.message.toLowerCase();
-    if (message.includes("body exceeded") || message.includes("body size limit")) {
-      return `Your comment is too large. Please keep screenshots under ${MAX_SCREENSHOT_TOTAL_MB}MB total.`;
-    }
-  }
-  return "Unable to post comment right now. Please try again.";
-}
-
-function isNextRedirectError(error: unknown) {
-  if (!error || typeof error !== "object") return false;
-  const digest = (error as { digest?: unknown }).digest;
-  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
 }
 
 const containerVariants = {
@@ -321,9 +300,10 @@ export function FeedbackDetail({
             )}
 
             {session?.user ? (
-              <CommentForm
+              <CommentComposer
                 feedbackId={feedback.id}
-                isAdmin={session.user.role === "ADMIN"}
+                onSubmit={addComment}
+                showOfficialToggle={session.user.role === "ADMIN"}
               />
             ) : (
               <div className="rounded-lg border bg-secondary/30 p-4 text-center text-sm text-muted-foreground">
@@ -454,151 +434,3 @@ function ScreenshotGallery({ screenshots }: { screenshots: { id: string; filenam
   );
 }
 
-function CommentForm({
-  feedbackId,
-  isAdmin,
-}: {
-  feedbackId: string;
-  isAdmin: boolean;
-}) {
-  const [isPending, setIsPending] = React.useState(false);
-  const formRef = React.useRef<HTMLFormElement>(null);
-  const screenshotsRef = React.useRef<File[]>([]);
-  const [formKey, setFormKey] = React.useState(0);
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
-
-  return (
-    <form
-      ref={formRef}
-      action={async (formData) => {
-        setSubmitError(null);
-        const totalSize = screenshotsRef.current.reduce((sum, file) => sum + file.size, 0);
-        if (totalSize > MAX_SCREENSHOT_TOTAL_SIZE) {
-          setSubmitError(`Screenshots total size must be under ${MAX_SCREENSHOT_TOTAL_MB}MB.`);
-          return;
-        }
-        screenshotsRef.current.forEach((file) => {
-          formData.append("screenshots", file);
-        });
-        setIsPending(true);
-        try {
-          await addComment(formData);
-          formRef.current?.reset();
-          screenshotsRef.current = [];
-          setFormKey((prev) => prev + 1);
-        } catch (error) {
-          if (isNextRedirectError(error)) {
-            throw error;
-          }
-          setSubmitError(getCommentSubmitError(error));
-        } finally {
-          setIsPending(false);
-        }
-      }}
-      className="space-y-4"
-    >
-      <input type="hidden" name="feedbackId" value={feedbackId} />
-      {submitError && <ErrorMessage>{submitError}</ErrorMessage>}
-      <MentionsTextarea
-        key={formKey}
-        name="content"
-        placeholder="Share your thoughts..."
-        minHeight={96}
-        className="transition-shadow focus-within:shadow-md focus-within:shadow-primary/5"
-        required
-        disabled={isPending}
-      />
-      <ScreenshotUpload
-        key={`comment-screenshots-${formKey}`}
-        onChange={(files) => {
-          screenshotsRef.current = files;
-        }}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {isAdmin ? (
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <input
-              type="checkbox"
-              name="isOfficial"
-              className="h-4 w-4 rounded border-input accent-primary"
-              disabled={isPending}
-            />
-            Mark as official response
-          </label>
-        ) : (
-          <div />
-        )}
-        <Button type="submit" disabled={isPending}>
-          {isPending ? "Posting..." : "Post comment"}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function CommentScreenshotGallery({
-  screenshots,
-}: {
-  screenshots: { id: string; filename: string }[];
-}) {
-  const [lightbox, setLightbox] = React.useState<string | null>(null);
-
-  if (screenshots.length === 0) return null;
-
-  return (
-    <>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {screenshots.map((screenshot, index) => (
-          <motion.button
-            key={screenshot.id}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: index * 0.04 }}
-            onClick={() => setLightbox(screenshot.id)}
-            className="group relative aspect-video overflow-hidden rounded-lg border bg-muted transition-all hover:ring-2 hover:ring-primary/60 hover:ring-offset-2"
-          >
-            <Image
-              src={`/api/screenshots/${screenshot.id}`}
-              alt={screenshot.filename}
-              fill
-              sizes="(min-width: 1024px) 20vw, (min-width: 640px) 25vw, 50vw"
-              className="object-cover transition-transform group-hover:scale-105"
-              unoptimized
-            />
-          </motion.button>
-        ))}
-      </div>
-
-      <AnimatePresence>
-        {lightbox && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setLightbox(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
-          >
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              onClick={() => setLightbox(null)}
-              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
-            >
-              <X className="h-5 w-5" />
-            </motion.button>
-            <motion.img
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              src={`/api/screenshots/${lightbox}`}
-              alt="Screenshot"
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
-  );
-}

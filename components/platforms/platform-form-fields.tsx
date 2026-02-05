@@ -1,0 +1,105 @@
+import { PLATFORM_SERVICE_STATUS_OPTIONS } from "@/lib/platform-service-status"
+import { PlatformDescriptionField } from "@/components/platform-description-field"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+
+type PlatformFormDefaults = {
+  name?: string | null
+  slug?: string | null
+  description?: string | null
+  userGuideUrl?: string | null
+  serviceStatus?: string | null
+  serviceStatusMessage?: string | null
+  color?: string | null
+}
+
+export function PlatformFormFields({
+  defaults,
+  showSlugHelp = true,
+  showColorHelp = false,
+}: {
+  defaults?: PlatformFormDefaults
+  showSlugHelp?: boolean
+  showColorHelp?: boolean
+}) {
+  const serviceStatusValue = defaults?.serviceStatus ?? "OPERATIONAL"
+
+  return (
+    <>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Name</label>
+        <Input name="name" defaultValue={defaults?.name ?? ""} placeholder="Customer Portal" required />
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Slug</label>
+        <Input name="slug" defaultValue={defaults?.slug ?? ""} placeholder="customer-portal" required />
+        {showSlugHelp ? (
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Used in URLs. Must be kebab-case.
+          </p>
+        ) : null}
+      </div>
+      <PlatformDescriptionField
+        defaultValue={defaults?.description ?? ""}
+        placeholder="Internal portal for support and customer success."
+      />
+      <div className="space-y-2">
+        <label className="text-sm font-medium">User guide URL (optional)</label>
+        <Input
+          name="userGuideUrl"
+          type="url"
+          defaultValue={defaults?.userGuideUrl ?? ""}
+          placeholder="https://docs.example.com/guide.pdf"
+        />
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          Used for the platform user guide button and redirect.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Service status</label>
+        <Select name="serviceStatus" defaultValue={serviceStatusValue}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            {PLATFORM_SERVICE_STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          Displays at the top of the platform page when not operational.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Status message (optional)</label>
+        <Textarea
+          name="serviceStatusMessage"
+          defaultValue={defaults?.serviceStatusMessage ?? ""}
+          placeholder="We are investigating elevated error rates."
+        />
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          Shown alongside the status banner.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Color (optional)</label>
+        <Input name="color" defaultValue={defaults?.color ?? ""} placeholder="#22c55e" />
+        {showColorHelp ? (
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Hex color for small accent dot.
+          </p>
+        ) : null}
+      </div>
+    </>
+  )
+}

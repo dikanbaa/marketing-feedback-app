@@ -10,13 +10,12 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { MarkdownEditor } from "@/components/markdown/markdown-editor"
-import { MarkdownPreview } from "@/components/markdown/markdown-preview"
+import { FaqList } from "@/components/platforms/faq-list"
 
 export const dynamic = "force-dynamic"
 
@@ -110,8 +109,10 @@ export default async function PlatformFaqsPage(props: {
           No FAQs yet. Add the first one above.
         </div>
       ) : (
-        <div className="space-y-3">
-          {faqs.map((faq) => {
+        <FaqList
+          faqs={faqs}
+          titleClassName="text-base"
+          renderActions={(faq) => {
             const deleteAction = deletePlatformFaq.bind(
               null,
               platform.id,
@@ -119,31 +120,20 @@ export default async function PlatformFaqsPage(props: {
             )
 
             return (
-              <Card key={faq.id}>
-                <CardHeader>
-                  <CardTitle className="text-base">{faq.question}</CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <MarkdownPreview
-                    content={faq.answer}
-                    className="text-muted-foreground prose-a:text-primary prose-p:leading-relaxed"
-                  />
-                </CardContent>
-                <CardFooter className="flex flex-wrap gap-2">
-                  <Button asChild size="sm" variant="secondary">
-                    <Link href={`/admin/platforms/${platform.id}/faqs/${faq.id}/edit`}>
-                      Edit
-                    </Link>
-                  </Button>
-                  <FaqDeleteDialog
-                    question={faq.question}
-                    onDelete={deleteAction}
-                  />
-                </CardFooter>
-              </Card>
+              <>
+                <Button asChild size="sm" variant="secondary">
+                  <Link href={`/admin/platforms/${platform.id}/faqs/${faq.id}/edit`}>
+                    Edit
+                  </Link>
+                </Button>
+                <FaqDeleteDialog
+                  question={faq.question}
+                  onDelete={deleteAction}
+                />
+              </>
             )
-          })}
-        </div>
+          }}
+        />
       )}
     </div>
   )

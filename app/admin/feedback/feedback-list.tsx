@@ -22,6 +22,7 @@ import { StatusBadge } from "@/components/feedback/status-badge";
 import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Pagination,
   PaginationContent,
@@ -342,28 +343,28 @@ export function FeedbackList({
 
       {/* Feedback list */}
       {feedback.length === 0 ? (
-        <motion.div
-          variants={itemVariants}
-          className="rounded-xl border bg-card p-8 text-center"
-        >
-          <MessageSquareText className="mx-auto h-10 w-10 text-muted-foreground/40" />
-          <p className="mt-4 text-sm text-muted-foreground">
-            {emptyTitle}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {emptySubtitle}
-          </p>
-          {hasPlatformFilter ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-4"
-              onClick={() => updatePlatform("all")}
-            >
-              Clear filter
-            </Button>
-          ) : null}
+        <motion.div variants={itemVariants}>
+          <EmptyState
+            size="md"
+            icon={MessageSquareText}
+            iconWrapperClassName="bg-transparent"
+            iconClassName="text-muted-foreground/40"
+            contentClassName="space-y-1"
+          >
+            <p className="text-sm text-muted-foreground">{emptyTitle}</p>
+            <p className="text-xs text-muted-foreground">{emptySubtitle}</p>
+            {hasPlatformFilter ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => updatePlatform("all")}
+              >
+                Clear filter
+              </Button>
+            ) : null}
+          </EmptyState>
         </motion.div>
       ) : (
         <motion.div

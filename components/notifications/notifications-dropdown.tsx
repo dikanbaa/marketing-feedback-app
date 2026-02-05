@@ -6,13 +6,16 @@ import { Bell, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { overlayPanelClassName } from "@/components/ui/overlay-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
+import { useFetchOnOpen } from "@/lib/use-fetch-on-open";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { selectUnreadCount, setUnreadCount } from "@/lib/store/slices/notifications-slice";
@@ -94,10 +97,7 @@ export function NotificationsDropdown() {
     }
   }, [dispatch]);
 
-  React.useEffect(() => {
-    if (!open) return;
-    refresh();
-  }, [open, refresh]);
+  useFetchOnOpen(open, refresh);
 
   const handleDismiss = React.useCallback(
     async (notification: ApiNotification) => {
@@ -127,7 +127,7 @@ export function NotificationsDropdown() {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="relative">
+        <IconButton aria-label="Notifications">
           <span className="sr-only">Notifications</span>
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
@@ -138,12 +138,12 @@ export function NotificationsDropdown() {
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
-        </Button>
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         sideOffset={12}
-        className="w-[360px] rounded-2xl border-border/70 bg-popover/95 p-0 shadow-2xl backdrop-blur sm:w-[420px]"
+        className={cn(overlayPanelClassName, "w-[360px] sm:w-[420px]")}
       >
         <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
           <div className="text-sm font-semibold">Notifications</div>
@@ -419,16 +419,14 @@ function NotificationRow({
             </div>
           </Link>
         </div>
-          <Button
+          <IconButton
             type="button"
-            variant="ghost"
-            size="icon-sm"
             onClick={handleDelete}
             className="mt-0.5 text-muted-foreground hover:text-destructive"
             aria-label="Delete notification"
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </IconButton>
         </div>
       </div>
     </div>

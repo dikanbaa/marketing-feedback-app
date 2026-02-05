@@ -6,8 +6,10 @@ import { motion, AnimatePresence } from "motion/react";
 import { AlertCircle, Check, Lightbulb, Loader2, MessageSquare, Sparkles, Trophy } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CharacterCountField } from "@/components/ui/character-count-field";
 import { Input } from "@/components/ui/input";
 import { MentionsTextarea } from "@/components/ui/mentions-textarea";
+import { SelectableCardOption } from "@/components/ui/selectable-card-option";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
 import { SuccessSubtypeOption } from "@/components/feedback/success-subtype-badge";
 import { FadeIn } from "@/components/ui/animated-container";
@@ -170,28 +172,29 @@ export function FeedbackForm(props: FeedbackFormProps) {
       <input type="hidden" name="successSubtype" value={successSubtype ?? ""} />
 
       <FadeIn delay={0.1} className="space-y-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <label className="text-sm font-medium">Title</label>
-          <span
-            className={`text-xs ${showValidation && titleMissing ? "text-destructive" : "text-muted-foreground"}`}
-          >
-            {titleLength}/{MAX_TITLE_LENGTH}
-          </span>
-        </div>
-        <Input
-          name="title"
-          value={title}
-          maxLength={MAX_TITLE_LENGTH}
-          aria-invalid={showValidation && titleMissing}
-          onChange={(e) => {
-            const next = e.target.value;
-            dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, next, description)));
-            dispatch(setTitle(next));
-          }}
-          placeholder="Add bulk export to the Customer Portal"
-          className="transition-shadow focus:shadow-md focus:shadow-primary/5"
-          required
-        />
+        <CharacterCountField
+          label="Title"
+          count={titleLength}
+          max={MAX_TITLE_LENGTH}
+          countClassName={
+            showValidation && titleMissing ? "text-destructive" : undefined
+          }
+        >
+          <Input
+            name="title"
+            value={title}
+            maxLength={MAX_TITLE_LENGTH}
+            aria-invalid={showValidation && titleMissing}
+            onChange={(e) => {
+              const next = e.target.value;
+              dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, next, description)));
+              dispatch(setTitle(next));
+            }}
+            placeholder="Add bulk export to the Customer Portal"
+            className="transition-shadow focus:shadow-md focus:shadow-primary/5"
+            required
+          />
+        </CharacterCountField>
         {showValidation && titleMissing && (
           <div className="text-xs text-destructive">Required</div>
         )}
@@ -205,15 +208,16 @@ export function FeedbackForm(props: FeedbackFormProps) {
               const isSelected = type === t.value;
               const Icon = t.icon;
               return (
-                <button
+                <SelectableCardOption
                   key={t.value}
-                  type="button"
-                  onClick={() => dispatch(setType(t.value))}
-                  className={`relative flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-all ${
-                    isSelected
-                      ? "border-primary bg-primary/5 text-primary"
-                      : "border-border bg-card hover:border-primary/30 hover:bg-primary/5"
-                  }`}
+                  isSelected={isSelected}
+                  onSelect={() => dispatch(setType(t.value))}
+                  className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium"
+                  selectedClassName="border-primary bg-primary/5 text-primary"
+                  unselectedClassName="border-border bg-card hover:border-primary/30 hover:bg-primary/5"
+                  indicatorId="type-indicator"
+                  indicatorClassName="absolute inset-0 rounded-lg border-2 border-primary"
+                  indicatorTransition={{ type: "spring", stiffness: 400, damping: 30 }}
                 >
                   {Icon && (
                     <Icon
@@ -221,14 +225,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
                     />
                   )}
                   <span>{t.label}</span>
-                  {isSelected && (
-                    <motion.div
-                      layoutId="type-indicator"
-                      className="absolute inset-0 rounded-lg border-2 border-primary"
-                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    />
-                  )}
-                </button>
+                </SelectableCardOption>
               );
             })}
           </div>
@@ -257,29 +254,28 @@ export function FeedbackForm(props: FeedbackFormProps) {
       )}
 
       <FadeIn delay={0.2} className="space-y-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <label className="text-sm font-medium">Description</label>
-          <span
-            className={`text-xs ${
-              showValidation && descriptionMissing ? "text-destructive" : "text-muted-foreground"
-            }`}
-          >
-            {descriptionLength}/{MAX_DESCRIPTION_LENGTH}
-          </span>
-        </div>
-        <MentionsTextarea
-          name="description"
-          value={description}
-          maxLength={MAX_DESCRIPTION_LENGTH}
-          ariaInvalid={showValidation && descriptionMissing}
-          onChange={(next) => {
-            dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, title, next)));
-            dispatch(setDescription(next));
-          }}
-          placeholder="What are you trying to do? What's the expected behavior? Include steps if helpful."
-          className="transition-shadow focus-within:shadow-md focus-within:shadow-primary/5"
-          required
-        />
+        <CharacterCountField
+          label="Description"
+          count={descriptionLength}
+          max={MAX_DESCRIPTION_LENGTH}
+          countClassName={
+            showValidation && descriptionMissing ? "text-destructive" : undefined
+          }
+        >
+          <MentionsTextarea
+            name="description"
+            value={description}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            ariaInvalid={showValidation && descriptionMissing}
+            onChange={(next) => {
+              dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, title, next)));
+              dispatch(setDescription(next));
+            }}
+            placeholder="What are you trying to do? What's the expected behavior? Include steps if helpful."
+            className="transition-shadow focus-within:shadow-md focus-within:shadow-primary/5"
+            required
+          />
+        </CharacterCountField>
         {showValidation && descriptionMissing && (
           <div className="text-xs text-destructive">Required</div>
         )}

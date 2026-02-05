@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion } from "motion/react";
 import { Clock, Lightbulb, MessageCircle, Sparkles, Star } from "lucide-react";
 
+import { SelectableCardOption } from "@/components/ui/selectable-card-option";
 import { cn } from "@/lib/utils";
 import { SUCCESS_SUBTYPE_LABELS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
 
@@ -155,20 +156,17 @@ export function SuccessSubtypeOption({
   const Icon = config.icon;
 
   return (
-    <motion.button
-      type="button"
-      onClick={() => onSelect(subtype)}
-      aria-pressed={isSelected}
+    <SelectableCardOption
+      isSelected={isSelected}
+      onSelect={() => onSelect(subtype)}
       whileHover={{ y: -1 }}
       whileTap={{ scale: 0.98 }}
-      className={cn(
-        "group relative overflow-hidden rounded-xl border p-3 text-left transition-all duration-200",
-        isSelected
-          ? "border-primary bg-primary/5 shadow-sm"
-          : "border-border bg-card hover:border-primary/30 hover:shadow-sm",
-        config.cardClassName,
-        className
-      )}
+      className={cn("group p-3", config.cardClassName, className)}
+      selectedClassName="border-primary bg-primary/5 shadow-sm"
+      unselectedClassName="border-border bg-card hover:border-primary/30 hover:shadow-sm"
+      indicatorId="success-subtype-selected"
+      indicatorClassName="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-primary"
+      indicatorTransition={{ type: "spring", stiffness: 320, damping: 26 }}
     >
       <span
         className={cn(
@@ -194,13 +192,6 @@ export function SuccessSubtypeOption({
           </span>
         </span>
       </span>
-      {isSelected && (
-        <motion.span
-          layoutId="success-subtype-selected"
-          className="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-primary"
-          transition={{ type: "spring", stiffness: 320, damping: 26 }}
-        />
-      )}
-    </motion.button>
+    </SelectableCardOption>
   );
 }

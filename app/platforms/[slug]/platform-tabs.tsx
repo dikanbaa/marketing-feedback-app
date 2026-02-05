@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorMessage } from "@/components/ui/error-message"
 import {
   Pagination,
@@ -23,6 +24,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 import { MarkdownPreview } from "@/components/markdown/markdown-preview"
+import { FaqList } from "@/components/platforms/faq-list"
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 
 export type FeedbackItem = {
@@ -306,21 +308,17 @@ export function PlatformTabs({
 
       <TabsContent value="feedback">
         {standardItems.length === 0 ? (
-          <div className="rounded-xl border bg-card p-12 text-center">
-            <div className="mx-auto max-w-sm space-y-3">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                <Plus className="h-6 w-6 text-primary" />
-              </div>
-              <p className="text-muted-foreground">
-                No feedback yet. Be the first to submit an idea.
-              </p>
+          <EmptyState
+            icon={Plus}
+            description="No feedback yet. Be the first to submit an idea."
+            actions={
               <Button asChild variant="elegant">
                 <Link href={`/platforms/${platformSlug}/submit`}>
                   Submit feedback
                 </Link>
               </Button>
-            </div>
-          </div>
+            }
+          />
         ) : (
           <div className="space-y-4">
             <FeedbackList
@@ -336,21 +334,17 @@ export function PlatformTabs({
 
       <TabsContent value="success">
         {successItems.length === 0 ? (
-          <div className="rounded-xl border bg-card p-12 text-center">
-            <div className="mx-auto max-w-sm space-y-3">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                <Trophy className="h-6 w-6 text-primary" />
-              </div>
-              <p className="text-muted-foreground">
-                Celebrate wins and share what’s working well.
-              </p>
+          <EmptyState
+            icon={Trophy}
+            description="Celebrate wins and share what’s working well."
+            actions={
               <Button asChild variant="elegant">
                 <Link href={`/platforms/${platformSlug}/submit?type=success`}>
                   Share a success
                 </Link>
               </Button>
-            </div>
-          </div>
+            }
+          />
         ) : (
           <div className="space-y-4">
             <FeedbackList
@@ -500,21 +494,7 @@ export function PlatformTabs({
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
-              {faqs.map((faq) => (
-                <Card key={faq.id}>
-                  <CardHeader>
-                    <CardTitle>{faq.question}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <MarkdownPreview
-                      content={faq.answer}
-                      className="text-muted-foreground prose-a:text-primary prose-p:leading-relaxed"
-                    />
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <FaqList faqs={faqs} />
           )}
         </div>
       </TabsContent>

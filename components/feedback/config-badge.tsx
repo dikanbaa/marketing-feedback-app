@@ -3,6 +3,7 @@
 import * as React from "react";
 import { motion } from "motion/react";
 
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 type ConfigBadgeConfig = {
@@ -10,6 +11,7 @@ type ConfigBadgeConfig = {
   icon: React.ComponentType<{ className?: string }>;
   className: string;
   bgClassName: string;
+  iconClassName?: string;
 };
 
 export function ConfigBadge<T extends string>({
@@ -18,12 +20,14 @@ export function ConfigBadge<T extends string>({
   showIcon = true,
   animate = true,
   iconClassName,
+  className,
 }: {
   value: T;
   config: Record<T, ConfigBadgeConfig>;
   showIcon?: boolean;
   animate?: boolean;
   iconClassName?: string | ((value: T) => string | undefined);
+  className?: string;
 }) {
   const c = config[value];
   const Icon = c.icon;
@@ -31,16 +35,22 @@ export function ConfigBadge<T extends string>({
     typeof iconClassName === "function" ? iconClassName(value) : iconClassName;
 
   const badge = (
-    <span
+    <Badge
+      variant="outline"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+        "gap-1.5 px-2.5 py-0.5 text-xs",
         c.bgClassName,
-        c.className
+        c.className,
+        className
       )}
     >
-      {showIcon && <Icon className={cn("h-3 w-3", resolvedIconClassName)} />}
+      {showIcon && (
+        <Icon
+          className={cn("h-3 w-3", c.iconClassName, resolvedIconClassName)}
+        />
+      )}
       {c.label}
-    </span>
+    </Badge>
   );
 
   if (!animate) return badge;

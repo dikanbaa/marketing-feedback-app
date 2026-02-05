@@ -7,10 +7,13 @@ import { ArrowUpRight, Medal, Sparkle, Trophy } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/icon-button"
+import { overlayPanelClassName } from "@/components/ui/overlay-panel"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TiltCard } from "@/components/ui/tilt-card"
 import { BADGE_ICONS, getBadgeTone } from "@/lib/gamification/badge-visuals"
+import { useFetchOnOpen } from "@/lib/use-fetch-on-open"
 import { cn } from "@/lib/utils"
 import type { BadgeKey } from "@prisma/client"
 
@@ -126,10 +129,7 @@ export function BadgesPopover() {
     }
   }, [])
 
-  React.useEffect(() => {
-    if (!open) return
-    refresh()
-  }, [open, refresh])
+  useFetchOnOpen(open, refresh)
 
   const rankTone =
     typeof rank === "number" && rank <= RANK_TONES.length
@@ -153,15 +153,15 @@ export function BadgesPopover() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="relative">
+        <IconButton aria-label="Your badges">
           <span className="sr-only">Your badges</span>
           <Medal className="h-4 w-4" weight="duotone" />
-        </Button>
+        </IconButton>
       </PopoverTrigger>
       <PopoverContent
         align="end"
         sideOffset={12}
-        className="w-[320px] rounded-2xl border-border/70 bg-popover/95 p-0 shadow-2xl backdrop-blur sm:w-[360px]"
+        className={cn(overlayPanelClassName, "w-[320px] sm:w-[360px]")}
       >
         <motion.div
           initial={{ opacity: 0, y: 8, scale: 0.98 }}

@@ -1,12 +1,13 @@
+import { PageHeaderSkeleton } from "@/components/ui/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PlatformsLoading() {
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-5 w-96" />
-      </div>
+      <PageHeaderSkeleton
+        titleClassName="h-10 w-48"
+        descriptionClassName="h-5 w-96"
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {[1, 2, 3, 4].map((i) => (

@@ -4,12 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowLeft, Loader2, Send } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 
 import { createFeedback } from "@/app/platforms/[slug]/submit/actions";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
+import { PageHeader } from "@/components/ui/page-header";
 import { FadeIn } from "@/components/ui/animated-container";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { runAnalysis, selectFeedbackFormCheckState } from "@/lib/store/slices/feedback-form-slice";
@@ -45,20 +47,14 @@ export default function SubmitFeedbackPage() {
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.1 }}
       >
-        <Link
-          href={`/platforms/${slug}`}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to platform
-        </Link>
+        <BackLink href={`/platforms/${slug}`}>Back to platform</BackLink>
       </motion.div>
 
-      <FadeIn delay={0.15} className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Submit feedback</h1>
-        <p className="text-muted-foreground">
-          Share your idea, report a bug, or suggest an improvement.
-        </p>
+      <FadeIn delay={0.15}>
+        <PageHeader
+          title="Submit feedback"
+          description="Share your idea, report a bug, or suggest an improvement."
+        />
       </FadeIn>
 
       {error && (

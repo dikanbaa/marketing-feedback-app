@@ -10,8 +10,7 @@ import {
 import type { PlatformServiceStatus } from "@prisma/client";
 
 import { PLATFORM_SERVICE_STATUS_LABELS } from "@/lib/platform-service-status";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { ConfigBadge } from "@/components/feedback/config-badge";
 
 type ServiceStatusStyle = {
   Icon: LucideIcon;
@@ -63,6 +62,52 @@ export const SERVICE_STATUS_STYLES: Record<PlatformServiceStatus, ServiceStatusS
   },
 };
 
+type ServiceStatusBadgeConfig = {
+  label: string;
+  icon: LucideIcon;
+  className: string;
+  bgClassName: string;
+  iconClassName?: string;
+};
+
+const SERVICE_STATUS_BADGE_CONFIG: Record<PlatformServiceStatus, ServiceStatusBadgeConfig> = {
+  OPERATIONAL: {
+    label: PLATFORM_SERVICE_STATUS_LABELS.OPERATIONAL,
+    icon: SERVICE_STATUS_STYLES.OPERATIONAL.Icon,
+    className: SERVICE_STATUS_STYLES.OPERATIONAL.badgeClassName,
+    bgClassName: "",
+    iconClassName: SERVICE_STATUS_STYLES.OPERATIONAL.iconClassName,
+  },
+  DEGRADED: {
+    label: PLATFORM_SERVICE_STATUS_LABELS.DEGRADED,
+    icon: SERVICE_STATUS_STYLES.DEGRADED.Icon,
+    className: SERVICE_STATUS_STYLES.DEGRADED.badgeClassName,
+    bgClassName: "",
+    iconClassName: SERVICE_STATUS_STYLES.DEGRADED.iconClassName,
+  },
+  PARTIAL_OUTAGE: {
+    label: PLATFORM_SERVICE_STATUS_LABELS.PARTIAL_OUTAGE,
+    icon: SERVICE_STATUS_STYLES.PARTIAL_OUTAGE.Icon,
+    className: SERVICE_STATUS_STYLES.PARTIAL_OUTAGE.badgeClassName,
+    bgClassName: "",
+    iconClassName: SERVICE_STATUS_STYLES.PARTIAL_OUTAGE.iconClassName,
+  },
+  MAJOR_OUTAGE: {
+    label: PLATFORM_SERVICE_STATUS_LABELS.MAJOR_OUTAGE,
+    icon: SERVICE_STATUS_STYLES.MAJOR_OUTAGE.Icon,
+    className: SERVICE_STATUS_STYLES.MAJOR_OUTAGE.badgeClassName,
+    bgClassName: "",
+    iconClassName: SERVICE_STATUS_STYLES.MAJOR_OUTAGE.iconClassName,
+  },
+  MAINTENANCE: {
+    label: PLATFORM_SERVICE_STATUS_LABELS.MAINTENANCE,
+    icon: SERVICE_STATUS_STYLES.MAINTENANCE.Icon,
+    className: SERVICE_STATUS_STYLES.MAINTENANCE.badgeClassName,
+    bgClassName: "",
+    iconClassName: SERVICE_STATUS_STYLES.MAINTENANCE.iconClassName,
+  },
+};
+
 export function ServiceStatusBadge({
   status,
   className,
@@ -72,11 +117,13 @@ export function ServiceStatusBadge({
   className?: string;
   showIcon?: boolean;
 }) {
-  const config = SERVICE_STATUS_STYLES[status];
   return (
-    <Badge variant="outline" className={cn(config.badgeClassName, className)}>
-      {showIcon ? <config.Icon className="h-3.5 w-3.5" /> : null}
-      {PLATFORM_SERVICE_STATUS_LABELS[status]}
-    </Badge>
+    <ConfigBadge
+      value={status}
+      config={SERVICE_STATUS_BADGE_CONFIG}
+      showIcon={showIcon}
+      animate={false}
+      className={className}
+    />
   );
 }

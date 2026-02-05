@@ -12,7 +12,7 @@ import {
   Trophy,
 } from "@phosphor-icons/react/ssr"
 
-export type BadgeTone = {
+type BadgeTone = {
   container: string
   iconBg: string
   icon: string
@@ -37,7 +37,7 @@ export const BADGE_ICONS: Record<BadgeKey, Icon> = {
   COMMUNITY_HELPER_GOLD: Handshake,
 }
 
-export const DEFAULT_BADGE_TONE: BadgeTone = {
+const DEFAULT_BADGE_TONE: BadgeTone = {
   container: "border-muted/60 bg-muted/30",
   iconBg: "bg-muted/60 text-muted-foreground",
   icon: "text-muted-foreground",
@@ -45,7 +45,7 @@ export const DEFAULT_BADGE_TONE: BadgeTone = {
   chip: "bg-muted text-muted-foreground",
 }
 
-export const BADGE_TONES: Partial<Record<BadgeKey, BadgeTone>> = {
+const BADGE_TONES: Partial<Record<BadgeKey, BadgeTone>> = {
   FIRST_VOTE: {
     container:
       "border-sky-500/40 bg-gradient-to-br from-sky-500/25 via-blue-500/15 to-indigo-500/20 dark:border-sky-400/50 dark:from-sky-500/30 dark:via-blue-500/20 dark:to-indigo-500/25",

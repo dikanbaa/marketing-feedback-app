@@ -16,7 +16,7 @@ export type BadgeMetric =
   | "successCount"
   | "releaseReadCount";
 
-export type BadgeDefinition = {
+type BadgeDefinition = {
   key: BadgeKey;
   title: string;
   description: string;

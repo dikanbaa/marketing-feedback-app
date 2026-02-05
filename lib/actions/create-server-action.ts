@@ -14,7 +14,7 @@ type SessionForAuth<A extends AuthMode> = A extends "admin"
     ? null
     : Awaited<ReturnType<typeof requireSession>>;
 
-export type ServerActionContext<
+type ServerActionContext<
   S extends AnyZodSchema | undefined,
   A extends AuthMode
 > = {

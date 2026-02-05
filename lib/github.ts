@@ -12,7 +12,7 @@ type GithubIssueResult = {
   url: string;
 };
 
-export type GithubReleaseNote = {
+type GithubReleaseNote = {
   id: number;
   name: string | null;
   tagName: string;
@@ -22,7 +22,7 @@ export type GithubReleaseNote = {
   prerelease: boolean;
 };
 
-export type GithubReleaseFetchResult = {
+type GithubReleaseFetchResult = {
   releases: GithubReleaseNote[];
   error?: string;
   status?: number;

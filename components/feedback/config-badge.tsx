@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
-export type ConfigBadgeConfig = {
+type ConfigBadgeConfig = {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   className: string;

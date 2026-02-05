@@ -5,8 +5,8 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import { ImagePlus, X, Upload } from "lucide-react";
 
-export const MAX_SCREENSHOT_FILES = 5;
-export const MAX_SCREENSHOT_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_SCREENSHOT_FILES = 5;
+const MAX_SCREENSHOT_FILE_SIZE = 5 * 1024 * 1024;
 export const MAX_SCREENSHOT_TOTAL_SIZE = MAX_SCREENSHOT_FILES * MAX_SCREENSHOT_FILE_SIZE;
 const MAX_SCREENSHOT_FILE_SIZE_MB = Math.round(MAX_SCREENSHOT_FILE_SIZE / (1024 * 1024));
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];

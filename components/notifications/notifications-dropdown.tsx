@@ -74,6 +74,7 @@ export function NotificationsDropdown() {
   const [open, setOpen] = React.useState(false);
   const [items, setItems] = React.useState<ApiNotification[]>([]);
   const [status, setStatus] = React.useState<"idle" | "loading" | "error">("idle");
+  const [bulkAction, setBulkAction] = React.useState<"idle" | "marking" | "dismissing">("idle");
 
   const refresh = React.useCallback(async () => {
     setStatus("loading");
@@ -124,6 +125,42 @@ export function NotificationsDropdown() {
     [dispatch, unreadCount]
   );
 
+  const handleMarkAllRead = React.useCallback(async () => {
+    if (unreadCount === 0) return;
+    setBulkAction("marking");
+    const now = new Date().toISOString();
+    setItems((prev) =>
+      prev.map((item) => (item.readAt ? item : { ...item, readAt: now }))
+    );
+    dispatch(setUnreadCount(0));
+    try {
+      const response = await fetch("/api/notifications", { method: "PATCH" });
+      if (!response.ok) throw new Error("Request failed");
+    } catch {
+      refresh();
+    } finally {
+      setBulkAction("idle");
+    }
+  }, [dispatch, refresh, unreadCount]);
+
+  const handleDismissAll = React.useCallback(async () => {
+    if (items.length === 0) return;
+    setBulkAction("dismissing");
+    setItems([]);
+    dispatch(setUnreadCount(0));
+    try {
+      const response = await fetch("/api/notifications", { method: "DELETE" });
+      if (!response.ok) throw new Error("Request failed");
+    } catch {
+      refresh();
+    } finally {
+      setBulkAction("idle");
+    }
+  }, [dispatch, items.length, refresh]);
+
+  const isBusy = status === "loading" || bulkAction !== "idle";
+  const hasNotifications = items.length > 0;
+
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
@@ -145,13 +182,35 @@ export function NotificationsDropdown() {
         sideOffset={12}
         className={cn(overlayPanelClassName, "w-[360px] sm:w-[420px]")}
       >
-        <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-          <div className="text-sm font-semibold">Notifications</div>
-          {unreadCount > 0 && (
-            <Badge variant="secondary" className="text-[11px]">
-              {unreadCount} unread
-            </Badge>
-          )}
+        <div className="border-b border-border/70">
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="text-sm font-semibold">Notifications</div>
+            {unreadCount > 0 && (
+              <Badge variant="secondary" className="text-[11px]">
+                {unreadCount} unread
+              </Badge>
+            )}
+          </div>
+          <div className="flex items-center justify-end gap-2 px-4 pb-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-[11px]"
+              onClick={handleMarkAllRead}
+              disabled={unreadCount === 0 || isBusy}
+            >
+              Mark all read
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-[11px] text-destructive hover:text-destructive"
+              onClick={handleDismissAll}
+              disabled={!hasNotifications || isBusy}
+            >
+              Dismiss all
+            </Button>
+          </div>
         </div>
         <div className="max-h-[420px] overflow-y-auto px-3 py-3">
           {status === "loading" ? (

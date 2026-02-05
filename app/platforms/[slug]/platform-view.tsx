@@ -10,6 +10,7 @@ import type { PlatformServiceStatus } from "@prisma/client";
 import { PLATFORM_SERVICE_STATUS_DESCRIPTIONS } from "@/lib/platform-service-status";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { MarkdownPreview } from "@/components/markdown/markdown-preview";
 import {
   SERVICE_STATUS_STYLES,
   ServiceStatusBadge,
@@ -135,7 +136,10 @@ export function PlatformView({
               <span className="text-sm font-semibold">Service status</span>
               <ServiceStatusBadge status={platform.serviceStatus} showIcon={false} />
             </div>
-            <p className="text-sm">{statusMessage}</p>
+            <MarkdownPreview
+              content={statusMessage}
+              className="text-sm text-inherit prose-a:text-primary prose-p:leading-relaxed prose-p:my-0"
+            />
           </div>
         </div>
       )}

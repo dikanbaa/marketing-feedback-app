@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/markdown/markdown-editor"
 
 type PlatformFormDefaults = {
   name?: string | null
@@ -80,17 +80,15 @@ export function PlatformFormFields({
           Displays at the top of the platform page when not operational.
         </p>
       </div>
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Status message (optional)</label>
-        <Textarea
-          name="serviceStatusMessage"
-          defaultValue={defaults?.serviceStatusMessage ?? ""}
-          placeholder="We are investigating elevated error rates."
-        />
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          Shown alongside the status banner.
-        </p>
-      </div>
+      <MarkdownEditor
+        name="serviceStatusMessage"
+        label="Status message (optional)"
+        defaultValue={defaults?.serviceStatusMessage ?? ""}
+        placeholder="We are investigating elevated error rates."
+        rows={4}
+        description="Shown alongside the status banner. Supports Markdown."
+        previewClassName="prose-a:text-primary prose-p:leading-relaxed"
+      />
       <div className="space-y-2">
         <label className="text-sm font-medium">Color (optional)</label>
         <Input name="color" defaultValue={defaults?.color ?? ""} placeholder="#22c55e" />

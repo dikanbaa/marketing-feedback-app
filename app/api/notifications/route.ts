@@ -45,3 +45,30 @@ export async function GET(request: Request) {
 
   return NextResponse.json({ notifications, unreadCount });
 }
+
+export async function PATCH() {
+  const session = await getSession();
+  if (!session?.user?.id) {
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
+
+  const result = await prisma.notification.updateMany({
+    where: { userId: session.user.id, readAt: null },
+    data: { readAt: new Date() },
+  });
+
+  return NextResponse.json({ ok: true, updated: result.count });
+}
+
+export async function DELETE() {
+  const session = await getSession();
+  if (!session?.user?.id) {
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
+
+  const result = await prisma.notification.deleteMany({
+    where: { userId: session.user.id },
+  });
+
+  return NextResponse.json({ ok: true, deleted: result.count });
+}

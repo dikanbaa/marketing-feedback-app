@@ -20,7 +20,10 @@ import type { Session } from "next-auth";
 
 import { addComment } from "@/app/actions/comment";
 import { setFeedbackWatchState } from "@/app/actions/watch";
-import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
+import {
+  MAX_SCREENSHOT_TOTAL_SIZE,
+  ScreenshotUpload,
+} from "@/components/feedback/screenshot-upload";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
@@ -64,6 +67,24 @@ function formatDate(d: Date) {
     month: "short",
     day: "2-digit",
   }).format(d);
+}
+
+const MAX_SCREENSHOT_TOTAL_MB = Math.round(MAX_SCREENSHOT_TOTAL_SIZE / (1024 * 1024));
+
+function getCommentSubmitError(error: unknown) {
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("body exceeded") || message.includes("body size limit")) {
+      return `Your comment is too large. Please keep screenshots under ${MAX_SCREENSHOT_TOTAL_MB}MB total.`;
+    }
+  }
+  return "Unable to post comment right now. Please try again.";
+}
+
+function isNextRedirectError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const digest = (error as { digest?: unknown }).digest;
+  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
 }
 
 const containerVariants = {
@@ -440,28 +461,44 @@ function CommentForm({
   feedbackId: string;
   isAdmin: boolean;
 }) {
-  const [isPending, startTransition] = React.useTransition();
+  const [isPending, setIsPending] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
   const screenshotsRef = React.useRef<File[]>([]);
   const [formKey, setFormKey] = React.useState(0);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   return (
     <form
       ref={formRef}
-      action={(formData) => {
-        startTransition(async () => {
-          screenshotsRef.current.forEach((file) => {
-            formData.append("screenshots", file);
-          });
+      action={async (formData) => {
+        setSubmitError(null);
+        const totalSize = screenshotsRef.current.reduce((sum, file) => sum + file.size, 0);
+        if (totalSize > MAX_SCREENSHOT_TOTAL_SIZE) {
+          setSubmitError(`Screenshots total size must be under ${MAX_SCREENSHOT_TOTAL_MB}MB.`);
+          return;
+        }
+        screenshotsRef.current.forEach((file) => {
+          formData.append("screenshots", file);
+        });
+        setIsPending(true);
+        try {
           await addComment(formData);
           formRef.current?.reset();
           screenshotsRef.current = [];
           setFormKey((prev) => prev + 1);
-        });
+        } catch (error) {
+          if (isNextRedirectError(error)) {
+            throw error;
+          }
+          setSubmitError(getCommentSubmitError(error));
+        } finally {
+          setIsPending(false);
+        }
       }}
       className="space-y-4"
     >
       <input type="hidden" name="feedbackId" value={feedbackId} />
+      {submitError && <ErrorMessage>{submitError}</ErrorMessage>}
       <MentionsTextarea
         key={formKey}
         name="content"

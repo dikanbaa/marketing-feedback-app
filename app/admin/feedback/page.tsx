@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 type AdminFeedbackListPageProps = {
   searchParams?: Promise<{
     platform?: string | string[];
+    page?: string | string[];
   }>;
 };
 
@@ -19,6 +20,9 @@ export default async function AdminFeedbackListPage({
   const platformParam = Array.isArray(resolvedSearchParams?.platform)
     ? resolvedSearchParams?.platform[0]
     : resolvedSearchParams?.platform;
+  const pageParam = Array.isArray(resolvedSearchParams?.page)
+    ? resolvedSearchParams?.page[0]
+    : resolvedSearchParams?.page;
 
   const platforms = await prisma.platform.findMany({
     select: { id: true, name: true, slug: true },
@@ -31,10 +35,30 @@ export default async function AdminFeedbackListPage({
       ? platformParam
       : null;
 
+  const pageSize = 20;
+  const requestedPage = Number.isFinite(Number(pageParam))
+    ? Math.max(1, Number(pageParam))
+    : 1;
+  const whereClause = platformSlug ? { platform: { slug: platformSlug } } : undefined;
+  const statusCounts = await prisma.feedback.groupBy({
+    by: ["status"],
+    where: whereClause,
+    _count: { status: true },
+  });
+  const totalCount = statusCounts.reduce((sum, entry) => sum + entry._count.status, 0);
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  const page = Math.min(requestedPage, pageCount);
+  const newCount =
+    statusCounts.find((entry) => entry.status === "NEW")?._count.status ?? 0;
+  const inProgressCount = statusCounts
+    .filter((entry) => entry.status === "IN_PROGRESS" || entry.status === "UNDER_REVIEW")
+    .reduce((sum, entry) => sum + entry._count.status, 0);
+
   const feedback = await prisma.feedback.findMany({
-    where: platformSlug ? { platform: { slug: platformSlug } } : undefined,
+    where: whereClause,
     orderBy: [{ createdAt: "desc" }],
-    take: 100,
+    take: pageSize,
+    skip: (page - 1) * pageSize,
     include: {
       platform: { select: { name: true, slug: true } },
       author: { select: { name: true, email: true } },
@@ -47,6 +71,8 @@ export default async function AdminFeedbackListPage({
       feedback={feedback}
       platforms={platforms}
       selectedPlatformSlug={platformSlug}
+      stats={{ total: totalCount, newCount, inProgressCount }}
+      pagination={{ page, pageCount, pageSize, total: totalCount }}
     />
   );
 }

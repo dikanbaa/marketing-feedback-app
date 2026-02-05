@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Plus, Timer, Trophy } from "lucide-react"
 import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 
@@ -12,6 +13,15 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ErrorMessage } from "@/components/ui/error-message"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
 import { MarkdownPreview } from "@/components/markdown/markdown-preview"
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 
@@ -53,6 +63,13 @@ export type ReleaseNoteError = {
   status?: number
 }
 
+export type PaginationState = {
+  page: number
+  pageCount: number
+  pageSize: number
+  total: number
+}
+
 export type PlatformTabValue = "feedback" | "success" | "faqs" | "release-notes"
 
 function formatReleaseDate(value?: string | null) {
@@ -66,8 +83,145 @@ function formatReleaseDate(value?: string | null) {
   }).format(new Date(parsed))
 }
 
+function FeedbackPagination({
+  pagination,
+  tabValue,
+}: {
+  pagination: PaginationState
+  tabValue: "feedback" | "success"
+}) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [isPending, startTransition] = React.useTransition()
+
+  const paginationItems = React.useMemo(() => {
+    if (pagination.pageCount <= 1) return []
+    const pages = [
+      1,
+      pagination.pageCount,
+      pagination.page - 1,
+      pagination.page,
+      pagination.page + 1,
+    ].filter((page) => page >= 1 && page <= pagination.pageCount)
+    const uniquePages = Array.from(new Set(pages)).sort((a, b) => a - b)
+    const items: Array<number | "ellipsis"> = []
+    for (const page of uniquePages) {
+      const last = items[items.length - 1]
+      if (typeof last === "number" && page - last > 1) {
+        items.push("ellipsis")
+      }
+      items.push(page)
+    }
+    return items
+  }, [pagination.page, pagination.pageCount])
+
+  const pageRange = React.useMemo(() => {
+    if (!pagination.total) {
+      return { start: 0, end: 0 }
+    }
+    const start = (pagination.page - 1) * pagination.pageSize + 1
+    const end = Math.min(pagination.total, pagination.page * pagination.pageSize)
+    return { start, end }
+  }, [pagination.page, pagination.pageSize, pagination.total])
+
+  const createPageHref = React.useCallback(
+    (nextPage: number) => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.set("tab", tabValue)
+      if (nextPage <= 1) {
+        params.delete("page")
+      } else {
+        params.set("page", String(nextPage))
+      }
+      const queryString = params.toString()
+      return queryString ? `${pathname}?${queryString}` : pathname
+    },
+    [pathname, searchParams, tabValue]
+  )
+
+  const handlePageChange = (nextPage: number) => {
+    startTransition(() => {
+      router.replace(createPageHref(nextPage))
+      router.refresh()
+    })
+  }
+
+  if (pagination.pageCount <= 1) return null
+
+  return (
+    <div className="mt-6 flex flex-col items-center gap-3">
+      <p className="text-xs text-muted-foreground">
+        Showing {pageRange.start}-{pageRange.end} of {pagination.total}
+      </p>
+      <Pagination>
+        <PaginationContent className="flex-wrap">
+          <PaginationItem>
+            <PaginationPrevious
+              href={createPageHref(Math.max(1, pagination.page - 1))}
+              aria-disabled={pagination.page <= 1}
+              tabIndex={pagination.page <= 1 ? -1 : 0}
+              className={pagination.page <= 1 ? "pointer-events-none opacity-50" : undefined}
+              onClick={(event) => {
+                event.preventDefault()
+                if (pagination.page > 1) {
+                  handlePageChange(pagination.page - 1)
+                }
+              }}
+            />
+          </PaginationItem>
+          {paginationItems.map((item, index) =>
+            item === "ellipsis" ? (
+              <PaginationItem key={`feedback-ellipsis-${index}`}>
+                <PaginationEllipsis />
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={item}>
+                <PaginationLink
+                  href={createPageHref(item)}
+                  isActive={item === pagination.page}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    handlePageChange(item)
+                  }}
+                >
+                  {item}
+                </PaginationLink>
+              </PaginationItem>
+            )
+          )}
+          <PaginationItem>
+            <PaginationNext
+              href={createPageHref(Math.min(pagination.pageCount, pagination.page + 1))}
+              aria-disabled={pagination.page >= pagination.pageCount}
+              tabIndex={pagination.page >= pagination.pageCount ? -1 : 0}
+              className={
+                pagination.page >= pagination.pageCount
+                  ? "pointer-events-none opacity-50"
+                  : undefined
+              }
+              onClick={(event) => {
+                event.preventDefault()
+                if (pagination.page < pagination.pageCount) {
+                  handlePageChange(pagination.page + 1)
+                }
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+      {isPending ? (
+        <span className="text-xs text-muted-foreground">Updating...</span>
+      ) : null}
+    </div>
+  )
+}
+
 export function PlatformTabs({
-  feedbackItems,
+  standardItems,
+  successItems,
+  standardPagination,
+  successPagination,
   canVote,
   currentUserId,
   faqs,
@@ -81,7 +235,10 @@ export function PlatformTabs({
   value,
   onValueChange,
 }: {
-  feedbackItems: FeedbackItem[]
+  standardItems: FeedbackItem[]
+  successItems: FeedbackItem[]
+  standardPagination: PaginationState
+  successPagination: PaginationState
   canVote: boolean
   currentUserId?: string | null
   faqs: FaqItem[]
@@ -96,8 +253,6 @@ export function PlatformTabs({
   onValueChange?: (value: PlatformTabValue) => void
 }) {
   const canManageFaqs = Boolean(manageFaqsHref)
-  const successItems = feedbackItems.filter((item) => item.type === "SUCCESS")
-  const standardItems = feedbackItems.filter((item) => item.type !== "SUCCESS")
   const handleValueChange = onValueChange
     ? (nextValue: string) => {
         if (
@@ -167,7 +322,15 @@ export function PlatformTabs({
             </div>
           </div>
         ) : (
-          <FeedbackList items={standardItems} canVote={canVote} currentUserId={currentUserId} />
+          <div className="space-y-4">
+            <FeedbackList
+              key={`feedback-${standardPagination.page}`}
+              items={standardItems}
+              canVote={canVote}
+              currentUserId={currentUserId}
+            />
+            <FeedbackPagination pagination={standardPagination} tabValue="feedback" />
+          </div>
         )}
       </TabsContent>
 
@@ -189,12 +352,16 @@ export function PlatformTabs({
             </div>
           </div>
         ) : (
-          <FeedbackList
-            items={successItems}
-            canVote={canVote}
-            currentUserId={currentUserId}
-            variant="success"
-          />
+          <div className="space-y-4">
+            <FeedbackList
+              key={`success-${successPagination.page}`}
+              items={successItems}
+              canVote={canVote}
+              currentUserId={currentUserId}
+              variant="success"
+            />
+            <FeedbackPagination pagination={successPagination} tabValue="success" />
+          </div>
         )}
       </TabsContent>
 

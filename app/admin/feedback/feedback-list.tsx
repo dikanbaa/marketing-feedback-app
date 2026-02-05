@@ -23,6 +23,15 @@ import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { Button } from "@/components/ui/button";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -48,6 +57,19 @@ type PlatformOption = {
   id: string;
   name: string;
   slug: string;
+};
+
+type FeedbackStats = {
+  total: number;
+  newCount: number;
+  inProgressCount: number;
+};
+
+type PaginationState = {
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  total: number;
 };
 
 const ADMIN_FEEDBACK_PLATFORM_STORAGE_KEY = "pulse:admin:feedback:platform";
@@ -92,10 +114,14 @@ export function FeedbackList({
   feedback,
   platforms,
   selectedPlatformSlug,
+  stats,
+  pagination,
 }: {
   feedback: FeedbackItem[];
   platforms: PlatformOption[];
   selectedPlatformSlug: string | null;
+  stats: FeedbackStats;
+  pagination: PaginationState;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -124,6 +150,7 @@ export function FeedbackList({
         } else {
           params.set("platform", value);
         }
+        params.delete("page");
         const queryString = params.toString();
         router.replace(queryString ? `${pathname}?${queryString}` : pathname);
       });
@@ -161,6 +188,56 @@ export function FeedbackList({
   const emptySubtitle = hasPlatformFilter
     ? "Try another platform or clear the filter."
     : "Once submissions come in, they'll show up here.";
+
+  const paginationItems = React.useMemo(() => {
+    if (pagination.pageCount <= 1) return [];
+    const pages = [
+      1,
+      pagination.pageCount,
+      pagination.page - 1,
+      pagination.page,
+      pagination.page + 1,
+    ].filter((page) => page >= 1 && page <= pagination.pageCount);
+    const uniquePages = Array.from(new Set(pages)).sort((a, b) => a - b);
+    const items: Array<number | "ellipsis"> = [];
+    for (const page of uniquePages) {
+      const last = items[items.length - 1];
+      if (typeof last === "number" && page - last > 1) {
+        items.push("ellipsis");
+      }
+      items.push(page);
+    }
+    return items;
+  }, [pagination.page, pagination.pageCount]);
+
+  const pageRange = React.useMemo(() => {
+    if (!pagination.total) {
+      return { start: 0, end: 0 };
+    }
+    const start = (pagination.page - 1) * pagination.pageSize + 1;
+    const end = Math.min(pagination.total, pagination.page * pagination.pageSize);
+    return { start, end };
+  }, [pagination.page, pagination.pageSize, pagination.total]);
+
+  const createPageHref = React.useCallback(
+    (nextPage: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextPage <= 1) {
+        params.delete("page");
+      } else {
+        params.set("page", String(nextPage));
+      }
+      const queryString = params.toString();
+      return queryString ? `${pathname}?${queryString}` : pathname;
+    },
+    [pathname, searchParams]
+  );
+
+  const handlePageChange = (nextPage: number) => {
+    startTransition(() => {
+      router.replace(createPageHref(nextPage));
+    });
+  };
 
   return (
     <motion.div
@@ -229,7 +306,7 @@ export function FeedbackList({
             </div>
             <div>
               <p className="text-2xl font-semibold tabular-nums">
-                {feedback.filter((f) => f.status === "NEW").length}
+                {stats.newCount}
               </p>
               <p className="text-xs text-muted-foreground">New items</p>
             </div>
@@ -242,12 +319,7 @@ export function FeedbackList({
             </div>
             <div>
               <p className="text-2xl font-semibold tabular-nums">
-                {
-                  feedback.filter(
-                    (f) =>
-                      f.status === "IN_PROGRESS" || f.status === "UNDER_REVIEW"
-                  ).length
-                }
+                {stats.inProgressCount}
               </p>
               <p className="text-xs text-muted-foreground">In progress</p>
             </div>
@@ -260,7 +332,7 @@ export function FeedbackList({
             </div>
             <div>
               <p className="text-2xl font-semibold tabular-nums">
-                {feedback.length}
+                {stats.total}
               </p>
               <p className="text-xs text-muted-foreground">Total items</p>
             </div>
@@ -359,6 +431,69 @@ export function FeedbackList({
           ))}
         </motion.div>
       )}
+      {pagination.pageCount > 1 ? (
+        <motion.div variants={itemVariants} className="flex flex-col items-center gap-3">
+          <p className="text-xs text-muted-foreground">
+            Showing {pageRange.start}-{pageRange.end} of {pagination.total}
+          </p>
+          <Pagination>
+            <PaginationContent className="flex-wrap">
+              <PaginationItem>
+                <PaginationPrevious
+                  href={createPageHref(Math.max(1, pagination.page - 1))}
+                  aria-disabled={pagination.page <= 1}
+                  tabIndex={pagination.page <= 1 ? -1 : 0}
+                  className={pagination.page <= 1 ? "pointer-events-none opacity-50" : undefined}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    if (pagination.page > 1) {
+                      handlePageChange(pagination.page - 1);
+                    }
+                  }}
+                />
+              </PaginationItem>
+              {paginationItems.map((item, index) =>
+                item === "ellipsis" ? (
+                  <PaginationItem key={`feedback-ellipsis-${index}`}>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                ) : (
+                  <PaginationItem key={item}>
+                    <PaginationLink
+                      href={createPageHref(item)}
+                      isActive={item === pagination.page}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        handlePageChange(item);
+                      }}
+                    >
+                      {item}
+                    </PaginationLink>
+                  </PaginationItem>
+                )
+              )}
+              <PaginationItem>
+                <PaginationNext
+                  href={createPageHref(Math.min(pagination.pageCount, pagination.page + 1))}
+                  aria-disabled={pagination.page >= pagination.pageCount}
+                  tabIndex={pagination.page >= pagination.pageCount ? -1 : 0}
+                  className={
+                    pagination.page >= pagination.pageCount
+                      ? "pointer-events-none opacity-50"
+                      : undefined
+                  }
+                  onClick={(event) => {
+                    event.preventDefault();
+                    if (pagination.page < pagination.pageCount) {
+                      handlePageChange(pagination.page + 1);
+                    }
+                  }}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </motion.div>
+      ) : null}
     </motion.div>
   );
 }

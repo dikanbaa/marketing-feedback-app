@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Plus, Trophy } from "lucide-react";
 
 import type { PlatformServiceStatus } from "@prisma/client";
@@ -18,6 +19,7 @@ import {
   PlatformTabs,
   type FeedbackItem,
   type FaqItem,
+  type PaginationState,
   type PlatformTabValue,
   type ReleaseNote,
   type ReleaseNoteError,
@@ -33,7 +35,10 @@ type PlatformViewProps = {
     serviceStatus: PlatformServiceStatus;
     serviceStatusMessage: string | null;
   };
-  feedbackItems: FeedbackItem[];
+  standardFeedbackItems: FeedbackItem[];
+  successFeedbackItems: FeedbackItem[];
+  standardPagination: PaginationState;
+  successPagination: PaginationState;
   canVote: boolean;
   currentUserId?: string | null;
   faqs: FaqItem[];
@@ -42,13 +47,17 @@ type PlatformViewProps = {
   releaseNoteErrors: ReleaseNoteError[];
   releaseReadIds: string[];
   canMarkReleaseRead: boolean;
+  activeTab: PlatformTabValue;
   manageFaqsHref?: string;
   userGuideHref?: string;
 };
 
 export function PlatformView({
   platform,
-  feedbackItems,
+  standardFeedbackItems,
+  successFeedbackItems,
+  standardPagination,
+  successPagination,
   canVote,
   currentUserId,
   faqs,
@@ -57,10 +66,14 @@ export function PlatformView({
   releaseNoteErrors,
   releaseReadIds,
   canMarkReleaseRead,
+  activeTab,
   manageFaqsHref,
   userGuideHref,
 }: PlatformViewProps) {
-  const [activeTab, setActiveTab] = React.useState<PlatformTabValue>("feedback");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [, startTransition] = React.useTransition();
   const statusConfig = SERVICE_STATUS_STYLES[platform.serviceStatus];
   const statusMessage =
     platform.serviceStatusMessage?.trim() ||
@@ -78,6 +91,17 @@ export function PlatformView({
           href: `/platforms/${platform.slug}/submit`,
           Icon: Plus,
         };
+
+  const handleTabChange = (nextValue: PlatformTabValue) => {
+    startTransition(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("tab", nextValue);
+      params.delete("page");
+      const queryString = params.toString();
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname);
+      router.refresh();
+    });
+  };
 
   return (
     <div className="space-y-8">
@@ -139,7 +163,10 @@ export function PlatformView({
       </div>
 
       <PlatformTabs
-        feedbackItems={feedbackItems}
+        standardItems={standardFeedbackItems}
+        successItems={successFeedbackItems}
+        standardPagination={standardPagination}
+        successPagination={successPagination}
         canVote={canVote}
         currentUserId={currentUserId}
         faqs={faqs}
@@ -151,7 +178,7 @@ export function PlatformView({
         platformSlug={platform.slug}
         manageFaqsHref={manageFaqsHref}
         value={activeTab}
-        onValueChange={setActiveTab}
+        onValueChange={handleTabChange}
       />
     </div>
   );

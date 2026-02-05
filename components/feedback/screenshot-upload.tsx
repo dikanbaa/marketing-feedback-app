@@ -5,8 +5,10 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import { ImagePlus, X, Upload } from "lucide-react";
 
-const MAX_FILES = 5;
-const MAX_SIZE = 5 * 1024 * 1024;
+export const MAX_SCREENSHOT_FILES = 5;
+export const MAX_SCREENSHOT_FILE_SIZE = 5 * 1024 * 1024;
+export const MAX_SCREENSHOT_TOTAL_SIZE = MAX_SCREENSHOT_FILES * MAX_SCREENSHOT_FILE_SIZE;
+const MAX_SCREENSHOT_FILE_SIZE_MB = Math.round(MAX_SCREENSHOT_FILE_SIZE / (1024 * 1024));
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 type ScreenshotFile = {
@@ -41,12 +43,12 @@ export function ScreenshotUpload({
         setError("Only PNG, JPEG, GIF, and WebP images are allowed");
         continue;
       }
-      if (file.size > MAX_SIZE) {
-        setError("Images must be under 5MB");
+      if (file.size > MAX_SCREENSHOT_FILE_SIZE) {
+        setError(`Images must be under ${MAX_SCREENSHOT_FILE_SIZE_MB}MB`);
         continue;
       }
-      if (screenshots.length + valid.length >= MAX_FILES) {
-        setError(`Maximum ${MAX_FILES} screenshots allowed`);
+      if (screenshots.length + valid.length >= MAX_SCREENSHOT_FILES) {
+        setError(`Maximum ${MAX_SCREENSHOT_FILES} screenshots allowed`);
         break;
       }
       valid.push({
@@ -128,7 +130,7 @@ export function ScreenshotUpload({
             <span className="text-muted-foreground"> or drag and drop</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            PNG, JPEG, GIF, WebP up to 5MB
+            PNG, JPEG, GIF, WebP up to {MAX_SCREENSHOT_FILE_SIZE_MB}MB
           </p>
         </motion.div>
       </div>

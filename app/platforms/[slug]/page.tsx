@@ -1,16 +1,36 @@
+import { Prisma } from "@prisma/client";
 import { notFound } from "next/navigation";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { fetchGithubReleases } from "@/lib/github";
 import { PlatformView } from "./platform-view";
+import type { PlatformTabValue } from "./platform-tabs";
 
 export const dynamic = "force-dynamic";
 
 export default async function PlatformPage(props: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ tab?: string | string[]; page?: string | string[] }>;
 }) {
   const { slug } = await props.params;
+  const resolvedSearchParams = props.searchParams ? await props.searchParams : undefined;
+  const tabParam = Array.isArray(resolvedSearchParams?.tab)
+    ? resolvedSearchParams?.tab[0]
+    : resolvedSearchParams?.tab;
+  const pageParam = Array.isArray(resolvedSearchParams?.page)
+    ? resolvedSearchParams?.page[0]
+    : resolvedSearchParams?.page;
+  const activeTab: PlatformTabValue =
+    tabParam === "feedback" ||
+    tabParam === "success" ||
+    tabParam === "faqs" ||
+    tabParam === "release-notes"
+      ? tabParam
+      : "feedback";
+  const requestedPage = Number.isFinite(Number(pageParam))
+    ? Math.max(1, Number(pageParam))
+    : 1;
 
   const session = await getSession();
 
@@ -29,15 +49,14 @@ export default async function PlatformPage(props: {
   });
   if (!platform) notFound();
 
-  const [items, faqs, platformRepos] = await Promise.all([
-    prisma.feedback.findMany({
-      where: { platformId: platform.id },
-      orderBy: [{ voteScore: "desc" }, { createdAt: "desc" }],
-      take: 20,
-      include: {
-        author: { select: { name: true, email: true } },
-        _count: { select: { comments: true } },
-      },
+  const pageSize = 20;
+
+  const [standardCount, successCount, faqs, platformRepos] = await Promise.all([
+    prisma.feedback.count({
+      where: { platformId: platform.id, type: { not: "SUCCESS" } },
+    }),
+    prisma.feedback.count({
+      where: { platformId: platform.id, type: "SUCCESS" },
     }),
     prisma.platformFaq.findMany({
       where: { platformId: platform.id },
@@ -49,6 +68,27 @@ export default async function PlatformPage(props: {
       select: { owner: true, repo: true },
     }),
   ]);
+
+  const activeTotal = activeTab === "success" ? successCount : standardCount;
+  const pageCount = Math.max(1, Math.ceil(activeTotal / pageSize));
+  const page = Math.min(requestedPage, pageCount);
+  const feedbackWhere: Prisma.FeedbackWhereInput = { platformId: platform.id };
+  if (activeTab === "success") {
+    feedbackWhere.type = "SUCCESS";
+  } else {
+    feedbackWhere.type = { not: "SUCCESS" };
+  }
+
+  const items = await prisma.feedback.findMany({
+    where: feedbackWhere,
+    orderBy: [{ voteScore: "desc" }, { createdAt: "desc" }],
+    take: pageSize,
+    skip: (page - 1) * pageSize,
+    include: {
+      author: { select: { name: true, email: true } },
+      _count: { select: { comments: true } },
+    },
+  });
 
   const releaseNotesResults = await Promise.all(
     platformRepos.map(async (repo) => {
@@ -103,18 +143,39 @@ export default async function PlatformPage(props: {
     : [];
 
   const userVoteMap = new Map(userVotes.map((v) => [v.feedbackId, v.value]));
+  const mappedItems = items.map((item) => {
+    const userVote: 1 | null = userVoteMap.get(item.id) === 1 ? 1 : null;
+    return {
+      ...item,
+      userVote,
+      commentCount: item._count.comments,
+      authorName: item.author.name ?? item.author.email ?? "Unknown",
+      successSubtype: item.successSubtype ?? null,
+    };
+  });
+  const standardItems = activeTab === "success" ? [] : mappedItems;
+  const successItems = activeTab === "success" ? mappedItems : [];
+  const standardPagination = {
+    page: activeTab === "success" ? 1 : page,
+    pageCount: Math.max(1, Math.ceil(standardCount / pageSize)),
+    pageSize,
+    total: standardCount,
+  };
+  const successPagination = {
+    page: activeTab === "success" ? page : 1,
+    pageCount: Math.max(1, Math.ceil(successCount / pageSize)),
+    pageSize,
+    total: successCount,
+  };
 
   return (
     <PlatformView
       platform={platform}
       userGuideHref={platform.userGuideUrl ? `/${platform.slug}/user-guide` : undefined}
-      feedbackItems={items.map((item) => ({
-        ...item,
-        userVote: userVoteMap.get(item.id) === 1 ? 1 : null,
-        commentCount: item._count.comments,
-        authorName: item.author.name ?? item.author.email ?? "Unknown",
-        successSubtype: item.successSubtype ?? null,
-      }))}
+      standardFeedbackItems={standardItems}
+      successFeedbackItems={successItems}
+      standardPagination={standardPagination}
+      successPagination={successPagination}
       canVote={!!session?.user}
       currentUserId={session?.user?.id ?? null}
       faqs={faqs}
@@ -123,6 +184,7 @@ export default async function PlatformPage(props: {
       releaseNoteErrors={releaseNoteErrors}
       releaseReadIds={releaseReadIds}
       canMarkReleaseRead={!!session?.user}
+      activeTab={activeTab}
       manageFaqsHref={
         session?.user.role === "ADMIN"
           ? `/admin/platforms/${platform.id}/faqs`

@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, FeedbackStatus } from "@prisma/client";
 import { notFound } from "next/navigation";
 
 import { getSession } from "@/lib/authz";
@@ -10,9 +10,20 @@ import type { PlatformTabValue } from "./platform-tabs";
 
 export const dynamic = "force-dynamic";
 
+const COMPLETED_FEEDBACK_STATUSES: FeedbackStatus[] = [
+  "COMPLETED",
+  "FIXED",
+  "SHIPPED",
+];
+const CLOSED_FEEDBACK_STATUSES: FeedbackStatus[] = ["DECLINED"];
+
 export default async function PlatformPage(props: {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; page?: string | string[] }>;
+  searchParams?: Promise<{
+    tab?: string | string[];
+    page?: string | string[];
+    view?: string | string[];
+  }>;
 }) {
   const { slug } = await props.params;
   const resolvedSearchParams = props.searchParams ? await props.searchParams : undefined;
@@ -22,6 +33,9 @@ export default async function PlatformPage(props: {
   const pageParam = Array.isArray(resolvedSearchParams?.page)
     ? resolvedSearchParams?.page[0]
     : resolvedSearchParams?.page;
+  const viewParam = Array.isArray(resolvedSearchParams?.view)
+    ? resolvedSearchParams?.view[0]
+    : resolvedSearchParams?.view;
   const activeTab: PlatformTabValue =
     tabParam === "feedback" ||
     tabParam === "success" ||
@@ -32,6 +46,12 @@ export default async function PlatformPage(props: {
   const requestedPage = Number.isFinite(Number(pageParam))
     ? Math.max(1, Number(pageParam))
     : 1;
+  const feedbackView =
+    viewParam === "closed"
+      ? "closed"
+      : viewParam === "completed" || viewParam === "done"
+        ? "completed"
+        : "active";
 
   const session = await getSession();
   const isAdmin = session?.user.role === "ADMIN";
@@ -53,37 +73,63 @@ export default async function PlatformPage(props: {
   const shouldLoadFaqs = activeTab === "faqs";
   const shouldLoadReleaseNotes = activeTab === "release-notes";
 
-  const [standardCount, successCount, faqs, platformRepos] = await Promise.all([
-    prisma.feedback.count({
-      where: { platformId: platform.id, type: { not: "SUCCESS" } },
-    }),
-    prisma.feedback.count({
-      where: { platformId: platform.id, type: "SUCCESS" },
-    }),
-    shouldLoadFaqs
-      ? prisma.platformFaq.findMany({
-          where: { platformId: platform.id },
-          orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-          select: { id: true, question: true, answer: true },
-        })
-      : Promise.resolve([] as Array<{ id: string; question: string; answer: string }>),
-    shouldLoadReleaseNotes
-      ? prisma.platformGithubRepo.findMany({
-          where: { platformId: platform.id },
-          select: { owner: true, repo: true },
-        })
-      : Promise.resolve([] as Array<{ owner: string; repo: string }>),
-  ]);
+  const standardBaseWhere: Prisma.FeedbackWhereInput = {
+    platformId: platform.id,
+    type: { not: "SUCCESS" },
+  };
+  const activeFeedbackWhere: Prisma.FeedbackWhereInput = {
+    ...standardBaseWhere,
+    status: { notIn: [...COMPLETED_FEEDBACK_STATUSES, ...CLOSED_FEEDBACK_STATUSES] },
+  };
+  const completedFeedbackWhere: Prisma.FeedbackWhereInput = {
+    ...standardBaseWhere,
+    status: { in: COMPLETED_FEEDBACK_STATUSES },
+  };
+  const closedFeedbackWhere: Prisma.FeedbackWhereInput = {
+    ...standardBaseWhere,
+    status: { in: CLOSED_FEEDBACK_STATUSES },
+  };
 
-  const activeTotal = activeTab === "success" ? successCount : standardCount;
+  const [activeCount, completedCount, closedCount, successCount, faqs, platformRepos] =
+    await Promise.all([
+    prisma.feedback.count({ where: activeFeedbackWhere }),
+      prisma.feedback.count({ where: completedFeedbackWhere }),
+      prisma.feedback.count({ where: closedFeedbackWhere }),
+      prisma.feedback.count({
+        where: { platformId: platform.id, type: "SUCCESS" },
+      }),
+      shouldLoadFaqs
+        ? prisma.platformFaq.findMany({
+            where: { platformId: platform.id },
+            orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+            select: { id: true, question: true, answer: true },
+          })
+        : Promise.resolve([] as Array<{ id: string; question: string; answer: string }>),
+      shouldLoadReleaseNotes
+        ? prisma.platformGithubRepo.findMany({
+            where: { platformId: platform.id },
+            select: { owner: true, repo: true },
+          })
+        : Promise.resolve([] as Array<{ owner: string; repo: string }>),
+    ]);
+
+  const feedbackTotal =
+    feedbackView === "completed"
+      ? completedCount
+      : feedbackView === "closed"
+        ? closedCount
+        : activeCount;
+  const activeTotal = activeTab === "success" ? successCount : feedbackTotal;
   const pageCount = Math.max(1, Math.ceil(activeTotal / pageSize));
   const page = Math.min(requestedPage, pageCount);
-  const feedbackWhere: Prisma.FeedbackWhereInput = { platformId: platform.id };
-  if (activeTab === "success") {
-    feedbackWhere.type = "SUCCESS";
-  } else {
-    feedbackWhere.type = { not: "SUCCESS" };
-  }
+  const feedbackWhere: Prisma.FeedbackWhereInput =
+    activeTab === "success"
+      ? { platformId: platform.id, type: "SUCCESS" }
+      : feedbackView === "completed"
+        ? completedFeedbackWhere
+        : feedbackView === "closed"
+          ? closedFeedbackWhere
+          : activeFeedbackWhere;
 
   const items = await prisma.feedback.findMany({
     where: feedbackWhere,
@@ -169,9 +215,9 @@ export default async function PlatformPage(props: {
   const successItems = activeTab === "success" ? mappedItems : [];
   const standardPagination = {
     page: activeTab === "success" ? 1 : page,
-    pageCount: Math.max(1, Math.ceil(standardCount / pageSize)),
+    pageCount: Math.max(1, Math.ceil(feedbackTotal / pageSize)),
     pageSize,
-    total: standardCount,
+    total: feedbackTotal,
   };
   const successPagination = {
     page: activeTab === "success" ? page : 1,
@@ -188,6 +234,12 @@ export default async function PlatformPage(props: {
       successFeedbackItems={successItems}
       standardPagination={standardPagination}
       successPagination={successPagination}
+      feedbackView={feedbackView}
+      feedbackCounts={{
+        active: activeCount,
+        completed: completedCount,
+        closed: closedCount,
+      }}
       canVote={!!session?.user}
       isAdmin={isAdmin}
       currentUserId={session?.user?.id ?? null}

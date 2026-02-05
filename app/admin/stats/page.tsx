@@ -17,7 +17,7 @@ const STATUS_META = [
   { key: "COMPLETED", label: "Completed", color: "var(--status-completed)" },
   { key: "FIXED", label: "Fixed", color: "var(--status-fixed)" },
   { key: "SHIPPED", label: "Shipped", color: "var(--status-shipped)" },
-  { key: "DECLINED", label: "Declined", color: "var(--status-declined)" },
+  { key: "DECLINED", label: "Will Not Implement", color: "var(--status-declined)" },
 ] as const;
 
 const TYPE_META = [

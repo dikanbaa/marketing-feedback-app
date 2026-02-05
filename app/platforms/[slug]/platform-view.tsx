@@ -18,6 +18,7 @@ import { PlatformDescription } from "./platform-description";
 import {
   PlatformTabs,
   type FeedbackItem,
+  type FeedbackView,
   type FaqItem,
   type PaginationState,
   type PlatformTabValue,
@@ -39,6 +40,8 @@ type PlatformViewProps = {
   successFeedbackItems: FeedbackItem[];
   standardPagination: PaginationState;
   successPagination: PaginationState;
+  feedbackView: FeedbackView;
+  feedbackCounts: { active: number; completed: number; closed: number };
   canVote: boolean;
   isAdmin?: boolean;
   currentUserId?: string | null;
@@ -59,6 +62,8 @@ export function PlatformView({
   successFeedbackItems,
   standardPagination,
   successPagination,
+  feedbackView,
+  feedbackCounts,
   canVote,
   isAdmin,
   currentUserId,
@@ -177,6 +182,8 @@ export function PlatformView({
         successItems={successFeedbackItems}
         standardPagination={standardPagination}
         successPagination={successPagination}
+        feedbackView={feedbackView}
+        feedbackCounts={feedbackCounts}
         canVote={canVote}
         isAdmin={isAdmin}
         currentUserId={currentUserId}

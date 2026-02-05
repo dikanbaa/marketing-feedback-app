@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Plus, Timer, Trophy } from "lucide-react"
+import { Loader2, Plus, Timer, Trophy } from "lucide-react"
 import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 
 import { markReleaseRead } from "@/app/actions/release-notes"
@@ -43,6 +43,8 @@ export type FeedbackItem = {
   authorName: string
   successSubtype: SuccessSubtype | null
 }
+
+export type FeedbackView = "active" | "completed" | "closed"
 
 export type FaqItem = {
   id: string
@@ -90,9 +92,11 @@ function formatReleaseDate(value?: string | null) {
 function FeedbackPagination({
   pagination,
   tabValue,
+  feedbackView,
 }: {
   pagination: PaginationState
   tabValue: "feedback" | "success"
+  feedbackView?: FeedbackView
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -133,6 +137,13 @@ function FeedbackPagination({
     (nextPage: number) => {
       const params = new URLSearchParams(searchParams.toString())
       params.set("tab", tabValue)
+      if (feedbackView) {
+        if (feedbackView === "active") {
+          params.delete("view")
+        } else {
+          params.set("view", feedbackView)
+        }
+      }
       if (nextPage <= 1) {
         params.delete("page")
       } else {
@@ -141,7 +152,7 @@ function FeedbackPagination({
       const queryString = params.toString()
       return queryString ? `${pathname}?${queryString}` : pathname
     },
-    [pathname, searchParams, tabValue]
+    [feedbackView, pathname, searchParams, tabValue]
   )
 
   const handlePageChange = (nextPage: number) => {
@@ -214,7 +225,10 @@ function FeedbackPagination({
         </PaginationContent>
       </Pagination>
       {isPending ? (
-        <span className="text-xs text-muted-foreground">Updating...</span>
+        <span className="inline-flex items-center text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <span className="sr-only">Updating</span>
+        </span>
       ) : null}
     </div>
   )
@@ -225,6 +239,8 @@ export function PlatformTabs({
   successItems,
   standardPagination,
   successPagination,
+  feedbackView,
+  feedbackCounts,
   canVote,
   isAdmin,
   currentUserId,
@@ -245,6 +261,8 @@ export function PlatformTabs({
   successItems: FeedbackItem[]
   standardPagination: PaginationState
   successPagination: PaginationState
+  feedbackView: FeedbackView
+  feedbackCounts: { active: number; completed: number; closed: number }
   canVote: boolean
   isAdmin?: boolean
   currentUserId?: string | null
@@ -261,6 +279,9 @@ export function PlatformTabs({
   value?: PlatformTabValue
   onValueChange?: (value: PlatformTabValue) => void
 }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const canManageFaqs = Boolean(manageFaqsHref)
   const handleValueChange = onValueChange
     ? (nextValue: string) => {
@@ -308,6 +329,36 @@ export function PlatformTabs({
   const showOptimisticLoading =
     Boolean(isLoading && loadedValue && selectedValue !== loadedValue)
   const loadingTab = showOptimisticLoading ? selectedValue : null
+  const [isViewPending, startViewTransition] = React.useTransition()
+  const [optimisticView, setOptimisticView] = React.useState<FeedbackView>(feedbackView)
+  const hasCompletedFeedback = feedbackCounts.completed > 0
+  const hasClosedFeedback = feedbackCounts.closed > 0
+  const hasArchivedFeedback = hasCompletedFeedback || hasClosedFeedback
+  const isViewLoading = optimisticView !== feedbackView
+  const selectedView = optimisticView
+  const isCompletedView = selectedView === "completed"
+  const isClosedView = selectedView === "closed"
+
+  React.useEffect(() => {
+    setOptimisticView(feedbackView)
+  }, [feedbackView])
+
+  const handleFeedbackViewChange = (nextView: FeedbackView) => {
+    if (nextView === optimisticView) return
+    setOptimisticView(nextView)
+    startViewTransition(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.set("tab", "feedback")
+      if (nextView === "active") {
+        params.delete("view")
+      } else {
+        params.set("view", nextView)
+      }
+      params.delete("page")
+      const queryString = params.toString()
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+    })
+  }
 
   return (
     <Tabs {...tabsProps} className="space-y-6">
@@ -319,32 +370,154 @@ export function PlatformTabs({
       </TabsList>
 
       <TabsContent value="feedback">
-        {loadingTab === "feedback" ? (
-          <FeedbackListSkeleton />
-        ) : standardItems.length === 0 ? (
-          <EmptyState
-            icon={Plus}
-            description="No feedback yet. Be the first to submit an idea."
-            actions={
-              <Button asChild variant="elegant">
-                <Link href={`/platforms/${platformSlug}/submit`}>
-                  Submit feedback
-                </Link>
-              </Button>
-            }
-          />
-        ) : (
-          <div className="space-y-4">
-            <FeedbackList
-              key={`feedback-${standardPagination.page}`}
-              items={standardItems}
-              canVote={canVote}
-              detailHrefBase={feedbackDetailBase}
-              currentUserId={currentUserId}
-            />
-            <FeedbackPagination pagination={standardPagination} tabValue="feedback" />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 rounded-lg border bg-card p-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={selectedView === "active" ? "secondary" : "ghost"}
+                  onClick={() => handleFeedbackViewChange("active")}
+                  className="gap-2"
+                >
+                  Active
+                  <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                    {feedbackCounts.active}
+                  </Badge>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={selectedView === "completed" ? "secondary" : "ghost"}
+                  onClick={() => handleFeedbackViewChange("completed")}
+                  className="gap-2"
+                >
+                  Completed
+                  <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                    {feedbackCounts.completed}
+                  </Badge>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={selectedView === "closed" ? "secondary" : "ghost"}
+                  onClick={() => handleFeedbackViewChange("closed")}
+                  className="gap-2"
+                >
+                  Closed
+                  <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                    {feedbackCounts.closed}
+                  </Badge>
+                </Button>
+              </div>
+              {isViewLoading || isViewPending ? (
+                <span className="inline-flex items-center text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span className="sr-only">Updating</span>
+                </span>
+              ) : null}
+            </div>
+            {hasArchivedFeedback && selectedView === "active" ? (
+              <span className="text-xs text-muted-foreground">
+                {hasCompletedFeedback && hasClosedFeedback
+                  ? "Completed and closed items live in separate views to keep this list focused."
+                  : hasCompletedFeedback
+                    ? "Completed items live in a separate view to keep this list focused."
+                    : "Closed items live in a separate view to keep this list focused."}
+              </span>
+            ) : null}
           </div>
-        )}
+
+          {loadingTab === "feedback" || isViewLoading ? (
+            <FeedbackListSkeleton />
+          ) : standardItems.length === 0 ? (
+            <EmptyState
+              icon={Plus}
+              description={
+                isCompletedView
+                  ? "No completed feedback yet."
+                  : isClosedView
+                    ? "No closed feedback yet."
+                    : hasArchivedFeedback
+                      ? "No active feedback right now."
+                      : "No feedback yet. Be the first to submit an idea."
+              }
+              actions={
+                isCompletedView || isClosedView ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => handleFeedbackViewChange("active")}
+                    >
+                      Back to active
+                    </Button>
+                    {isCompletedView && hasClosedFeedback ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => handleFeedbackViewChange("closed")}
+                      >
+                        View closed
+                      </Button>
+                    ) : null}
+                    {isClosedView && hasCompletedFeedback ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => handleFeedbackViewChange("completed")}
+                      >
+                        View completed
+                      </Button>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <Button asChild variant="elegant">
+                      <Link href={`/platforms/${platformSlug}/submit`}>
+                        Submit feedback
+                      </Link>
+                    </Button>
+                    {hasCompletedFeedback ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => handleFeedbackViewChange("completed")}
+                      >
+                        View completed
+                      </Button>
+                    ) : null}
+                    {hasClosedFeedback ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => handleFeedbackViewChange("closed")}
+                      >
+                        View closed
+                      </Button>
+                    ) : null}
+                  </>
+                )
+              }
+            />
+          ) : (
+            <div className="space-y-4">
+              <FeedbackList
+                key={`feedback-${feedbackView}-${standardPagination.page}`}
+                items={standardItems}
+                canVote={canVote}
+                detailHrefBase={feedbackDetailBase}
+                currentUserId={currentUserId}
+              />
+              <FeedbackPagination
+                pagination={standardPagination}
+                tabValue="feedback"
+                feedbackView={feedbackView}
+              />
+            </div>
+          )}
+        </div>
       </TabsContent>
 
       <TabsContent value="success">

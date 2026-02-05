@@ -68,7 +68,7 @@ const STATUS_CONFIG: Record<
     bgClassName: "bg-status-shipped/10 border-status-shipped/20",
   },
   DECLINED: {
-    label: "Declined",
+    label: "Will Not Implement",
     icon: XCircle,
     className: "text-status-declined",
     bgClassName: "bg-status-declined/10 border-status-declined/20",

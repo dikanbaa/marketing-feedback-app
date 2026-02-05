@@ -542,7 +542,7 @@ export function FeedbackDetail({
               <option value="COMPLETED">Completed</option>
               <option value="FIXED">Fixed</option>
               <option value="SHIPPED">Shipped</option>
-              <option value="DECLINED">Declined</option>
+              <option value="DECLINED">Will Not Implement</option>
             </select>
           </div>
           <div className="flex flex-wrap gap-2">

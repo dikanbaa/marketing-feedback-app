@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, type Variants } from "motion/react";
 import { Medal, Trophy } from "@phosphor-icons/react/ssr";
 import type { BadgeKey } from "@prisma/client";
@@ -69,6 +70,8 @@ type BadgeShowcaseBadge = {
 
 type LeaderboardClientProps = {
   topUsers: LeaderboardUser[];
+  isAdmin: boolean;
+  includeAdmins: boolean;
   currentUserId: string | null;
   isSignedIn: boolean;
   currentStats: LeaderboardStats | null;
@@ -112,6 +115,8 @@ const POINTS_GUIDE = [
   { label: "Success stories", value: POINTS.success },
   { label: "Release reads", value: POINTS.releaseRead },
 ];
+
+const LEADERBOARD_ADMIN_STORAGE_KEY = "pulse:leaderboard:include-admins";
 
 const containerVariants: Variants = {
   hidden: {},
@@ -161,6 +166,8 @@ function getUserInitials(user: { name?: string | null; email?: string | null }) 
 
 export function LeaderboardClient({
   topUsers,
+  isAdmin,
+  includeAdmins,
   currentUserId,
   isSignedIn,
   currentStats,
@@ -169,6 +176,8 @@ export function LeaderboardClient({
   badgeShowcaseUsers,
   badgeShowcaseBadges,
 }: LeaderboardClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const numberFormatter = React.useMemo(
     () => new Intl.NumberFormat("en-US"),
     []
@@ -178,6 +187,38 @@ export function LeaderboardClient({
     () => new Set(earnedBadgeKeys),
     [earnedBadgeKeys]
   );
+  const leaderboardDataKey = includeAdmins ? "with-admins" : "users-only";
+  const updateIncludeAdmins = React.useCallback(
+    (nextValue: boolean) => {
+      if (!isAdmin) return;
+      try {
+        localStorage.setItem(LEADERBOARD_ADMIN_STORAGE_KEY, String(nextValue));
+      } catch {}
+      const params = new URLSearchParams(searchParams?.toString());
+      if (nextValue) {
+        params.set("includeAdmins", "1");
+      } else {
+        params.delete("includeAdmins");
+      }
+      const query = params.toString();
+      const nextUrl = query ? `/leaderboard?${query}` : "/leaderboard";
+      router.replace(nextUrl);
+      window.location.assign(nextUrl);
+    },
+    [isAdmin, router, searchParams]
+  );
+
+  React.useEffect(() => {
+    if (!isAdmin) return;
+    try {
+      const stored = localStorage.getItem(LEADERBOARD_ADMIN_STORAGE_KEY);
+      if (stored === null) return;
+      const storedValue = stored === "true";
+      if (storedValue !== includeAdmins) {
+        updateIncludeAdmins(storedValue);
+      }
+    } catch {}
+  }, [includeAdmins, isAdmin, updateIncludeAdmins]);
 
   return (
     <motion.div
@@ -199,6 +240,23 @@ export function LeaderboardClient({
           >
             All-time
           </Badge>
+          {isAdmin ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-pressed={includeAdmins}
+              onClick={() => updateIncludeAdmins(!includeAdmins)}
+              className={cn(
+                "h-7 rounded-full px-3 text-[10px] uppercase tracking-[0.2em]",
+                includeAdmins
+                  ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-700 dark:text-emerald-200"
+                  : "border-white/10 bg-muted/40 text-muted-foreground"
+              )}
+            >
+              {includeAdmins ? "Admins visible" : "Admins hidden"}
+            </Button>
+          ) : null}
         </div>
         <p className="text-muted-foreground">
           Top contributors ranked by all-time points.
@@ -230,6 +288,7 @@ export function LeaderboardClient({
               </div>
               {podiumUsers.length > 0 ? (
                 <motion.div
+                  key={`podium-${leaderboardDataKey}`}
                   variants={gridVariants}
                   className="grid gap-2 sm:grid-cols-3"
                 >
@@ -240,7 +299,10 @@ export function LeaderboardClient({
                     const rankLabel = `#${index + 1}`;
                     const RankIcon = index === 0 ? Trophy : Medal;
                     return (
-                      <motion.div key={entry.userId} variants={itemVariants}>
+                      <motion.div
+                        key={`${leaderboardDataKey}-${entry.userId}`}
+                        variants={itemVariants}
+                      >
                         <TiltCard tilt={6} scale={1.03} hoverLift={-3}>
                           <div
                             className={cn(
@@ -551,6 +613,7 @@ export function LeaderboardClient({
               </div>
             ) : (
               <motion.div
+                key={`showcase-${leaderboardDataKey}`}
                 variants={gridVariants}
                 className="flex gap-3 overflow-x-auto py-2 pr-1"
               >
@@ -559,7 +622,7 @@ export function LeaderboardClient({
                   const rankStyle = RANK_STYLES[user.rank - 1];
                   return (
                     <motion.div
-                      key={user.id}
+                      key={`${leaderboardDataKey}-${user.id}`}
                       variants={itemVariants}
                       className="min-w-[250px] max-w-[320px] flex-1"
                     >

@@ -31,6 +31,7 @@ type BadgeResponse = {
   rank: number | null
   totalPoints: number | null
   pointsToNextRank: number | null
+  isAdmin: boolean
 }
 
 type RankTone = {
@@ -69,6 +70,8 @@ const DEFAULT_RANK_TONE: RankTone = {
   chip: "bg-muted text-muted-foreground",
 }
 
+const LEADERBOARD_ADMIN_STORAGE_KEY = "pulse:leaderboard:include-admins"
+
 export function BadgesPopover() {
   const [open, setOpen] = React.useState(false)
   const [status, setStatus] = React.useState<"idle" | "loading" | "error">("idle")
@@ -80,6 +83,8 @@ export function BadgesPopover() {
   const [pointsToNextRank, setPointsToNextRank] = React.useState<number | null>(
     null
   )
+  const [isAdmin, setIsAdmin] = React.useState(false)
+  const [includeAdmins, setIncludeAdmins] = React.useState(false)
 
   const numberFormatter = React.useMemo(
     () => new Intl.NumberFormat("en-US"),
@@ -89,7 +94,12 @@ export function BadgesPopover() {
   const refresh = React.useCallback(async () => {
     setStatus("loading")
     try {
-      const response = await fetch("/api/badges", { cache: "no-store" })
+      const storedPreference =
+        typeof window !== "undefined" &&
+        localStorage.getItem(LEADERBOARD_ADMIN_STORAGE_KEY) === "true"
+      setIncludeAdmins(Boolean(storedPreference))
+      const url = storedPreference ? "/api/badges?includeAdmins=1" : "/api/badges"
+      const response = await fetch(url, { cache: "no-store" })
       if (!response.ok) throw new Error("Request failed")
       const data = (await response.json()) as BadgeResponse
       const nextBadges = Array.isArray(data.badges) ? data.badges : []
@@ -109,6 +119,7 @@ export function BadgesPopover() {
       setPointsToNextRank(
         typeof data.pointsToNextRank === "number" ? data.pointsToNextRank : null
       )
+      setIsAdmin(Boolean(data.isAdmin))
       setStatus("idle")
     } catch {
       setStatus("error")
@@ -177,6 +188,10 @@ export function BadgesPopover() {
             ) : status === "error" ? (
               <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
                 Rank info unavailable.
+              </div>
+            ) : isAdmin && !includeAdmins ? (
+              <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">
+                Admins are excluded from leaderboard rankings.
               </div>
             ) : typeof rank !== "number" ? (
               <div className="rounded-xl border border-dashed border-border/60 px-3 py-3 text-center text-[11px] text-muted-foreground">

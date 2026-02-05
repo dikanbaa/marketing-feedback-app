@@ -1,4 +1,4 @@
-import { BadgeKey } from "@prisma/client";
+import { BadgeKey, UserRole } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/authz";
@@ -41,16 +41,33 @@ function getUserInitials(user: { name?: string | null; email?: string | null }) 
   return trimmed.slice(0, 2).toUpperCase();
 }
 
-export default async function LeaderboardPage() {
+type LeaderboardPageProps = {
+  searchParams?: Promise<{
+    includeAdmins?: string;
+  }>;
+};
+
+export default async function LeaderboardPage({
+  searchParams,
+}: LeaderboardPageProps) {
   const session = await getSession();
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const isAdmin = session?.user?.role === "ADMIN";
+  const includeAdmins =
+    isAdmin &&
+    (resolvedSearchParams?.includeAdmins === "1" ||
+      resolvedSearchParams?.includeAdmins === "true");
+  const leaderboardWhere = includeAdmins
+    ? undefined
+    : {
+        user: {
+          role: UserRole.USER,
+        },
+      };
 
   const [topUsers, currentStats, currentBadges] = await Promise.all([
     prisma.userStats.findMany({
-      where: {
-        user: {
-          role: "USER",
-        },
-      },
+      where: leaderboardWhere,
       orderBy: [{ totalPoints: "desc" }, { updatedAt: "desc" }],
       take: LEADERBOARD_LIMIT,
       include: {
@@ -141,6 +158,8 @@ export default async function LeaderboardPage() {
   return (
     <LeaderboardClient
       topUsers={topUsers}
+      isAdmin={isAdmin}
+      includeAdmins={includeAdmins}
       currentUserId={session?.user?.id ?? null}
       isSignedIn={Boolean(session?.user)}
       currentStats={currentStats}

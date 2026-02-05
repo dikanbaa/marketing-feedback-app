@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { zodResponseFormat } from "openai/helpers/zod";
 
-import { getOpenAIClient, getOpenAIModel } from "@/lib/llm/client";
+import { requestLlmResponse } from "@/lib/llm/request";
 
 const duplicatesSchema = z.object({
   duplicates: z.array(
@@ -18,9 +17,6 @@ export async function detectDuplicates(input: {
   description: string;
   candidates: Array<{ id: string; title: string; description: string }>;
 }) {
-  const client = getOpenAIClient();
-  const model = getOpenAIModel();
-
   const system = [
     "You help detect duplicate feedback/ideas.",
     "Only include candidates that are likely duplicates of the new item.",
@@ -33,20 +29,13 @@ export async function detectDuplicates(input: {
     candidates: input.candidates,
   };
 
-  const res = await client.beta.chat.completions.parse({
-    model,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: JSON.stringify(user) },
-    ],
-    response_format: zodResponseFormat(duplicatesSchema, "duplicate_detection"),
+  const parsed = await requestLlmResponse({
+    system,
+    user,
+    schema: duplicatesSchema,
+    label: "duplicate_detection",
+    errorMessage: "Failed to detect duplicates",
   });
-
-  const parsed = res.choices[0]?.message?.parsed;
-  if (!parsed) {
-    const refusal = res.choices[0]?.message?.refusal;
-    throw new Error(refusal ?? "Failed to detect duplicates");
-  }
 
   return parsed.duplicates.slice(0, 5);
 }

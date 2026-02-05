@@ -5,53 +5,11 @@ import { NotificationType } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { createServerAction } from "@/lib/actions/create-server-action";
+import { parseMentionIds, processScreenshots } from "@/lib/feedback/uploads";
 import { POINTS } from "@/lib/gamification/rules";
 import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
 import { commentContentSchema, feedbackIdSchema, mentionIdsSchema } from "@/lib/validations/schemas";
-
-const MAX_SCREENSHOTS = 5;
-const MAX_SIZE = 5 * 1024 * 1024;
-const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-
-type ScreenshotCreateInput = {
-  filename: string;
-  mimeType: string;
-  data: Buffer<ArrayBuffer>;
-  size: number;
-};
-
-function parseMentionIds(rawValue: FormDataEntryValue | null) {
-  if (typeof rawValue !== "string" || rawValue.trim().length === 0) return [];
-  try {
-    const parsed = JSON.parse(rawValue);
-    if (!Array.isArray(parsed)) return [];
-    return Array.from(new Set(parsed.map((id) => String(id)).filter(Boolean)));
-  } catch {
-    return [];
-  }
-}
-
-async function processScreenshots(formData: FormData) {
-  const files = formData.getAll("screenshots");
-  const screenshots: ScreenshotCreateInput[] = [];
-
-  for (const file of files.slice(0, MAX_SCREENSHOTS)) {
-    if (!(file instanceof File) || file.size === 0) continue;
-    if (!ALLOWED_TYPES.includes(file.type)) continue;
-    if (file.size > MAX_SIZE) continue;
-
-    const buffer = Buffer.from(await file.arrayBuffer()) as Buffer<ArrayBuffer>;
-    screenshots.push({
-      filename: file.name,
-      mimeType: file.type,
-      data: buffer,
-      size: file.size,
-    });
-  }
-
-  return screenshots;
-}
 
 function parseCommentFormData(formData: FormData) {
   return {

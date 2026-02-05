@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { requireAdmin } from "@/lib/authz";
-import { prisma } from "@/lib/db";
+import { getPlatformsList } from "@/lib/platforms/queries";
 import { ServiceStatusBadge } from "@/components/platforms/service-status";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,9 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPlatformsPage() {
   await requireAdmin();
 
-  const platforms = await prisma.platform.findMany({
-    orderBy: { name: "asc" },
-  });
+  const platforms = await getPlatformsList();
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
-import { prisma } from "@/lib/db";
+import { getPlatformBySlug } from "@/lib/platforms/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +9,7 @@ export default async function PlatformUserGuidePage(props: {
 }) {
   const { slug } = await props.params;
 
-  const platform = await prisma.platform.findUnique({
-    where: { slug },
-    select: { userGuideUrl: true },
-  });
+  const platform = await getPlatformBySlug(slug, { userGuideUrl: true });
 
   if (!platform?.userGuideUrl) notFound();
 

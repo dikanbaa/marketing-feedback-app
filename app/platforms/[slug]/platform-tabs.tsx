@@ -9,11 +9,13 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 import { markReleaseRead } from "@/app/actions/release-notes"
 import { FeedbackList } from "./feedback-list"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { FadeIn } from "@/components/ui/animated-container"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorMessage } from "@/components/ui/error-message"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Pagination,
   PaginationContent,
@@ -145,7 +147,6 @@ function FeedbackPagination({
   const handlePageChange = (nextPage: number) => {
     startTransition(() => {
       router.replace(createPageHref(nextPage))
-      router.refresh()
     })
   }
 
@@ -234,6 +235,8 @@ export function PlatformTabs({
   canMarkReleaseRead,
   platformSlug,
   manageFaqsHref,
+  loadedValue,
+  isLoading,
   value,
   onValueChange,
 }: {
@@ -251,6 +254,8 @@ export function PlatformTabs({
   canMarkReleaseRead: boolean
   platformSlug: string
   manageFaqsHref?: string
+  loadedValue?: PlatformTabValue
+  isLoading?: boolean
   value?: PlatformTabValue
   onValueChange?: (value: PlatformTabValue) => void
 }) {
@@ -296,6 +301,10 @@ export function PlatformTabs({
     value !== undefined
       ? { value, onValueChange: handleValueChange }
       : { defaultValue: "feedback" as const }
+  const selectedValue = value ?? "feedback"
+  const showOptimisticLoading =
+    Boolean(isLoading && loadedValue && selectedValue !== loadedValue)
+  const loadingTab = showOptimisticLoading ? selectedValue : null
 
   return (
     <Tabs {...tabsProps} className="space-y-6">
@@ -307,7 +316,9 @@ export function PlatformTabs({
       </TabsList>
 
       <TabsContent value="feedback">
-        {standardItems.length === 0 ? (
+        {loadingTab === "feedback" ? (
+          <FeedbackListSkeleton />
+        ) : standardItems.length === 0 ? (
           <EmptyState
             icon={Plus}
             description="No feedback yet. Be the first to submit an idea."
@@ -333,7 +344,9 @@ export function PlatformTabs({
       </TabsContent>
 
       <TabsContent value="success">
-        {successItems.length === 0 ? (
+        {loadingTab === "success" ? (
+          <FeedbackListSkeleton variant="success" />
+        ) : successItems.length === 0 ? (
           <EmptyState
             icon={Trophy}
             description="Celebrate wins and share what’s working well."
@@ -361,104 +374,111 @@ export function PlatformTabs({
 
       <TabsContent value="release-notes">
         <div className="space-y-4">
-          <Badge variant="secondary" className="gap-1 text-xs">
-            <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-            Release notes refresh every 5 minutes.
-          </Badge>
-          {releaseNoteErrors.length > 0 ? (
-            <ErrorMessage showIcon className="rounded-xl">
-              <div className="space-y-2">
-                <p>Some release notes could not be loaded.</p>
-                <div className="space-y-1 text-xs">
-                  {releaseNoteErrors.map((error) => (
-                    <div key={error.repo}>
-                      {error.repo}: {error.message}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </ErrorMessage>
-          ) : null}
-          {releaseNoteRepos.length === 0 ? (
-            <div className="rounded-xl border bg-card p-10 text-center">
-              <div className="mx-auto max-w-md space-y-3">
-                <p className="text-muted-foreground">
-                  No GitHub repos connected yet. Connect a repo to show release notes
-                  here.
-                </p>
-              </div>
-            </div>
-          ) : releaseNotes.length === 0 ? (
-            <div className="rounded-xl border bg-card p-10 text-center">
-              <div className="mx-auto max-w-md space-y-3">
-                <p className="text-muted-foreground">
-                  No release notes yet. We will show published GitHub releases here.
-                </p>
-              </div>
-            </div>
+          {loadingTab === "release-notes" ? (
+            <ReleaseNotesSkeleton />
           ) : (
-            <div className="space-y-3">
-              {releaseNotes.map((release) => {
-                const title = release.name?.trim() || release.tagName
-                const releaseDate = formatReleaseDate(release.publishedAt)
-                const releaseId = String(release.id)
-                const isRead = readIds.has(releaseId)
-                return (
-                  <Card key={`${release.repo}-${release.id}`}>
-                    <CardHeader className="space-y-2">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-2">
-                          <CardTitle className="text-lg">{title}</CardTitle>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            <Badge variant="outline">{release.repo}</Badge>
-                            <Badge variant="secondary">{release.tagName}</Badge>
-                            {release.prerelease ? (
-                              <Badge variant="outline">Pre-release</Badge>
-                            ) : null}
-                            {releaseDate ? <span>{releaseDate}</span> : null}
+            <>
+              <Badge variant="secondary" className="gap-1 text-xs">
+                <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                Release notes refresh every 5 minutes.
+              </Badge>
+              {releaseNoteErrors.length > 0 ? (
+                <ErrorMessage showIcon className="rounded-xl">
+                  <div className="space-y-2">
+                    <p>Some release notes could not be loaded.</p>
+                    <div className="space-y-1 text-xs">
+                      {releaseNoteErrors.map((error) => (
+                        <div key={error.repo}>
+                          {error.repo}: {error.message}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </ErrorMessage>
+              ) : null}
+              {releaseNoteRepos.length === 0 ? (
+                <div className="rounded-xl border bg-card p-10 text-center">
+                  <div className="mx-auto max-w-md space-y-3">
+                    <p className="text-muted-foreground">
+                      No GitHub repos connected yet. Connect a repo to show release
+                      notes here.
+                    </p>
+                  </div>
+                </div>
+              ) : releaseNotes.length === 0 ? (
+                <div className="rounded-xl border bg-card p-10 text-center">
+                  <div className="mx-auto max-w-md space-y-3">
+                    <p className="text-muted-foreground">
+                      No release notes yet. We will show published GitHub releases
+                      here.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {releaseNotes.map((release) => {
+                    const title = release.name?.trim() || release.tagName
+                    const releaseDate = formatReleaseDate(release.publishedAt)
+                    const releaseId = String(release.id)
+                    const isRead = readIds.has(releaseId)
+                    return (
+                      <Card key={`${release.repo}-${release.id}`}>
+                        <CardHeader className="space-y-2">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="space-y-2">
+                              <CardTitle className="text-lg">{title}</CardTitle>
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                <Badge variant="outline">{release.repo}</Badge>
+                                <Badge variant="secondary">{release.tagName}</Badge>
+                                {release.prerelease ? (
+                                  <Badge variant="outline">Pre-release</Badge>
+                                ) : null}
+                                {releaseDate ? <span>{releaseDate}</span> : null}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {isRead ? (
+                                <Badge variant="secondary">Read</Badge>
+                              ) : canMarkReleaseRead ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleMarkRead(release)}
+                                  disabled={isPending}
+                                >
+                                  Mark as read
+                                </Button>
+                              ) : null}
+                              <Button asChild variant="ghost" size="sm">
+                                <Link
+                                  href={release.htmlUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  View on GitHub
+                                </Link>
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {isRead ? (
-                            <Badge variant="secondary">Read</Badge>
-                          ) : canMarkReleaseRead ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleMarkRead(release)}
-                              disabled={isPending}
-                            >
-                              Mark as read
-                            </Button>
-                          ) : null}
-                          <Button asChild variant="ghost" size="sm">
-                            <Link
-                              href={release.htmlUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              View on GitHub
-                            </Link>
-                          </Button>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      {release.body ? (
-                        <MarkdownPreview
-                          content={release.body}
-                          className="prose-a:text-primary prose-p:leading-relaxed"
-                        />
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          No release notes provided.
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                          {release.body ? (
+                            <MarkdownPreview
+                              content={release.body}
+                              className="prose-a:text-primary prose-p:leading-relaxed"
+                            />
+                          ) : (
+                            <p className="text-sm text-muted-foreground">
+                              No release notes provided.
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    )
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
       </TabsContent>
@@ -473,7 +493,9 @@ export function PlatformTabs({
             </div>
           ) : null}
 
-          {faqs.length === 0 ? (
+          {loadingTab === "faqs" ? (
+            <FaqsSkeleton />
+          ) : faqs.length === 0 ? (
             <div className="rounded-xl border bg-card p-10 text-center">
               <div className="mx-auto max-w-md space-y-3">
                 <p className="text-muted-foreground">
@@ -499,5 +521,75 @@ export function PlatformTabs({
         </div>
       </TabsContent>
     </Tabs>
+  )
+}
+
+function FeedbackListSkeleton({ variant }: { variant?: "success" }) {
+  const cardTone =
+    variant === "success" ? "border-emerald-500/20 bg-emerald-500/5" : undefined
+  return (
+    <FadeIn className="space-y-4">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <Card key={index} className={cardTone}>
+          <CardHeader className="space-y-2">
+            <Skeleton className="h-4 w-2/3" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-3 w-20 rounded-full" />
+              <Skeleton className="h-3 w-16 rounded-full" />
+              <Skeleton className="h-3 w-24 rounded-full" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2 pt-0">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-5/6" />
+          </CardContent>
+        </Card>
+      ))}
+      <div className="mt-6 flex justify-center">
+        <Skeleton className="h-8 w-40 rounded-full" />
+      </div>
+    </FadeIn>
+  )
+}
+
+function ReleaseNotesSkeleton() {
+  return (
+    <FadeIn className="space-y-4">
+      <Badge variant="secondary" className="gap-1 text-xs">
+        <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+        Loading release notes...
+      </Badge>
+      {Array.from({ length: 2 }).map((_, index) => (
+        <Card key={index}>
+          <CardHeader className="space-y-2">
+            <Skeleton className="h-5 w-2/3" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-4 w-24 rounded-full" />
+              <Skeleton className="h-4 w-20 rounded-full" />
+              <Skeleton className="h-4 w-16 rounded-full" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2 pt-0">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-11/12" />
+            <Skeleton className="h-3 w-10/12" />
+          </CardContent>
+        </Card>
+      ))}
+    </FadeIn>
+  )
+}
+
+function FaqsSkeleton() {
+  return (
+    <FadeIn className="space-y-3">
+      {Array.from({ length: 4 }).map((_, index) => (
+        <div key={index} className="rounded-xl border bg-card p-4">
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="mt-3 h-3 w-full" />
+          <Skeleton className="mt-2 h-3 w-5/6" />
+        </div>
+      ))}
+    </FadeIn>
   )
 }

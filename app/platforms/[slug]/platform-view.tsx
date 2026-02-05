@@ -73,14 +73,19 @@ export function PlatformView({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [, startTransition] = React.useTransition();
+  const [isPending, startTransition] = React.useTransition();
+  const [optimisticTab, setOptimisticTab] = React.useState<PlatformTabValue>(activeTab);
   const statusConfig = SERVICE_STATUS_STYLES[platform.serviceStatus];
   const statusMessage =
     platform.serviceStatusMessage?.trim() ||
     PLATFORM_SERVICE_STATUS_DESCRIPTIONS[platform.serviceStatus];
 
+  React.useEffect(() => {
+    setOptimisticTab(activeTab);
+  }, [activeTab]);
+
   const submitConfig =
-    activeTab === "success"
+    optimisticTab === "success"
       ? {
           label: "Add Success Story",
           href: `/platforms/${platform.slug}/submit?type=success`,
@@ -93,15 +98,18 @@ export function PlatformView({
         };
 
   const handleTabChange = (nextValue: PlatformTabValue) => {
+    if (nextValue === optimisticTab) return;
+    setOptimisticTab(nextValue);
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       params.set("tab", nextValue);
       params.delete("page");
       const queryString = params.toString();
       router.replace(queryString ? `${pathname}?${queryString}` : pathname);
-      router.refresh();
     });
   };
+
+  const isTabLoading = isPending && optimisticTab !== activeTab;
 
   return (
     <div className="space-y-8">
@@ -177,7 +185,9 @@ export function PlatformView({
         canMarkReleaseRead={canMarkReleaseRead}
         platformSlug={platform.slug}
         manageFaqsHref={manageFaqsHref}
-        value={activeTab}
+        value={optimisticTab}
+        loadedValue={activeTab}
+        isLoading={isTabLoading}
         onValueChange={handleTabChange}
       />
     </div>

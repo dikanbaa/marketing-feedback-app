@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { zodResponseFormat } from "openai/helpers/zod";
 
-import { getOpenAIClient, getOpenAIModel } from "@/lib/llm/client";
+import { requestLlmResponse } from "@/lib/llm/request";
 
 const questionSchema = z.object({
   question: z.string().describe("The clarifying question to ask"),
@@ -24,9 +23,6 @@ export async function generateClarifyingQuestions(input: {
   title: string;
   description: string;
 }): Promise<ClarifyingQuestion[]> {
-  const client = getOpenAIClient();
-  const model = getOpenAIModel();
-
   const system = [
     "You help improve feedback quality by asking clarifying questions.",
     "Ask 0-3 questions ONLY if truly needed for engineers or product managers to act on the request.",
@@ -36,26 +32,13 @@ export async function generateClarifyingQuestions(input: {
     "Keep questions concise and choices short (2-4 words each).",
   ].join(" ");
 
-  const res = await client.beta.chat.completions.parse({
-    model,
-    messages: [
-      { role: "system", content: system },
-      {
-        role: "user",
-        content: JSON.stringify({
-          title: input.title,
-          description: input.description,
-        }),
-      },
-    ],
-    response_format: zodResponseFormat(questionsSchema, "clarifying_questions"),
+  const parsed = await requestLlmResponse({
+    system,
+    user: { title: input.title, description: input.description },
+    schema: questionsSchema,
+    label: "clarifying_questions",
+    errorMessage: "Failed to generate clarifying questions",
   });
-
-  const parsed = res.choices[0]?.message?.parsed;
-  if (!parsed) {
-    const refusal = res.choices[0]?.message?.refusal;
-    throw new Error(refusal ?? "Failed to generate clarifying questions");
-  }
 
   return parsed.questions.slice(0, 3);
 }

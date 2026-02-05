@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { getFeedbackComments, getFeedbackDetail } from "@/lib/feedback/queries";
 import { getWatchState } from "@/lib/feedback/watchers";
 import { FeedbackDetail } from "./feedback-detail";
 
@@ -16,14 +17,7 @@ export default async function FeedbackDetailPage(props: {
 
   const session = await getSession();
 
-  const feedback = await prisma.feedback.findUnique({
-    where: { id },
-    include: {
-      platform: { select: { name: true, slug: true } },
-      author: { select: { name: true, email: true } },
-      screenshots: { select: { id: true, filename: true }, orderBy: { createdAt: "asc" } },
-    },
-  });
+  const feedback = await getFeedbackDetail(id, { includeScreenshots: true });
   if (!feedback) notFound();
 
   const canVote = !!session?.user;
@@ -42,14 +36,7 @@ export default async function FeedbackDetailPage(props: {
     getWatchState(prisma, { feedbackId: feedback.id, userId: session?.user?.id }),
   ]);
 
-  const comments = await prisma.comment.findMany({
-    where: { feedbackId: feedback.id },
-    orderBy: { createdAt: "asc" },
-    include: {
-      user: { select: { name: true, email: true } },
-      screenshots: { select: { id: true, filename: true }, orderBy: { createdAt: "asc" } },
-    },
-  });
+  const comments = await getFeedbackComments(feedback.id);
 
   return (
     <FeedbackDetail

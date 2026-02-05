@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { prisma } from "@/lib/db";
+import { getPlatformsList } from "@/lib/platforms/queries";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { PlatformsList } from "./platforms-list";
@@ -8,9 +8,7 @@ import { PlatformsList } from "./platforms-list";
 export const dynamic = "force-dynamic";
 
 export default async function PlatformsPage() {
-  const platforms = await prisma.platform.findMany({
-    orderBy: { name: "asc" },
-  });
+  const platforms = await getPlatformsList();
 
   return (
     <div className="space-y-8">

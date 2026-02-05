@@ -1,0 +1,39 @@
+import type { Prisma } from "@prisma/client";
+
+import { prisma } from "@/lib/db";
+
+type FeedbackDetailOptions = {
+  includeDuplicateOf?: boolean;
+  includeScreenshots?: boolean;
+};
+
+export async function getFeedbackDetail(id: string, opts: FeedbackDetailOptions = {}) {
+  const include: Prisma.FeedbackInclude = {
+    platform: { select: { name: true, slug: true } },
+    author: { select: { name: true, email: true } },
+  };
+
+  if (opts.includeDuplicateOf) {
+    include.duplicateOf = { select: { id: true, title: true } };
+  }
+
+  if (opts.includeScreenshots) {
+    include.screenshots = {
+      select: { id: true, filename: true },
+      orderBy: { createdAt: "asc" },
+    };
+  }
+
+  return prisma.feedback.findUnique({ where: { id }, include });
+}
+
+export async function getFeedbackComments(feedbackId: string) {
+  return prisma.comment.findMany({
+    where: { feedbackId },
+    orderBy: { createdAt: "asc" },
+    include: {
+      user: { select: { name: true, email: true } },
+      screenshots: { select: { id: true, filename: true }, orderBy: { createdAt: "asc" } },
+    },
+  });
+}

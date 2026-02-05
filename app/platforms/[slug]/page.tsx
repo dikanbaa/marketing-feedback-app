@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { fetchGithubReleases } from "@/lib/github";
+import { getPlatformBySlug } from "@/lib/platforms/queries";
 import { PlatformView } from "./platform-view";
 import type { PlatformTabValue } from "./platform-tabs";
 
@@ -34,22 +35,22 @@ export default async function PlatformPage(props: {
 
   const session = await getSession();
 
-  const platform = await prisma.platform.findUnique({
-    where: { slug },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      description: true,
-      color: true,
-      userGuideUrl: true,
-      serviceStatus: true,
-      serviceStatusMessage: true,
-    },
+  const platform = await getPlatformBySlug(slug, {
+    id: true,
+    slug: true,
+    name: true,
+    description: true,
+    color: true,
+    userGuideUrl: true,
+    serviceStatus: true,
+    serviceStatusMessage: true,
   });
   if (!platform) notFound();
 
   const pageSize = 20;
+
+  const shouldLoadFaqs = activeTab === "faqs";
+  const shouldLoadReleaseNotes = activeTab === "release-notes";
 
   const [standardCount, successCount, faqs, platformRepos] = await Promise.all([
     prisma.feedback.count({
@@ -58,15 +59,19 @@ export default async function PlatformPage(props: {
     prisma.feedback.count({
       where: { platformId: platform.id, type: "SUCCESS" },
     }),
-    prisma.platformFaq.findMany({
-      where: { platformId: platform.id },
-      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-      select: { id: true, question: true, answer: true },
-    }),
-    prisma.platformGithubRepo.findMany({
-      where: { platformId: platform.id },
-      select: { owner: true, repo: true },
-    }),
+    shouldLoadFaqs
+      ? prisma.platformFaq.findMany({
+          where: { platformId: platform.id },
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+          select: { id: true, question: true, answer: true },
+        })
+      : Promise.resolve([] as Array<{ id: string; question: string; answer: string }>),
+    shouldLoadReleaseNotes
+      ? prisma.platformGithubRepo.findMany({
+          where: { platformId: platform.id },
+          select: { owner: true, repo: true },
+        })
+      : Promise.resolve([] as Array<{ owner: string; repo: string }>),
   ]);
 
   const activeTotal = activeTab === "success" ? successCount : standardCount;
@@ -90,37 +95,43 @@ export default async function PlatformPage(props: {
     },
   });
 
-  const releaseNotesResults = await Promise.all(
-    platformRepos.map(async (repo) => {
-      const result = await fetchGithubReleases({
-        owner: repo.owner,
-        repo: repo.repo,
-      });
-      return { repo: `${repo.owner}/${repo.repo}`, ...result };
-    })
-  );
-  const releaseNotes = releaseNotesResults
-    .flatMap((result) =>
-      result.releases.map((release) => ({
-        ...release,
-        repo: result.repo,
-      }))
-    )
-    .sort((a, b) => {
-      const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
-      const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
-      return bTime - aTime;
-    });
-  const releaseNoteErrors = releaseNotesResults
-    .filter((result) => result.error)
-    .map((result) => ({
-      repo: result.repo,
-      message: result.error ?? "GitHub API error",
-      status: result.status,
-    }));
+  const releaseNotesResults = shouldLoadReleaseNotes
+    ? await Promise.all(
+        platformRepos.map(async (repo) => {
+          const result = await fetchGithubReleases({
+            owner: repo.owner,
+            repo: repo.repo,
+          });
+          return { repo: `${repo.owner}/${repo.repo}`, ...result };
+        })
+      )
+    : [];
+  const releaseNotes = shouldLoadReleaseNotes
+    ? releaseNotesResults
+        .flatMap((result) =>
+          result.releases.map((release) => ({
+            ...release,
+            repo: result.repo,
+          }))
+        )
+        .sort((a, b) => {
+          const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+          const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+          return bTime - aTime;
+        })
+    : [];
+  const releaseNoteErrors = shouldLoadReleaseNotes
+    ? releaseNotesResults
+        .filter((result) => result.error)
+        .map((result) => ({
+          repo: result.repo,
+          message: result.error ?? "GitHub API error",
+          status: result.status,
+        }))
+    : [];
 
   const releaseReadIds =
-    session?.user && releaseNotes.length > 0
+    shouldLoadReleaseNotes && session?.user && releaseNotes.length > 0
       ? (
           await prisma.releaseRead.findMany({
             where: {

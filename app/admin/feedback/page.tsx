@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { getPlatformsList } from "@/lib/platforms/queries";
 import { FeedbackList } from "./feedback-list";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +25,7 @@ export default async function AdminFeedbackListPage({
     ? resolvedSearchParams?.page[0]
     : resolvedSearchParams?.page;
 
-  const platforms = await prisma.platform.findMany({
-    select: { id: true, name: true, slug: true },
-    orderBy: { name: "asc" },
-  });
+  const platforms = await getPlatformsList({ id: true, name: true, slug: true });
 
   const platformSlug =
     typeof platformParam === "string" &&

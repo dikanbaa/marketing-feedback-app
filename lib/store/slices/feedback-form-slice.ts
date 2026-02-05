@@ -1,21 +1,15 @@
 import { createSelector, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { AppDispatch, RootState } from "../store";
+import type { FeedbackType } from "@/lib/feedback/types";
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype";
-
-export type FeedbackType = "BUG" | "FEATURE" | "IMPROVEMENT" | "SUCCESS" | "OTHER";
+import type { ClarifyingQuestion } from "@/lib/llm/clarifying-questions";
 
 export type DuplicateItem = {
   id: string;
   title: string;
   confidence: number;
   reason: string;
-};
-
-export type ClarifyingQuestion = {
-  question: string;
-  type: "text" | "choice";
-  choices?: string[];
 };
 
 export type FeedbackFormCheckState = {
@@ -178,6 +172,8 @@ export const {
   toggleChoice,
   invalidateAnalysis,
 } = feedbackFormSlice.actions;
+
+export type { FeedbackType };
 
 export const selectFeedbackFormState = (state: RootState) => state.feedbackForm;
 

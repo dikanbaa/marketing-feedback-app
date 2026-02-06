@@ -21,6 +21,7 @@ const navItems = [
   { href: "/leaderboard", label: "Leaderboard" },
 ];
 
+const userNavItem = { href: "/feedback", label: "My Feedback" };
 const adminNavItem = { href: "/admin", label: "Admin" };
 
 export function SiteHeader() {
@@ -97,6 +98,11 @@ export function SiteHeader() {
                 {item.label}
               </NavLink>
             ))}
+            {session?.user ? (
+              <NavLink href={userNavItem.href} isActive={pathname === userNavItem.href}>
+                {userNavItem.label}
+              </NavLink>
+            ) : null}
             {isAdmin && (
               <NavLink
                 href={adminNavItem.href}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
@@ -114,6 +115,14 @@ export function FeedbackDetail({
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isWatchPending, startWatchTransition] = React.useTransition();
+  const searchParams = useSearchParams();
+  const fromParam = searchParams.get("from");
+  const safeFromParam =
+    fromParam && fromParam.startsWith("/") && !fromParam.startsWith("//")
+      ? fromParam
+      : null;
+  const backHref = safeFromParam ?? `/platforms/${feedback.platform.slug}`;
+  const backLabel = safeFromParam ? "Back to list" : `Back to ${feedback.platform.name}`;
 
   React.useEffect(() => {
     return () => {
@@ -149,11 +158,11 @@ export function FeedbackDetail({
       {/* Back link */}
       <motion.div variants={itemVariants}>
         <Link
-          href={`/platforms/${feedback.platform.slug}`}
+          href={backHref}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to {feedback.platform.name}
+          {backLabel}
         </Link>
       </motion.div>
 

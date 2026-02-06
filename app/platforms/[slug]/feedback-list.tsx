@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ThumbsUp, MessageCircle, Clock, Trophy } from "lucide-react";
@@ -11,6 +12,7 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { cn } from "@/lib/utils";
@@ -30,6 +32,7 @@ type FeedbackItem = {
   commentCount: number;
   authorName: string;
   successSubtype: SuccessSubtype | null;
+  platform?: { name: string; slug: string };
 };
 
 const containerVariants = {
@@ -74,12 +77,14 @@ export function FeedbackList({
   detailHrefBase = "/feedback",
   currentUserId,
   variant = "standard",
+  includeReturnTo = false,
 }: {
   items: FeedbackItem[];
   canVote: boolean;
   detailHrefBase?: string;
   currentUserId?: string | null;
   variant?: "standard" | "success";
+  includeReturnTo?: boolean;
 }) {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
@@ -117,6 +122,7 @@ export function FeedbackList({
           returnTo={returnTo}
           currentUserId={currentUserId}
           variant={variant}
+          includeReturnTo={includeReturnTo}
         />
       ))}
     </motion.div>
@@ -130,6 +136,7 @@ function FeedbackCard({
   returnTo,
   currentUserId,
   variant,
+  includeReturnTo,
 }: {
   feedback: FeedbackItem;
   canVote: boolean;
@@ -137,6 +144,7 @@ function FeedbackCard({
   returnTo: string;
   currentUserId?: string | null;
   variant: "standard" | "success";
+  includeReturnTo: boolean;
 }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -161,7 +169,8 @@ function FeedbackCard({
 
   function handleCardClick() {
     const detailHref = `${detailHrefBase}/${feedback.id}`;
-    if (detailHrefBase === "/admin/feedback" && returnTo) {
+    const shouldIncludeReturnTo = includeReturnTo || detailHrefBase === "/admin/feedback";
+    if (shouldIncludeReturnTo && returnTo) {
       router.push(`${detailHref}?from=${encodeURIComponent(returnTo)}`);
       return;
     }
@@ -234,6 +243,15 @@ function FeedbackCard({
               {feedback.description}
             </p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              {feedback.platform ? (
+                <Link
+                  href={`/platforms/${feedback.platform.slug}`}
+                  onClick={(event) => event.stopPropagation()}
+                  className="inline-flex"
+                >
+                  <Badge variant="outline">{feedback.platform.name}</Badge>
+                </Link>
+              ) : null}
               <span className="flex items-center gap-1">
                 <MessageCircle className="h-3.5 w-3.5" />
                 {feedback.commentCount}
@@ -322,6 +340,15 @@ function FeedbackCard({
               </p>
 
               <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                {feedback.platform ? (
+                  <Link
+                    href={`/platforms/${feedback.platform.slug}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className="inline-flex"
+                  >
+                    <Badge variant="outline">{feedback.platform.name}</Badge>
+                  </Link>
+                ) : null}
                 <TypeBadge type={feedback.type} animate={false} showIcon />
                 {feedback.type === "SUCCESS" && feedback.successSubtype ? (
                   <SuccessSubtypeBadge

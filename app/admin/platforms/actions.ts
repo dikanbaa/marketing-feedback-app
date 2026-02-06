@@ -24,6 +24,7 @@ const platformSchema = z.object({
     .or(z.literal("")),
   color: z.string().max(32).optional().or(z.literal("")),
   serviceStatus: z.nativeEnum(PlatformServiceStatus),
+  serviceStatusTitle: z.string().trim().max(120).optional().or(z.literal("")),
   serviceStatusMessage: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
@@ -64,14 +65,30 @@ const createPlatformAction = createServerAction({
     userGuideUrl: formData.get("userGuideUrl"),
     color: formData.get("color"),
     serviceStatus: formData.get("serviceStatus"),
+    serviceStatusTitle: formData.get("serviceStatusTitle"),
     serviceStatusMessage: formData.get("serviceStatusMessage"),
   }),
   onInvalidRedirect: "/admin/platforms/new?error=invalid",
   handler: async ({ input }) => {
-    const { name, slug, description, userGuideUrl, color, serviceStatus, serviceStatusMessage } =
-      input;
+    const {
+      name,
+      slug,
+      description,
+      userGuideUrl,
+      color,
+      serviceStatus,
+      serviceStatusTitle,
+      serviceStatusMessage,
+    } = input;
     const cleanedUserGuideUrl = userGuideUrl?.trim();
+    const cleanedServiceStatusTitle = serviceStatusTitle?.trim();
     const cleanedServiceStatusMessage = serviceStatusMessage?.trim();
+    const normalizedServiceStatusTitle =
+      serviceStatus === "OPERATIONAL"
+        ? null
+        : cleanedServiceStatusTitle
+          ? cleanedServiceStatusTitle
+          : null;
     const normalizedServiceStatusMessage =
       serviceStatus === "OPERATIONAL"
         ? null
@@ -87,6 +104,7 @@ const createPlatformAction = createServerAction({
           userGuideUrl: cleanedUserGuideUrl ? cleanedUserGuideUrl : null,
           color: color || null,
           serviceStatus,
+          serviceStatusTitle: normalizedServiceStatusTitle,
           serviceStatusMessage: normalizedServiceStatusMessage,
         },
       });
@@ -111,15 +129,31 @@ const updatePlatformAction = createServerAction({
     userGuideUrl: formData.get("userGuideUrl"),
     color: formData.get("color"),
     serviceStatus: formData.get("serviceStatus"),
+    serviceStatusTitle: formData.get("serviceStatusTitle"),
     serviceStatusMessage: formData.get("serviceStatusMessage"),
   }),
   onInvalidRedirect: (platformId: string) =>
     `/admin/platforms/${platformId}/edit?error=invalid`,
   handler: async ({ input }, platformId: string) => {
-    const { name, slug, description, userGuideUrl, color, serviceStatus, serviceStatusMessage } =
-      input;
+    const {
+      name,
+      slug,
+      description,
+      userGuideUrl,
+      color,
+      serviceStatus,
+      serviceStatusTitle,
+      serviceStatusMessage,
+    } = input;
     const cleanedUserGuideUrl = userGuideUrl?.trim();
+    const cleanedServiceStatusTitle = serviceStatusTitle?.trim();
     const cleanedServiceStatusMessage = serviceStatusMessage?.trim();
+    const normalizedServiceStatusTitle =
+      serviceStatus === "OPERATIONAL"
+        ? null
+        : cleanedServiceStatusTitle
+          ? cleanedServiceStatusTitle
+          : null;
     const normalizedServiceStatusMessage =
       serviceStatus === "OPERATIONAL"
         ? null
@@ -136,6 +170,7 @@ const updatePlatformAction = createServerAction({
           userGuideUrl: cleanedUserGuideUrl ? cleanedUserGuideUrl : null,
           color: color || null,
           serviceStatus,
+          serviceStatusTitle: normalizedServiceStatusTitle,
           serviceStatusMessage: normalizedServiceStatusMessage,
         },
       });

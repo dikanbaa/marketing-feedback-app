@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { fetchGithubReleases } from "@/lib/github";
 import { getPlatformBySlug } from "@/lib/platforms/queries";
 import { PlatformView } from "./platform-view";
-import type { PlatformTabValue } from "./platform-tabs";
+import type { FeedbackSort, PlatformTabValue } from "./platform-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +23,7 @@ export default async function PlatformPage(props: {
     tab?: string | string[];
     page?: string | string[];
     view?: string | string[];
+    sort?: string | string[];
   }>;
 }) {
   const { slug } = await props.params;
@@ -36,6 +37,9 @@ export default async function PlatformPage(props: {
   const viewParam = Array.isArray(resolvedSearchParams?.view)
     ? resolvedSearchParams?.view[0]
     : resolvedSearchParams?.view;
+  const sortParam = Array.isArray(resolvedSearchParams?.sort)
+    ? resolvedSearchParams?.sort[0]
+    : resolvedSearchParams?.sort;
   const activeTab: PlatformTabValue =
     tabParam === "feedback" ||
     tabParam === "success" ||
@@ -52,6 +56,8 @@ export default async function PlatformPage(props: {
       : viewParam === "completed" || viewParam === "done"
         ? "completed"
         : "active";
+  const feedbackSort: FeedbackSort =
+    sortParam === "new" ? "new" : sortParam === "hot" ? "hot" : "top";
 
   const session = await getSession();
   const isAdmin = session?.user.role === "ADMIN";
@@ -64,6 +70,7 @@ export default async function PlatformPage(props: {
     color: true,
     userGuideUrl: true,
     serviceStatus: true,
+    serviceStatusTitle: true,
     serviceStatusMessage: true,
   });
   if (!platform) notFound();
@@ -131,9 +138,15 @@ export default async function PlatformPage(props: {
           ? closedFeedbackWhere
           : activeFeedbackWhere;
 
+  const orderBy: Prisma.FeedbackOrderByWithRelationInput[] =
+    feedbackSort === "new"
+      ? [{ createdAt: "desc" }]
+      : feedbackSort === "hot"
+        ? [{ updatedAt: "desc" }, { voteScore: "desc" }]
+        : [{ voteScore: "desc" }, { createdAt: "desc" }];
   const items = await prisma.feedback.findMany({
     where: feedbackWhere,
-    orderBy: [{ voteScore: "desc" }, { createdAt: "desc" }],
+    orderBy,
     take: pageSize,
     skip: (page - 1) * pageSize,
     include: {
@@ -235,6 +248,7 @@ export default async function PlatformPage(props: {
       standardPagination={standardPagination}
       successPagination={successPagination}
       feedbackView={feedbackView}
+      feedbackSort={feedbackSort}
       feedbackCounts={{
         active: activeCount,
         completed: completedCount,

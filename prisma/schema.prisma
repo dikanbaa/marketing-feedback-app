@@ -141,6 +141,7 @@ model Platform {
   userGuideUrl         String?
   color                String?
   serviceStatus        PlatformServiceStatus @default(OPERATIONAL)
+  serviceStatusTitle   String?
   serviceStatusMessage String?
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt

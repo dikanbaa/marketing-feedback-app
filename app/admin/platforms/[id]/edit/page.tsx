@@ -35,6 +35,7 @@ export default async function EditPlatformPage(props: {
         userGuideUrl: true,
         color: true,
         serviceStatus: true,
+        serviceStatusTitle: true,
         serviceStatusMessage: true,
       },
     }),
@@ -90,6 +91,7 @@ export default async function EditPlatformPage(props: {
             description: platform.description,
             userGuideUrl: platform.userGuideUrl,
             serviceStatus: platform.serviceStatus,
+            serviceStatusTitle: platform.serviceStatusTitle,
             serviceStatusMessage: platform.serviceStatusMessage,
             color: platform.color,
           }}

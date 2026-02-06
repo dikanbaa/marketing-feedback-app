@@ -3,7 +3,16 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Loader2, Plus, Timer, Trophy } from "lucide-react"
+import {
+  ArrowUp,
+  ChevronDown,
+  Clock,
+  Flame,
+  Loader2,
+  Plus,
+  Timer,
+  Trophy,
+} from "lucide-react"
 import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 
 import { markReleaseRead } from "@/app/actions/release-notes"
@@ -16,6 +25,13 @@ import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorMessage } from "@/components/ui/error-message"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Pagination,
   PaginationContent,
@@ -45,6 +61,7 @@ export type FeedbackItem = {
 }
 
 export type FeedbackView = "active" | "completed" | "closed"
+export type FeedbackSort = "top" | "new" | "hot"
 
 export type FaqItem = {
   id: string
@@ -77,6 +94,32 @@ export type PaginationState = {
 }
 
 export type PlatformTabValue = "feedback" | "success" | "faqs" | "release-notes"
+
+const SORT_OPTIONS: Array<{
+  value: FeedbackSort
+  label: string
+  description: string
+  Icon: typeof Flame
+}> = [
+  {
+    value: "hot",
+    label: "Hot",
+    description: "Most recent activity",
+    Icon: Flame,
+  },
+  {
+    value: "top",
+    label: "Top",
+    description: "Highest votes",
+    Icon: ArrowUp,
+  },
+  {
+    value: "new",
+    label: "New",
+    description: "Newest first",
+    Icon: Clock,
+  },
+]
 
 function formatReleaseDate(value?: string | null) {
   if (!value) return null
@@ -240,6 +283,7 @@ export function PlatformTabs({
   standardPagination,
   successPagination,
   feedbackView,
+  feedbackSort,
   feedbackCounts,
   canVote,
   isAdmin,
@@ -262,6 +306,7 @@ export function PlatformTabs({
   standardPagination: PaginationState
   successPagination: PaginationState
   feedbackView: FeedbackView
+  feedbackSort: FeedbackSort
   feedbackCounts: { active: number; completed: number; closed: number }
   canVote: boolean
   isAdmin?: boolean
@@ -331,17 +376,26 @@ export function PlatformTabs({
   const loadingTab = showOptimisticLoading ? selectedValue : null
   const [isViewPending, startViewTransition] = React.useTransition()
   const [optimisticView, setOptimisticView] = React.useState<FeedbackView>(feedbackView)
+  const [isSortPending, startSortTransition] = React.useTransition()
+  const [optimisticSort, setOptimisticSort] = React.useState<FeedbackSort>(feedbackSort)
   const hasCompletedFeedback = feedbackCounts.completed > 0
   const hasClosedFeedback = feedbackCounts.closed > 0
   const hasArchivedFeedback = hasCompletedFeedback || hasClosedFeedback
   const isViewLoading = optimisticView !== feedbackView
   const selectedView = optimisticView
+  const isSortLoading = optimisticSort !== feedbackSort
+  const selectedSort = optimisticSort
+  const selectedSortOption =
+    SORT_OPTIONS.find((option) => option.value === selectedSort) ?? SORT_OPTIONS[1]
   const isCompletedView = selectedView === "completed"
   const isClosedView = selectedView === "closed"
 
   React.useEffect(() => {
     setOptimisticView(feedbackView)
   }, [feedbackView])
+  React.useEffect(() => {
+    setOptimisticSort(feedbackSort)
+  }, [feedbackSort])
 
   const handleFeedbackViewChange = (nextView: FeedbackView) => {
     if (nextView === optimisticView) return
@@ -360,6 +414,29 @@ export function PlatformTabs({
     })
   }
 
+  const handleFeedbackSortChange = (nextSort: FeedbackSort) => {
+    if (nextSort === optimisticSort) return
+    setOptimisticSort(nextSort)
+    startSortTransition(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.set("tab", "feedback")
+      if (nextSort === "top") {
+        params.delete("sort")
+      } else {
+        params.set("sort", nextSort)
+      }
+      params.delete("page")
+      const queryString = params.toString()
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+    })
+  }
+
+  const handleSortSelect = (value: string) => {
+    if (value === "hot" || value === "new" || value === "top") {
+      handleFeedbackSortChange(value)
+    }
+  }
+
   return (
     <Tabs {...tabsProps} className="space-y-6">
       <TabsList>
@@ -371,65 +448,100 @@ export function PlatformTabs({
 
       <TabsContent value="feedback">
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 rounded-lg border bg-card p-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={selectedView === "active" ? "secondary" : "ghost"}
-                  onClick={() => handleFeedbackViewChange("active")}
-                  className="gap-2"
-                >
-                  Active
-                  <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                    {feedbackCounts.active}
-                  </Badge>
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={selectedView === "completed" ? "secondary" : "ghost"}
-                  onClick={() => handleFeedbackViewChange("completed")}
-                  className="gap-2"
-                >
-                  Completed
-                  <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                    {feedbackCounts.completed}
-                  </Badge>
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={selectedView === "closed" ? "secondary" : "ghost"}
-                  onClick={() => handleFeedbackViewChange("closed")}
-                  className="gap-2"
-                >
-                  Closed
-                  <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                    {feedbackCounts.closed}
-                  </Badge>
-                </Button>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 rounded-lg border bg-card p-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={selectedView === "active" ? "secondary" : "ghost"}
+                    onClick={() => handleFeedbackViewChange("active")}
+                    className="gap-2"
+                  >
+                    Active
+                    <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                      {feedbackCounts.active}
+                    </Badge>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={selectedView === "completed" ? "secondary" : "ghost"}
+                    onClick={() => handleFeedbackViewChange("completed")}
+                    className="gap-2"
+                  >
+                    Completed
+                    <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                      {feedbackCounts.completed}
+                    </Badge>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={selectedView === "closed" ? "secondary" : "ghost"}
+                    onClick={() => handleFeedbackViewChange("closed")}
+                    className="gap-2"
+                  >
+                    Closed
+                    <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                      {feedbackCounts.closed}
+                    </Badge>
+                  </Button>
+                </div>
+                {isViewLoading || isViewPending || isSortLoading || isSortPending ? (
+                  <span className="inline-flex items-center text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span className="sr-only">Updating</span>
+                  </span>
+                ) : null}
               </div>
-              {isViewLoading || isViewPending ? (
-                <span className="inline-flex items-center text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span className="sr-only">Updating</span>
-                </span>
-              ) : null}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="gap-2"
+                    disabled={isSortPending}
+                  >
+                    <selectedSortOption.Icon className="h-4 w-4" />
+                    {selectedSortOption.label}
+                    <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuRadioGroup
+                    value={selectedSort}
+                    onValueChange={handleSortSelect}
+                  >
+                    {SORT_OPTIONS.map((option) => (
+                      <DropdownMenuRadioItem key={option.value} value={option.value}>
+                        <option.Icon className="h-4 w-4" />
+                        <span className="flex flex-col">
+                          <span>{option.label}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {option.description}
+                          </span>
+                        </span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-            {hasArchivedFeedback && selectedView === "active" ? (
+            {hasArchivedFeedback &&
+            selectedView === "active" &&
+            !(hasCompletedFeedback && hasClosedFeedback) ? (
               <span className="text-xs text-muted-foreground">
-                {hasCompletedFeedback && hasClosedFeedback
-                  ? "Completed and closed items live in separate views to keep this list focused."
-                  : hasCompletedFeedback
-                    ? "Completed items live in a separate view to keep this list focused."
-                    : "Closed items live in a separate view to keep this list focused."}
+                {hasCompletedFeedback
+                  ? "Completed items live in a separate view to keep this list focused."
+                  : "Closed items live in a separate view to keep this list focused."}
               </span>
             ) : null}
           </div>
 
-          {loadingTab === "feedback" || isViewLoading ? (
+          {loadingTab === "feedback" || isViewLoading || isSortLoading ? (
             <FeedbackListSkeleton />
           ) : standardItems.length === 0 ? (
             <EmptyState
@@ -504,7 +616,7 @@ export function PlatformTabs({
           ) : (
             <div className="space-y-4">
               <FeedbackList
-                key={`feedback-${feedbackView}-${standardPagination.page}`}
+                key={`feedback-${feedbackView}-${feedbackSort}-${standardPagination.page}`}
                 items={standardItems}
                 canVote={canVote}
                 detailHrefBase={feedbackDetailBase}

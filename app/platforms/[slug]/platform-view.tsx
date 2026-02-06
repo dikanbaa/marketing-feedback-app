@@ -19,6 +19,7 @@ import { PlatformDescription } from "./platform-description";
 import {
   PlatformTabs,
   type FeedbackItem,
+  type FeedbackSort,
   type FeedbackView,
   type FaqItem,
   type PaginationState,
@@ -35,6 +36,7 @@ type PlatformViewProps = {
     description: string | null;
     color: string | null;
     serviceStatus: PlatformServiceStatus;
+    serviceStatusTitle: string | null;
     serviceStatusMessage: string | null;
   };
   standardFeedbackItems: FeedbackItem[];
@@ -42,6 +44,7 @@ type PlatformViewProps = {
   standardPagination: PaginationState;
   successPagination: PaginationState;
   feedbackView: FeedbackView;
+  feedbackSort: FeedbackSort;
   feedbackCounts: { active: number; completed: number; closed: number };
   canVote: boolean;
   isAdmin?: boolean;
@@ -64,6 +67,7 @@ export function PlatformView({
   standardPagination,
   successPagination,
   feedbackView,
+  feedbackSort,
   feedbackCounts,
   canVote,
   isAdmin,
@@ -84,6 +88,7 @@ export function PlatformView({
   const [isPending, startTransition] = React.useTransition();
   const [optimisticTab, setOptimisticTab] = React.useState<PlatformTabValue>(activeTab);
   const statusConfig = SERVICE_STATUS_STYLES[platform.serviceStatus];
+  const statusTitle = platform.serviceStatusTitle?.trim();
   const statusMessage =
     platform.serviceStatusMessage?.trim() ||
     PLATFORM_SERVICE_STATUS_DESCRIPTIONS[platform.serviceStatus];
@@ -136,6 +141,7 @@ export function PlatformView({
               <span className="text-sm font-semibold">Service status</span>
               <ServiceStatusBadge status={platform.serviceStatus} showIcon={false} />
             </div>
+            {statusTitle ? <div className="text-sm font-semibold">{statusTitle}</div> : null}
             <MarkdownPreview
               content={statusMessage}
               className="text-sm text-inherit prose-a:text-primary prose-p:leading-relaxed prose-p:my-0"
@@ -187,6 +193,7 @@ export function PlatformView({
         standardPagination={standardPagination}
         successPagination={successPagination}
         feedbackView={feedbackView}
+        feedbackSort={feedbackSort}
         feedbackCounts={feedbackCounts}
         canVote={canVote}
         isAdmin={isAdmin}

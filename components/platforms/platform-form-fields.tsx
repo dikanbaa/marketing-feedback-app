@@ -16,6 +16,7 @@ type PlatformFormDefaults = {
   description?: string | null
   userGuideUrl?: string | null
   serviceStatus?: string | null
+  serviceStatusTitle?: string | null
   serviceStatusMessage?: string | null
   color?: string | null
 }
@@ -80,13 +81,24 @@ export function PlatformFormFields({
           Displays at the top of the platform page when not operational.
         </p>
       </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Status title (optional)</label>
+        <Input
+          name="serviceStatusTitle"
+          defaultValue={defaults?.serviceStatusTitle ?? ""}
+          placeholder="Investigating login errors"
+        />
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          Shown above the status message.
+        </p>
+      </div>
       <MarkdownEditor
         name="serviceStatusMessage"
         label="Status message (optional)"
         defaultValue={defaults?.serviceStatusMessage ?? ""}
         placeholder="We are investigating elevated error rates."
         rows={4}
-        description="Shown alongside the status banner. Supports Markdown."
+        description="Shown below the status title in the banner. Supports Markdown."
         previewClassName="prose-a:text-primary prose-p:leading-relaxed"
       />
       <div className="space-y-2">

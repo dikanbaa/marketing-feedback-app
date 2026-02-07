@@ -7,6 +7,17 @@ import { AlertCircle, Check, Lightbulb, Loader2, MessageSquare, Sparkles, Trophy
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CharacterCountField } from "@/components/ui/character-count-field";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { MentionsTextarea } from "@/components/ui/mentions-textarea";
 import { SelectableCardOption } from "@/components/ui/selectable-card-option";
@@ -378,27 +389,53 @@ export function FeedbackForm(props: FeedbackFormProps) {
                 </CardHeader>
                 <CardContent className="space-y-2">
                   {duplicates.map((d, index) => (
-                    <motion.div
-                      key={d.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.1 }}
-                      className="rounded-lg border bg-card p-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Link
-                          className="font-medium text-primary underline-offset-4 hover:underline"
-                          href={`/feedback/${d.id}`}
-                          target="_blank"
-                        >
-                          {d.title}
-                        </Link>
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {(d.confidence * 100).toFixed(0)}% match
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{d.reason}</p>
-                    </motion.div>
+                    <Dialog key={d.id}>
+                      <motion.div
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.1 }}
+                        className="rounded-lg border bg-card p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <DialogTrigger asChild>
+                            <button
+                              type="button"
+                              className="font-medium text-primary underline-offset-4 hover:underline"
+                            >
+                              {d.title}
+                            </button>
+                          </DialogTrigger>
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {(d.confidence * 100).toFixed(0)}% match
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">{d.reason}</p>
+                      </motion.div>
+                      <DialogContent className="sm:max-w-xl">
+                        <DialogHeader>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <DialogTitle className="text-base">{d.title}</DialogTitle>
+                            <span className="text-xs font-medium text-muted-foreground">
+                              {(d.confidence * 100).toFixed(0)}% match
+                            </span>
+                          </div>
+                          <DialogDescription>{d.reason}</DialogDescription>
+                        </DialogHeader>
+                        <div className="max-h-60 overflow-y-auto rounded-md border border-border/60 bg-muted/40 p-3 text-sm text-foreground/90 whitespace-pre-wrap">
+                          {d.description}
+                        </div>
+                        <DialogFooter>
+                          <DialogClose asChild>
+                            <Button type="button" variant="outline">
+                              Close
+                            </Button>
+                          </DialogClose>
+                          <Button asChild>
+                            <Link href={`/feedback/${d.id}`}>Open feedback</Link>
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   ))}
                 </CardContent>
               </Card>

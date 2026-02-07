@@ -7,6 +7,11 @@ import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
 import { LeaderboardClient } from "./leaderboard-client";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Leaderboard",
+};
+
 const LEADERBOARD_LIMIT = 200;
 const BADGE_SHOWCASE_LIMIT = 8;
 

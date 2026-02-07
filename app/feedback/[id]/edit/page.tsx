@@ -8,6 +8,10 @@ import { EditFeedbackForm } from "./edit-form";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Edit Feedback",
+};
+
 export default async function EditFeedbackPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string }>;

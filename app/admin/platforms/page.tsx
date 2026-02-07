@@ -9,6 +9,10 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Admin Platforms",
+};
+
 export default async function AdminPlatformsPage() {
   await requireAdmin();
 

@@ -10,6 +10,10 @@ import { Input } from "@/components/ui/input"
 
 export const dynamic = "force-dynamic"
 
+export const metadata = {
+  title: "Edit FAQ",
+}
+
 export default async function EditPlatformFaqPage(props: {
   params: Promise<{ id: string; faqId: string }>
   searchParams: Promise<{ error?: string }>

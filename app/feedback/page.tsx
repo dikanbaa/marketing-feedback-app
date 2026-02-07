@@ -21,6 +21,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "My Feedback",
+};
+
 const PAGE_SIZE = 20;
 const CLOSED_FEEDBACK_STATUSES: FeedbackStatus[] = [
   "COMPLETED",

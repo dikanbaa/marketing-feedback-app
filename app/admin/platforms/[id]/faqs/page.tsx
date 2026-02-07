@@ -19,6 +19,10 @@ import { FaqList } from "@/components/platforms/faq-list"
 
 export const dynamic = "force-dynamic"
 
+export const metadata = {
+  title: "Platform FAQs",
+}
+
 export default async function PlatformFaqsPage(props: {
   params: Promise<{ id: string }>
   searchParams: Promise<{ error?: string }>

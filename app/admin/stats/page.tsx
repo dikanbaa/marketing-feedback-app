@@ -4,6 +4,10 @@ import { StatsDashboard, type StatsData } from "./stats-dashboard";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Admin Stats",
+};
+
 const RANGE_DAYS = 90;
 const ACTIVITY_FEED_LIMIT = 120;
 const ACTIVITY_EVENT_LIMIT = 60;

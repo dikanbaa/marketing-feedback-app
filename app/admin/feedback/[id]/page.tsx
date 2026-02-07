@@ -13,6 +13,10 @@ import { FeedbackDetail } from "./feedback-detail";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Admin Feedback",
+};
+
 export default async function AdminFeedbackDetailPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string }>;

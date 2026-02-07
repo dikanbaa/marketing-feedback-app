@@ -8,6 +8,7 @@ import type { ClarifyingQuestion } from "@/lib/llm/clarifying-questions";
 export type DuplicateItem = {
   id: string;
   title: string;
+  description: string;
   confidence: number;
   reason: string;
 };

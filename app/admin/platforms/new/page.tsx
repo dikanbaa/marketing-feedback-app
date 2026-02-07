@@ -5,6 +5,10 @@ import { requireAdmin } from "@/lib/authz";
 import { Button } from "@/components/ui/button";
 import { PlatformFormFields } from "@/components/platforms/platform-form-fields";
 
+export const metadata = {
+  title: "New Platform",
+};
+
 export default async function NewPlatformPage(props: {
   searchParams: Promise<{ error?: string }>;
 }) {

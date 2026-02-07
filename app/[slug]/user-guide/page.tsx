@@ -4,6 +4,10 @@ import { getPlatformBySlug } from "@/lib/platforms/queries";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "User Guide",
+};
+
 export default async function PlatformUserGuidePage(props: {
   params: Promise<{ slug: string }>;
 }) {

@@ -10,6 +10,10 @@ import type { FeedbackSort, PlatformTabValue } from "./platform-tabs";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Platform",
+};
+
 const COMPLETED_FEEDBACK_STATUSES: FeedbackStatus[] = [
   "COMPLETED",
   "FIXED",

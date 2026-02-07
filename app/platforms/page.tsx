@@ -7,6 +7,10 @@ import { PlatformsList } from "./platforms-list";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Platforms",
+};
+
 export default async function PlatformsPage() {
   const platforms = await getPlatformsList();
 

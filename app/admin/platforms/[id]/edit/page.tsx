@@ -16,6 +16,10 @@ import { PlatformFormFields } from "@/components/platforms/platform-form-fields"
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Edit Platform",
+};
+
 export default async function EditPlatformPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string }>;

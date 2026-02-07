@@ -37,7 +37,13 @@ export const POST = createAuthedJsonRoute({
         .map((d) => {
           const c = byId.get(d.id);
           if (!c) return null;
-          return { id: d.id, title: c.title, confidence: d.confidence, reason: d.reason };
+          return {
+            id: d.id,
+            title: c.title,
+            description: c.description,
+            confidence: d.confidence,
+            reason: d.reason,
+          };
         })
         .filter(Boolean),
     };

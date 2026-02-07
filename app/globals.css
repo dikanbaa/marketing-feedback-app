@@ -425,16 +425,24 @@ button:active:not(:disabled),
 
 /* Mobile: full 3D menu experience */
 @media (max-width: 767px) {
-  /* Root – dark bg that peeks through when content slides */
+  /* Root – layered gradient that peeks through when content slides */
   .mobile-menu-root {
     position: relative;
     min-height: 100vh;
     min-height: 100dvh;
     overflow-x: clip;
-    background-color: oklch(0.20 0.025 260);
+    background:
+      radial-gradient(ellipse at 20% 45%, oklch(0.24 0.09 260 / 0.5) 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 15%, oklch(0.20 0.07 300 / 0.35) 0%, transparent 45%),
+      radial-gradient(ellipse at 50% 95%, oklch(0.22 0.06 230 / 0.3) 0%, transparent 50%),
+      linear-gradient(160deg, oklch(0.14 0.04 270), oklch(0.19 0.035 252) 50%, oklch(0.15 0.04 275));
   }
   .dark .mobile-menu-root {
-    background-color: oklch(0.08 0.015 260);
+    background:
+      radial-gradient(ellipse at 15% 50%, oklch(0.16 0.12 260 / 0.45) 0%, transparent 50%),
+      radial-gradient(ellipse at 75% 10%, oklch(0.12 0.09 290 / 0.35) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 90%, oklch(0.13 0.07 230 / 0.25) 0%, transparent 45%),
+      linear-gradient(160deg, oklch(0.07 0.035 270), oklch(0.10 0.03 255) 50%, oklch(0.06 0.035 280));
   }
 
   /* Sidebar – fixed behind the content */
@@ -448,7 +456,7 @@ button:active:not(:disabled),
     z-index: 30;
     align-items: center;
     color: #ffffff;
-    text-shadow: 0 0 4px rgba(0, 0, 0, 0.08);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
   }
 
   /* Content pane – slides + scales on open */
@@ -466,9 +474,17 @@ button:active:not(:disabled),
 
   .mobile-menu-content--open {
     transform: translate3d(68%, 0, 0) scale3d(0.88, 0.88, 1);
-    box-shadow: -5px 0 40px rgba(0, 0, 0, 0.25);
+    box-shadow:
+      -8px 0 50px rgba(0, 0, 0, 0.3),
+      0 0 0 1px rgba(255, 255, 255, 0.06);
     border-radius: 12px;
     overflow: hidden;
+  }
+
+  .dark .mobile-menu-content--open {
+    box-shadow:
+      -8px 0 60px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(255, 255, 255, 0.08);
   }
 
   /* Overlay – covers the scaled content so tapping dismisses */

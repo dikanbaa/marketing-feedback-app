@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
+import { MobileMenuShell } from "@/components/mobile-menu";
 import { NextAuthProvider } from "@/app/provider";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -34,12 +35,12 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <NextAuthProvider>
-          <div className="bg-mesh-gradient relative min-h-screen text-foreground transition-colors duration-300">
+          <MobileMenuShell>
             <SiteHeader />
             <main className="mx-auto w-full max-w-5xl px-6 py-10">
               {children}
             </main>
-          </div>
+          </MobileMenuShell>
           <Toaster />
         </NextAuthProvider>
       </body>

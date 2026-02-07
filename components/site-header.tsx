@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSession } from "next-auth/react";
-import { BarChart3, ChevronDown, Layers } from "lucide-react";
+import { BarChart3, ChevronDown, Layers, Menu } from "lucide-react";
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import lightLogo from "@/public/mdy_logo_rgb_black.png";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { loadUnreadCount } from "@/lib/store/slices/notifications-slice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationsDropdown } from "@/components/notifications/notifications-dropdown";
 import { BadgesPopover } from "@/components/badges/badges-popover";
+import { useMobileMenu } from "@/components/mobile-menu";
 
 const navItems = [
   { href: "/platforms", label: "Platforms" },
@@ -38,6 +39,7 @@ export function SiteHeader() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const dispatch = useAppDispatch();
+  const { isOpen: mobileMenuOpen, toggle: toggleMobileMenu } = useMobileMenu();
   const [scrolled, setScrolled] = React.useState(false);
 
   React.useEffect(() => {
@@ -68,7 +70,18 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-6">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-4 md:gap-8">
+          {/* Hamburger – mobile only */}
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-md p-2 text-muted-foreground transition-colors hover:text-foreground md:hidden"
+            onClick={toggleMobileMenu}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
           <Link
             href="/"
             className="group flex items-center gap-3"
@@ -99,7 +112,7 @@ export function SiteHeader() {
             <span className="sr-only">Pulse</span>
           </Link>
 
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="hidden items-center gap-1 text-sm md:flex">
             {navItems.map((item) => (
               <NavLink
                 key={item.href}
@@ -158,17 +171,17 @@ export function SiteHeader() {
             <>
               <BadgesPopover />
               <NotificationsDropdown />
-              <span className="hidden text-sm text-muted-foreground sm:inline">
+              <span className="hidden text-sm text-muted-foreground md:inline">
                 {session.user.name ?? session.user.email}
               </span>
-              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden md:block">
                 <Button asChild variant="secondary" size="sm">
                   <Link href="/logout">Sign out</Link>
                 </Button>
               </motion.div>
             </>
           ) : (
-            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden md:block">
               <Button asChild variant="secondary" size="sm">
                 <Link href="/login">Sign in</Link>
               </Button>

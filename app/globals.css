@@ -404,3 +404,108 @@ button:active:not(:disabled),
 @view-transition {
   navigation: auto;
 }
+
+/* ------------------------------------------------------------------ */
+/* Mobile menu – 3D slide-reveal effect                                */
+/*                                                                     */
+/* On mobile (<md / 768px) the content pane slides right and scales    */
+/* down, revealing a fixed sidebar behind it with staggered item       */
+/* entrance animations.  On desktop everything is inert / hidden.      */
+/* ------------------------------------------------------------------ */
+
+/* Desktop: sidebar and overlay are completely hidden */
+@media (min-width: 768px) {
+  .mobile-menu-sidebar {
+    display: none !important;
+  }
+  .mobile-menu-overlay {
+    display: none !important;
+  }
+}
+
+/* Mobile: full 3D menu experience */
+@media (max-width: 767px) {
+  /* Root – dark bg that peeks through when content slides */
+  .mobile-menu-root {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    background-color: oklch(0.20 0.025 260);
+  }
+  .dark .mobile-menu-root {
+    background-color: oklch(0.08 0.015 260);
+  }
+
+  /* Sidebar – fixed behind the content */
+  .mobile-menu-sidebar {
+    display: flex;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 72%;
+    z-index: 30;
+    align-items: center;
+    color: #ffffff;
+    text-shadow: 0 0 4px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Content pane – slides + scales on open */
+  .mobile-menu-content {
+    position: relative;
+    z-index: 35;
+    transform: scale3d(1, 1, 1);
+    transition:
+      transform 400ms cubic-bezier(0.175, 0.885, 0.335, 1.05),
+      box-shadow 400ms cubic-bezier(0.175, 0.885, 0.335, 1.05),
+      border-radius 400ms cubic-bezier(0.175, 0.885, 0.335, 1.05);
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+
+  .mobile-menu-content--open {
+    transform: translate3d(68%, 0, 0) scale3d(0.88, 0.88, 1);
+    box-shadow: -5px 0 40px rgba(0, 0, 0, 0.25);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* Overlay – covers the scaled content so tapping dismisses */
+  .mobile-menu-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    cursor: pointer;
+    display: none;
+  }
+
+  .mobile-menu-overlay--open {
+    display: block;
+  }
+
+  /* Sidebar items – slide in from the left with staggered delays */
+  .mobile-menu-item {
+    transform: translate3d(-150%, 0, 0);
+    opacity: 0;
+    transition:
+      transform 400ms cubic-bezier(0.175, 0.885, 0.335, 1.05),
+      opacity 300ms ease;
+    backface-visibility: hidden;
+  }
+
+  .mobile-menu-item--visible {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+/* Smaller phones – wider sidebar, more translation */
+@media (max-width: 480px) {
+  .mobile-menu-sidebar {
+    width: 80%;
+  }
+  .mobile-menu-content--open {
+    transform: translate3d(76%, 0, 0) scale3d(0.85, 0.85, 1);
+  }
+}

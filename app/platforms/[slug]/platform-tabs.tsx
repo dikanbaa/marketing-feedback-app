@@ -10,8 +10,10 @@ import {
   Flame,
   Loader2,
   Plus,
+  Search,
   Timer,
   Trophy,
+  X,
 } from "lucide-react"
 import type { FeedbackStatus, FeedbackType } from "@prisma/client"
 
@@ -23,6 +25,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/ui/empty-state"
+import { Input } from "@/components/ui/input"
 import { ErrorMessage } from "@/components/ui/error-message"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -130,6 +133,76 @@ function formatReleaseDate(value?: string | null) {
     day: "numeric",
     year: "numeric",
   }).format(new Date(parsed))
+}
+
+function FeedbackSearchInput({
+  value,
+  onChange,
+  isPending,
+  placeholder = "Search feedback...",
+}: {
+  value: string
+  onChange: (value: string) => void
+  isPending: boolean
+  placeholder?: string
+}) {
+  const [localValue, setLocalValue] = React.useState(value)
+  const timerRef = React.useRef<number>(0)
+
+  React.useEffect(() => {
+    setLocalValue(value)
+  }, [value])
+
+  React.useEffect(() => () => window.clearTimeout(timerRef.current), [])
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.value
+    setLocalValue(next)
+    window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => onChange(next), 300)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault()
+      window.clearTimeout(timerRef.current)
+      onChange(e.currentTarget.value)
+    }
+  }
+
+  const handleClear = () => {
+    setLocalValue("")
+    window.clearTimeout(timerRef.current)
+    onChange("")
+  }
+
+  return (
+    <div className="relative w-48 lg:w-56">
+      {isPending ? (
+        <Loader2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-muted-foreground" />
+      ) : (
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+      )}
+      <Input
+        type="text"
+        placeholder={placeholder}
+        value={localValue}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        className="h-9 pl-8 pr-8 text-sm"
+      />
+      {localValue ? (
+        <button
+          type="button"
+          onClick={handleClear}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <X className="h-3.5 w-3.5" />
+          <span className="sr-only">Clear search</span>
+        </button>
+      ) : null}
+    </div>
+  )
 }
 
 function FeedbackPagination({
@@ -296,6 +369,7 @@ export function PlatformTabs({
   canMarkReleaseRead,
   platformSlug,
   manageFaqsHref,
+  searchQuery,
   loadedValue,
   isLoading,
   value,
@@ -319,6 +393,7 @@ export function PlatformTabs({
   canMarkReleaseRead: boolean
   platformSlug: string
   manageFaqsHref?: string
+  searchQuery: string
   loadedValue?: PlatformTabValue
   isLoading?: boolean
   value?: PlatformTabValue
@@ -397,6 +472,22 @@ export function PlatformTabs({
     setOptimisticSort(feedbackSort)
   }, [feedbackSort])
 
+  const [isSearchPending, startSearchTransition] = React.useTransition()
+
+  const handleSearchChange = (nextQuery: string) => {
+    startSearchTransition(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (nextQuery.trim()) {
+        params.set("q", nextQuery.trim())
+      } else {
+        params.delete("q")
+      }
+      params.delete("page")
+      const queryString = params.toString()
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+    })
+  }
+
   const handleFeedbackViewChange = (nextView: FeedbackView) => {
     if (nextView === optimisticView) return
     setOptimisticView(nextView)
@@ -448,54 +539,57 @@ export function PlatformTabs({
 
       <TabsContent value="feedback">
         <div className="space-y-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1 rounded-lg border bg-card p-1">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={selectedView === "active" ? "secondary" : "ghost"}
-                    onClick={() => handleFeedbackViewChange("active")}
-                    className="gap-2"
-                  >
-                    Active
-                    <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                      {feedbackCounts.active}
-                    </Badge>
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={selectedView === "completed" ? "secondary" : "ghost"}
-                    onClick={() => handleFeedbackViewChange("completed")}
-                    className="gap-2"
-                  >
-                    Completed
-                    <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                      {feedbackCounts.completed}
-                    </Badge>
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={selectedView === "closed" ? "secondary" : "ghost"}
-                    onClick={() => handleFeedbackViewChange("closed")}
-                    className="gap-2"
-                  >
-                    Closed
-                    <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                      {feedbackCounts.closed}
-                    </Badge>
-                  </Button>
-                </div>
-                {isViewLoading || isViewPending || isSortLoading || isSortPending ? (
-                  <span className="inline-flex items-center text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span className="sr-only">Updating</span>
-                  </span>
-                ) : null}
-              </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-1 rounded-lg border bg-card p-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={selectedView === "active" ? "secondary" : "ghost"}
+                onClick={() => handleFeedbackViewChange("active")}
+                className="gap-2"
+              >
+                Active
+                <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                  {feedbackCounts.active}
+                </Badge>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={selectedView === "completed" ? "secondary" : "ghost"}
+                onClick={() => handleFeedbackViewChange("completed")}
+                className="gap-2"
+              >
+                Completed
+                <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                  {feedbackCounts.completed}
+                </Badge>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={selectedView === "closed" ? "secondary" : "ghost"}
+                onClick={() => handleFeedbackViewChange("closed")}
+                className="gap-2"
+              >
+                Closed
+                <Badge variant="secondary" className="h-5 px-2 text-[11px]">
+                  {feedbackCounts.closed}
+                </Badge>
+              </Button>
+            </div>
+            {isViewLoading || isViewPending || isSortLoading || isSortPending ? (
+              <span className="inline-flex items-center text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span className="sr-only">Updating</span>
+              </span>
+            ) : null}
+            <div className="ml-auto flex items-center gap-2">
+              <FeedbackSearchInput
+                value={searchQuery}
+                onChange={handleSearchChange}
+                isPending={isSearchPending}
+              />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -535,79 +629,95 @@ export function PlatformTabs({
           {loadingTab === "feedback" || isViewLoading || isSortLoading ? (
             <FeedbackListSkeleton />
           ) : standardItems.length === 0 ? (
-            <EmptyState
-              icon={Plus}
-              description={
-                isCompletedView
-                  ? "No completed feedback yet."
-                  : isClosedView
-                    ? "No closed feedback yet."
-                    : hasArchivedFeedback
-                      ? "No active feedback right now."
-                      : "No feedback yet. Be the first to submit an idea."
-              }
-              actions={
-                isCompletedView || isClosedView ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => handleFeedbackViewChange("active")}
-                    >
-                      Back to active
-                    </Button>
-                    {isCompletedView && hasClosedFeedback ? (
+            searchQuery ? (
+              <EmptyState
+                icon={Search}
+                description={`No feedback matching \u201c${searchQuery}\u201d`}
+                actions={
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => handleSearchChange("")}
+                  >
+                    Clear search
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={Plus}
+                description={
+                  isCompletedView
+                    ? "No completed feedback yet."
+                    : isClosedView
+                      ? "No closed feedback yet."
+                      : hasArchivedFeedback
+                        ? "No active feedback right now."
+                        : "No feedback yet. Be the first to submit an idea."
+                }
+                actions={
+                  isCompletedView || isClosedView ? (
+                    <>
                       <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => handleFeedbackViewChange("closed")}
+                        onClick={() => handleFeedbackViewChange("active")}
                       >
-                        View closed
+                        Back to active
                       </Button>
-                    ) : null}
-                    {isClosedView && hasCompletedFeedback ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => handleFeedbackViewChange("completed")}
-                      >
-                        View completed
+                      {isCompletedView && hasClosedFeedback ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleFeedbackViewChange("closed")}
+                        >
+                          View closed
+                        </Button>
+                      ) : null}
+                      {isClosedView && hasCompletedFeedback ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleFeedbackViewChange("completed")}
+                        >
+                          View completed
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild variant="elegant">
+                        <Link href={`/platforms/${platformSlug}/submit`}>
+                          Submit feedback
+                        </Link>
                       </Button>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <Button asChild variant="elegant">
-                      <Link href={`/platforms/${platformSlug}/submit`}>
-                        Submit feedback
-                      </Link>
-                    </Button>
-                    {hasCompletedFeedback ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => handleFeedbackViewChange("completed")}
-                      >
-                        View completed
-                      </Button>
-                    ) : null}
-                    {hasClosedFeedback ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => handleFeedbackViewChange("closed")}
-                      >
-                        View closed
-                      </Button>
-                    ) : null}
-                  </>
-                )
-              }
-            />
+                      {hasCompletedFeedback ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleFeedbackViewChange("completed")}
+                        >
+                          View completed
+                        </Button>
+                      ) : null}
+                      {hasClosedFeedback ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleFeedbackViewChange("closed")}
+                        >
+                          View closed
+                        </Button>
+                      ) : null}
+                    </>
+                  )
+                }
+              />
+            )
           ) : (
             <div className="space-y-4">
               <FeedbackList
-                key={`feedback-${feedbackView}-${feedbackSort}-${standardPagination.page}`}
+                key={`feedback-${feedbackView}-${feedbackSort}-${standardPagination.page}-${searchQuery}`}
                 items={standardItems}
                 canVote={canVote}
                 detailHrefBase={feedbackDetailBase}
@@ -624,33 +734,59 @@ export function PlatformTabs({
       </TabsContent>
 
       <TabsContent value="success">
-        {loadingTab === "success" ? (
-          <FeedbackListSkeleton variant="success" />
-        ) : successItems.length === 0 ? (
-          <EmptyState
-            icon={Trophy}
-            description="Celebrate wins and share what’s working well."
-            actions={
-              <Button asChild variant="elegant">
-                <Link href={`/platforms/${platformSlug}/submit?type=success`}>
-                  Share a success
-                </Link>
-              </Button>
-            }
-          />
-        ) : (
-          <div className="space-y-4">
-            <FeedbackList
-              key={`success-${successPagination.page}`}
-              items={successItems}
-              canVote={canVote}
-              detailHrefBase={feedbackDetailBase}
-              currentUserId={currentUserId}
-              variant="success"
+        <div className="space-y-4">
+          <div className="flex items-center">
+            <FeedbackSearchInput
+              value={searchQuery}
+              onChange={handleSearchChange}
+              isPending={isSearchPending}
+              placeholder="Search success stories..."
             />
-            <FeedbackPagination pagination={successPagination} tabValue="success" />
           </div>
-        )}
+          {loadingTab === "success" ? (
+            <FeedbackListSkeleton variant="success" />
+          ) : successItems.length === 0 ? (
+            searchQuery ? (
+              <EmptyState
+                icon={Search}
+                description={`No success stories matching \u201c${searchQuery}\u201d`}
+                actions={
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => handleSearchChange("")}
+                  >
+                    Clear search
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={Trophy}
+                description="Celebrate wins and share what's working well."
+                actions={
+                  <Button asChild variant="elegant">
+                    <Link href={`/platforms/${platformSlug}/submit?type=success`}>
+                      Share a success
+                    </Link>
+                  </Button>
+                }
+              />
+            )
+          ) : (
+            <>
+              <FeedbackList
+                key={`success-${successPagination.page}-${searchQuery}`}
+                items={successItems}
+                canVote={canVote}
+                detailHrefBase={feedbackDetailBase}
+                currentUserId={currentUserId}
+                variant="success"
+              />
+              <FeedbackPagination pagination={successPagination} tabValue="success" />
+            </>
+          )}
+        </div>
       </TabsContent>
 
       <TabsContent value="release-notes">

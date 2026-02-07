@@ -28,6 +28,7 @@ export default async function PlatformPage(props: {
     page?: string | string[];
     view?: string | string[];
     sort?: string | string[];
+    q?: string | string[];
   }>;
 }) {
   const { slug } = await props.params;
@@ -44,6 +45,10 @@ export default async function PlatformPage(props: {
   const sortParam = Array.isArray(resolvedSearchParams?.sort)
     ? resolvedSearchParams?.sort[0]
     : resolvedSearchParams?.sort;
+  const qParam = Array.isArray(resolvedSearchParams?.q)
+    ? resolvedSearchParams?.q[0]
+    : resolvedSearchParams?.q;
+  const searchQuery = typeof qParam === "string" ? qParam.trim() : "";
   const activeTab: PlatformTabValue =
     tabParam === "feedback" ||
     tabParam === "success" ||
@@ -84,9 +89,19 @@ export default async function PlatformPage(props: {
   const shouldLoadFaqs = activeTab === "faqs";
   const shouldLoadReleaseNotes = activeTab === "release-notes";
 
+  const searchCondition: Prisma.FeedbackWhereInput = searchQuery
+    ? {
+        OR: [
+          { title: { contains: searchQuery, mode: "insensitive" } },
+          { description: { contains: searchQuery, mode: "insensitive" } },
+        ],
+      }
+    : {};
+
   const standardBaseWhere: Prisma.FeedbackWhereInput = {
     platformId: platform.id,
     type: { not: "SUCCESS" },
+    ...searchCondition,
   };
   const activeFeedbackWhere: Prisma.FeedbackWhereInput = {
     ...standardBaseWhere,
@@ -107,7 +122,7 @@ export default async function PlatformPage(props: {
       prisma.feedback.count({ where: completedFeedbackWhere }),
       prisma.feedback.count({ where: closedFeedbackWhere }),
       prisma.feedback.count({
-        where: { platformId: platform.id, type: "SUCCESS" },
+        where: { platformId: platform.id, type: "SUCCESS", ...searchCondition },
       }),
       shouldLoadFaqs
         ? prisma.platformFaq.findMany({
@@ -135,7 +150,7 @@ export default async function PlatformPage(props: {
   const page = Math.min(requestedPage, pageCount);
   const feedbackWhere: Prisma.FeedbackWhereInput =
     activeTab === "success"
-      ? { platformId: platform.id, type: "SUCCESS" }
+      ? { platformId: platform.id, type: "SUCCESS", ...searchCondition }
       : feedbackView === "completed"
         ? completedFeedbackWhere
         : feedbackView === "closed"
@@ -267,6 +282,7 @@ export default async function PlatformPage(props: {
       releaseNoteErrors={releaseNoteErrors}
       releaseReadIds={releaseReadIds}
       canMarkReleaseRead={!!session?.user}
+      searchQuery={searchQuery}
       activeTab={activeTab}
       manageFaqsHref={
         session?.user.role === "ADMIN"

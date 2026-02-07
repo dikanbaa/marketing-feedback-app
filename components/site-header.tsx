@@ -6,9 +6,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSession } from "next-auth/react";
+import { BarChart3, ChevronDown, Layers } from "lucide-react";
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import lightLogo from "@/public/mdy_logo_rgb_black.png";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAppDispatch } from "@/lib/store/hooks";
 import { loadUnreadCount } from "@/lib/store/slices/notifications-slice";
@@ -22,7 +29,10 @@ const navItems = [
 ];
 
 const userNavItem = { href: "/feedback", label: "My Feedback" };
-const adminNavItem = { href: "/admin", label: "Admin" };
+const adminMenuItems = [
+  { href: "/admin/platforms", label: "Platforms", icon: Layers },
+  { href: "/admin/stats", label: "Engagement", icon: BarChart3 },
+];
 
 export function SiteHeader() {
   const { data: session } = useSession();
@@ -43,6 +53,7 @@ export function SiteHeader() {
   }, [dispatch, session?.user?.id, pathname]);
 
   const isAdmin = session?.user?.role === "ADMIN";
+  const isAdminActive = pathname.startsWith("/admin");
 
   return (
     <motion.header
@@ -104,12 +115,39 @@ export function SiteHeader() {
               </NavLink>
             ) : null}
             {isAdmin && (
-              <NavLink
-                href={adminNavItem.href}
-                isActive={pathname.startsWith(adminNavItem.href)}
-              >
-                {adminNavItem.label}
-              </NavLink>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(
+                      "relative flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors duration-200",
+                      isAdminActive
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <span>Admin</span>
+                    <ChevronDown className="h-4 w-4 opacity-70" />
+                    {isAdminActive && (
+                      <motion.div
+                        layoutId="activeNav"
+                        className="absolute inset-x-1 -bottom-[1px] h-0.5 rounded-full bg-primary"
+                        transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                      />
+                    )}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-[180px]">
+                  {adminMenuItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild className="cursor-pointer">
+                      <Link href={item.href}>
+                        <item.icon className="h-4 w-4 text-muted-foreground" />
+                        {item.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </nav>
         </div>

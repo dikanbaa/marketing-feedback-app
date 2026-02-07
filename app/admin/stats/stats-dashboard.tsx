@@ -454,7 +454,7 @@ export function StatsDashboard({ data }: { data: StatsData }) {
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
               <BarChart3 className="h-5 w-5 text-primary" />
             </div>
-            <h1 className="text-3xl font-bold tracking-tight">Stats</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Engagement</h1>
           </div>
           <p className="text-muted-foreground">
             Platform utilization, engagement, and feedback momentum.

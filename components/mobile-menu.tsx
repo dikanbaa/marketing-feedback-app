@@ -128,11 +128,23 @@ function MobileMenuSidebar() {
   const pathname = usePathname();
   const { isOpen, close } = useMobileMenu();
   const isAdmin = session?.user?.role === "ADMIN";
+  const [optimisticHref, setOptimisticHref] = React.useState<string | null>(null);
+
+  // Reset optimistic state once navigation completes
+  React.useEffect(() => {
+    setOptimisticHref(null);
+  }, [pathname]);
 
   const delay = (i: number) => ({ transitionDelay: `${i * 40}ms` });
 
+  const activePath = optimisticHref ?? pathname;
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+    href === "/" ? activePath === "/" : activePath.startsWith(href);
+
+  const handleNav = (href: string) => {
+    setOptimisticHref(href);
+    close();
+  };
 
   const linkCls = (active: boolean) =>
     cn(
@@ -177,7 +189,7 @@ function MobileMenuSidebar() {
               <li key={item.href} className={itemCls} style={delay(i)}>
                 <Link
                   href={item.href}
-                  onClick={close}
+                  onClick={() => handleNav(item.href)}
                   tabIndex={isOpen ? 0 : -1}
                   className={linkCls(isActive(item.href))}
                 >
@@ -192,7 +204,7 @@ function MobileMenuSidebar() {
             <li className={itemCls} style={delay(idx++)}>
               <Link
                 href={userNavItem.href}
-                onClick={close}
+                onClick={() => handleNav(userNavItem.href)}
                 tabIndex={isOpen ? 0 : -1}
                 className={linkCls(isActive(userNavItem.href))}
               >
@@ -218,7 +230,7 @@ function MobileMenuSidebar() {
                   <li key={item.href} className={itemCls} style={delay(i)}>
                     <Link
                       href={item.href}
-                      onClick={close}
+                      onClick={() => handleNav(item.href)}
                       tabIndex={isOpen ? 0 : -1}
                       className={linkCls(isActive(item.href))}
                     >

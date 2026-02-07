@@ -44,6 +44,12 @@ export function SiteHeader() {
   const dispatch = useAppDispatch();
   const { isOpen: mobileMenuOpen, toggle: toggleMobileMenu } = useMobileMenu();
   const [scrolled, setScrolled] = React.useState(false);
+  const [optimisticHref, setOptimisticHref] = React.useState<string | null>(null);
+
+  // Reset optimistic state once navigation completes
+  React.useEffect(() => {
+    setOptimisticHref(null);
+  }, [pathname]);
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -58,7 +64,8 @@ export function SiteHeader() {
   }, [dispatch, session?.user?.id, pathname]);
 
   const isAdmin = session?.user?.role === "ADMIN";
-  const isAdminActive = pathname.startsWith("/admin");
+  const activePath = optimisticHref ?? pathname;
+  const isAdminActive = activePath.startsWith("/admin");
 
   return (
     <motion.header
@@ -121,13 +128,18 @@ export function SiteHeader() {
               <NavLink
                 key={item.href}
                 href={item.href}
-                isActive={pathname.startsWith(item.href)}
+                isActive={activePath.startsWith(item.href)}
+                onClick={() => setOptimisticHref(item.href)}
               >
                 {item.label}
               </NavLink>
             ))}
             {session?.user ? (
-              <NavLink href={userNavItem.href} isActive={pathname === userNavItem.href}>
+              <NavLink
+                href={userNavItem.href}
+                isActive={activePath === userNavItem.href}
+                onClick={() => setOptimisticHref(userNavItem.href)}
+              >
                 {userNavItem.label}
               </NavLink>
             ) : null}
@@ -157,7 +169,7 @@ export function SiteHeader() {
                 <DropdownMenuContent align="start" className="min-w-[180px]">
                   {adminMenuItems.map((item) => (
                     <DropdownMenuItem key={item.href} asChild className="cursor-pointer">
-                      <Link href={item.href}>
+                      <Link href={item.href} onClick={() => setOptimisticHref(item.href)}>
                         <item.icon className="h-4 w-4 text-muted-foreground" />
                         {item.label}
                       </Link>
@@ -241,15 +253,18 @@ function getInitials(name?: string | null, email?: string | null): string {
 function NavLink({
   href,
   isActive,
+  onClick,
   children,
 }: {
   href: string;
   isActive: boolean;
+  onClick?: () => void;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={cn(
         "relative px-3 py-2 text-sm font-medium transition-colors duration-200",
         isActive

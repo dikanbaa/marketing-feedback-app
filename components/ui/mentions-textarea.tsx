@@ -29,6 +29,13 @@ type MentionOption = {
   name: string;
 };
 
+/* ------------------------------------------------------------------ */
+/* Module-level cache for the user list (persists across mounts)       */
+/* ------------------------------------------------------------------ */
+let cachedUsers: MentionOption[] | null = null;
+let cacheTimestamp = 0;
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 const VALUE_SEPARATOR = "::";
 
 function buildMentionValue(option: MentionOption) {
@@ -76,6 +83,13 @@ export function MentionsTextarea({
   }, [inputValue, value]);
 
   React.useEffect(() => {
+    // Return cached users immediately if the cache is still fresh
+    if (cachedUsers && Date.now() - cacheTimestamp < CACHE_TTL) {
+      setOptions(cachedUsers);
+      setStatus("idle");
+      return;
+    }
+
     let isActive = true;
     const controller = new AbortController();
 
@@ -103,6 +117,9 @@ export function MentionsTextarea({
               })
               .filter((option): option is MentionOption => Boolean(option))
           : [];
+        // Populate the module-level cache
+        cachedUsers = nextOptions;
+        cacheTimestamp = Date.now();
         setOptions(nextOptions);
         setStatus("idle");
       } catch {

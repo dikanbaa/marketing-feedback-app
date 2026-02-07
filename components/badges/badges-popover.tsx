@@ -291,7 +291,7 @@ export function BadgesPopover() {
   )
 }
 
-function BadgeTile({ badge }: { badge: BadgeProgress }) {
+const BadgeTile = React.memo(function BadgeTile({ badge }: { badge: BadgeProgress }) {
   const Icon = BADGE_ICONS[badge.key]
   const tone = getBadgeTone(badge.key)
   const currentValue = Math.max(0, badge.currentValue ?? 0)
@@ -359,7 +359,7 @@ function BadgeTile({ badge }: { badge: BadgeProgress }) {
       </div>
     </TiltCard>
   )
-}
+});
 
 function BadgesSkeleton() {
   return (

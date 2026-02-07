@@ -18,7 +18,7 @@ import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
 import { useFetchOnOpen } from "@/lib/use-fetch-on-open";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
-import { selectUnreadCount, setUnreadCount } from "@/lib/store/slices/notifications-slice";
+import { selectUnreadCount, setUnreadCount, setLastFetchedAt } from "@/lib/store/slices/notifications-slice";
 import type { BadgeKey } from "@prisma/client";
 
 type ApiNotification = {
@@ -92,6 +92,8 @@ export function NotificationsDropdown() {
       if (typeof data.unreadCount === "number") {
         dispatch(setUnreadCount(data.unreadCount));
       }
+      // Sync the fetch timestamp so the header's loadUnreadCount respects the dedup window
+      dispatch(setLastFetchedAt(Date.now()));
       setStatus("idle");
     } catch {
       setStatus("error");
@@ -267,7 +269,7 @@ function NotificationsSkeleton() {
   );
 }
 
-function NotificationRow({
+const NotificationRow = React.memo(function NotificationRow({
   notification,
   onDismiss,
   onMarkRead,
@@ -490,4 +492,4 @@ function NotificationRow({
       </div>
     </div>
   );
-}
+});

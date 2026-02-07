@@ -530,15 +530,6 @@ export function PlatformTabs({
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            {hasArchivedFeedback &&
-            selectedView === "active" &&
-            !(hasCompletedFeedback && hasClosedFeedback) ? (
-              <span className="text-xs text-muted-foreground">
-                {hasCompletedFeedback
-                  ? "Completed items live in a separate view to keep this list focused."
-                  : "Closed items live in a separate view to keep this list focused."}
-              </span>
-            ) : null}
           </div>
 
           {loadingTab === "feedback" || isViewLoading || isSortLoading ? (

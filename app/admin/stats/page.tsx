@@ -106,20 +106,22 @@ export default async function AdminStatsPage() {
     prisma.feedback.findMany({
       select: {
         platformId: true,
+        status: true,
+        type: true,
         _count: { select: { votes: true, comments: true, watchers: true } },
       },
     }),
     prisma.feedback.findMany({
       where: { createdAt: { gte: startDate } },
-      select: { createdAt: true, authorId: true },
+      select: { createdAt: true, authorId: true, platformId: true },
     }),
     prisma.vote.findMany({
       where: { createdAt: { gte: startDate } },
-      select: { createdAt: true, userId: true },
+      select: { createdAt: true, userId: true, feedback: { select: { platformId: true } } },
     }),
     prisma.comment.findMany({
       where: { createdAt: { gte: startDate } },
-      select: { createdAt: true, userId: true },
+      select: { createdAt: true, userId: true, feedback: { select: { platformId: true } } },
     }),
     prisma.feedback.findMany({
       where: { createdAt: { gte: activityStartDate } },
@@ -222,6 +224,77 @@ export default async function AdminStatsPage() {
   }
 
   const activitySeries = dateKeys.map((date) => activityMap.get(date)!);
+
+  // ── Per-platform data for client-side filtering ──────────────────
+  const platformIdToSlug = new Map(platforms.map((p) => [p.id, p.slug]));
+
+  const platformSeriesMaps = new Map<
+    string,
+    Map<string, { date: string; feedback: number; votes: number; comments: number }>
+  >();
+  for (const platform of platforms) {
+    platformSeriesMaps.set(
+      platform.slug,
+      new Map(dateKeys.map((d) => [d, { date: d, feedback: 0, votes: 0, comments: 0 }]))
+    );
+  }
+  for (const event of feedbackEvents) {
+    const slug = platformIdToSlug.get(event.platformId);
+    if (slug) {
+      const entry = platformSeriesMaps.get(slug)?.get(toDateKey(event.createdAt));
+      if (entry) entry.feedback += 1;
+    }
+  }
+  for (const event of voteEvents) {
+    const slug = platformIdToSlug.get(event.feedback.platformId);
+    if (slug) {
+      const entry = platformSeriesMaps.get(slug)?.get(toDateKey(event.createdAt));
+      if (entry) entry.votes += 1;
+    }
+  }
+  for (const event of commentEvents) {
+    const slug = platformIdToSlug.get(event.feedback.platformId);
+    if (slug) {
+      const entry = platformSeriesMaps.get(slug)?.get(toDateKey(event.createdAt));
+      if (entry) entry.comments += 1;
+    }
+  }
+  const activitySeriesByPlatform: Record<string, typeof activitySeries> = {};
+  for (const [slug, seriesMap] of platformSeriesMaps) {
+    activitySeriesByPlatform[slug] = dateKeys.map((d) => seriesMap.get(d)!);
+  }
+
+  // Per-platform status & type distributions
+  const pStatusMap = new Map<string, Map<string, number>>();
+  const pTypeMap = new Map<string, Map<string, number>>();
+  for (const item of feedbackEngagement) {
+    const slug = platformIdToSlug.get(item.platformId);
+    if (!slug) continue;
+    if (!pStatusMap.has(slug)) pStatusMap.set(slug, new Map());
+    const sm = pStatusMap.get(slug)!;
+    sm.set(item.status, (sm.get(item.status) ?? 0) + 1);
+    if (!pTypeMap.has(slug)) pTypeMap.set(slug, new Map());
+    const tm = pTypeMap.get(slug)!;
+    tm.set(item.type, (tm.get(item.type) ?? 0) + 1);
+  }
+  const feedbackStatusByPlatform: Record<string, typeof feedbackStatus> = {};
+  for (const [slug, countMap] of pStatusMap) {
+    feedbackStatusByPlatform[slug] = STATUS_META.map((m) => ({
+      status: m.key,
+      label: m.label,
+      color: m.color,
+      count: countMap.get(m.key) ?? 0,
+    }));
+  }
+  const feedbackTypeByPlatform: Record<string, typeof feedbackType> = {};
+  for (const [slug, countMap] of pTypeMap) {
+    feedbackTypeByPlatform[slug] = TYPE_META.map((m) => ({
+      type: m.key,
+      label: m.label,
+      color: m.color,
+      count: countMap.get(m.key) ?? 0,
+    }));
+  }
 
   const activityFeed: StatsData["activityFeed"] = [
     ...recentFeedback.map((item): ActivityEvent => ({
@@ -480,6 +553,9 @@ export default async function AdminStatsPage() {
       start: dateKeys[0],
       end: dateKeys[dateKeys.length - 1],
     },
+    activitySeriesByPlatform,
+    feedbackStatusByPlatform,
+    feedbackTypeByPlatform,
   };
 
   return <StatsDashboard data={data} />;

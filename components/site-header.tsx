@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSession } from "next-auth/react";
-import { BarChart3, ChevronDown, Layers, Menu } from "lucide-react";
+import { BarChart3, ChevronDown, Layers, LogOut, Menu } from "lucide-react";
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import lightLogo from "@/public/mdy_logo_rgb_black.png";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useAppDispatch } from "@/lib/store/hooks";
 import { loadUnreadCount } from "@/lib/store/slices/notifications-slice";
@@ -84,16 +87,17 @@ export function SiteHeader() {
 
           <Link
             href="/"
-            className="group flex items-center gap-3"
+            className="group flex shrink-0 items-center gap-3"
             aria-label="Pulse home"
           >
             <motion.div
+              className="relative flex w-[140px] items-center"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               transition={{ type: "spring", stiffness: 400, damping: 25 }}
             >
               <Image
-                className="h-auto w-[140px] transition-opacity duration-200 group-hover:opacity-80 sm:w-[160px] dark:hidden"
+                className="h-auto w-full transition-opacity duration-200 group-hover:opacity-80 dark:hidden"
                 src={lightLogo}
                 alt="Moody's logo"
                 width={200}
@@ -101,7 +105,7 @@ export function SiteHeader() {
                 priority
               />
               <Image
-                className="hidden h-auto w-[140px] transition-opacity duration-200 group-hover:opacity-80 sm:w-[160px] dark:block"
+                className="hidden h-auto w-full transition-opacity duration-200 group-hover:opacity-80 dark:block"
                 src={darkLogo}
                 alt="Moody's logo"
                 width={200}
@@ -171,14 +175,43 @@ export function SiteHeader() {
             <>
               <BadgesPopover />
               <NotificationsDropdown />
-              <span className="hidden text-sm text-muted-foreground md:inline">
-                {session.user.name ?? session.user.email}
-              </span>
-              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden md:block">
-                <Button asChild variant="secondary" size="sm">
-                  <Link href="/logout">Sign out</Link>
-                </Button>
-              </motion.div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <motion.button
+                    type="button"
+                    className="hidden items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <Avatar className="size-8 ring-2 ring-border/60 transition-all duration-200 hover:ring-primary/40">
+                      <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+                        {getInitials(session.user.name, session.user.email)}
+                      </AvatarFallback>
+                    </Avatar>
+                  </motion.button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col gap-1">
+                      <p className="text-sm font-medium leading-none">
+                        {session.user.name ?? "User"}
+                      </p>
+                      {session.user.email && (
+                        <p className="text-xs leading-none text-muted-foreground">
+                          {session.user.email}
+                        </p>
+                      )}
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild className="cursor-pointer">
+                    <Link href="/logout">
+                      <LogOut className="h-4 w-4 text-muted-foreground" />
+                      Sign out
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           ) : (
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="hidden md:block">
@@ -191,6 +224,18 @@ export function SiteHeader() {
       </div>
     </motion.header>
   );
+}
+
+function getInitials(name?: string | null, email?: string | null): string {
+  if (name) {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name[0].toUpperCase();
+  }
+  if (email) return email[0].toUpperCase();
+  return "?";
 }
 
 function NavLink({

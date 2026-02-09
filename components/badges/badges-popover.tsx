@@ -311,7 +311,7 @@ const BadgeTile = React.memo(function BadgeTile({ badge }: { badge: BadgeProgres
     >
       <div
         className={cn(
-          "group relative flex h-20 items-center justify-center overflow-hidden rounded-xl border p-2 transition-shadow",
+          "group relative flex h-24 items-center justify-center overflow-hidden rounded-xl border p-2 transition-shadow",
           badge.earned
             ? cn(tone.container, "shadow-sm hover:shadow-md")
             : "border-dashed bg-muted/20 text-muted-foreground/70"
@@ -331,12 +331,17 @@ const BadgeTile = React.memo(function BadgeTile({ badge }: { badge: BadgeProgres
             weight="duotone"
           />
         </div>
-        <div className="pointer-events-none absolute inset-0 flex translate-y-1 flex-col justify-end gap-1 rounded-xl bg-background/90 px-2 pb-2 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-hover:backdrop-blur-sm">
-          <div className="text-[11px] font-semibold text-foreground">
-            {badge.title}
+        <div className="pointer-events-none absolute inset-0 flex translate-y-1 flex-col justify-center gap-2.5 rounded-xl bg-background/90 px-3 py-3 opacity-0 backdrop-blur-none transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-hover:backdrop-blur-sm">
+          <div>
+            <div className="text-xs font-semibold leading-snug text-foreground">
+              {badge.title}
+            </div>
+            <div className="mt-0.5 text-[10px] leading-tight text-muted-foreground/80">
+              {badge.earned ? "Earned" : "In progress"}
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-[9px] text-muted-foreground">
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted/70">
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted/70">
               <motion.div
                 initial={false}
                 animate={{ width: `${progress * 100}%` }}
@@ -351,9 +356,6 @@ const BadgeTile = React.memo(function BadgeTile({ badge }: { badge: BadgeProgres
               {Math.min(currentValue, threshold)}/{threshold}
             </span>
           </div>
-          <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-            {badge.earned ? "Earned" : "In progress"}
-          </div>
         </div>
         <span className="sr-only">{badge.description}</span>
       </div>
@@ -367,7 +369,7 @@ function BadgesSkeleton() {
       {Array.from({ length: 9 }).map((_, index) => (
         <div
           key={index}
-          className="flex h-20 items-center justify-center rounded-xl border border-border/60 bg-card/60 p-2"
+          className="flex h-24 items-center justify-center rounded-xl border border-border/60 bg-card/60 p-2"
         >
           <Skeleton className="h-10 w-10 rounded-full" />
         </div>

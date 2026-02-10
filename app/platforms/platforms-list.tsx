@@ -41,9 +41,9 @@ export function PlatformsList({ platforms }: { platforms: Platform[] }) {
       className="grid gap-4 sm:grid-cols-2"
     >
       {platforms.map((platform) => (
-        <motion.div key={platform.id} variants={itemVariants}>
-          <Link href={`/platforms/${platform.slug}`} className="group block">
-            <div className="relative overflow-hidden rounded-xl border bg-card p-6 transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
+        <motion.div key={platform.id} variants={itemVariants} className="h-full">
+          <Link href={`/platforms/${platform.slug}`} className="group block h-full">
+            <div className="relative h-full overflow-hidden rounded-xl border bg-card p-6 transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
               {/* Gradient overlay on hover */}
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
               

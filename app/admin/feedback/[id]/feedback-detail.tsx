@@ -576,6 +576,7 @@ export function FeedbackDetail({
               <option value="FIXED">Fixed</option>
               <option value="SHIPPED">Shipped</option>
               <option value="DECLINED">Will Not Implement</option>
+              <option value="NOT_A_BUG">Expected Behavior</option>
             </select>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -8,6 +8,7 @@ import {
   Clock,
   Eye,
   Rocket,
+  ShieldCheck,
   Wrench,
   XCircle,
 } from "lucide-react";
@@ -72,6 +73,12 @@ const STATUS_CONFIG: Record<
     icon: XCircle,
     className: "text-status-declined",
     bgClassName: "bg-status-declined/10 border-status-declined/20",
+  },
+  NOT_A_BUG: {
+    label: "Expected Behavior",
+    icon: ShieldCheck,
+    className: "text-status-not-a-bug",
+    bgClassName: "bg-status-not-a-bug/10 border-status-not-a-bug/20",
   },
 };
 

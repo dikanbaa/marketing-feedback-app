@@ -31,6 +31,7 @@ const CLOSED_FEEDBACK_STATUSES: FeedbackStatus[] = [
   "FIXED",
   "SHIPPED",
   "DECLINED",
+  "NOT_A_BUG",
 ];
 
 type FeedbackView = "all" | "open" | "closed";
@@ -280,7 +281,7 @@ export default async function MyFeedbackPage(props: {
 
         <p className="text-xs text-muted-foreground">
           Open includes new, under review, planned, and in progress. Closed includes shipped,
-          fixed, completed, and declined.
+          fixed, completed, declined, and expected behavior.
         </p>
       </div>
 
@@ -298,7 +299,7 @@ export default async function MyFeedbackPage(props: {
             view === "open"
               ? "When your items are active or in progress, they will show up here."
               : view === "closed"
-                ? "Closed items show once they are shipped, fixed, completed, or declined."
+                ? "Closed items show once they are shipped, fixed, completed, declined, or expected behavior."
                 : "Submit your first idea or issue to get started."
           }
           actions={

@@ -30,6 +30,7 @@ const statusSchema = z.enum([
   "DECLINED",
   "FIXED",
   "SHIPPED",
+  "NOT_A_BUG",
 ]);
 
 const updateFeedbackStatusSchema = z.object({

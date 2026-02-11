@@ -19,7 +19,7 @@ const COMPLETED_FEEDBACK_STATUSES: FeedbackStatus[] = [
   "FIXED",
   "SHIPPED",
 ];
-const CLOSED_FEEDBACK_STATUSES: FeedbackStatus[] = ["DECLINED"];
+const CLOSED_FEEDBACK_STATUSES: FeedbackStatus[] = ["DECLINED", "NOT_A_BUG"];
 
 export default async function PlatformPage(props: {
   params: Promise<{ slug: string }>;

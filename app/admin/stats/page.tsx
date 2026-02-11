@@ -22,6 +22,7 @@ const STATUS_META = [
   { key: "FIXED", label: "Fixed", color: "var(--status-fixed)" },
   { key: "SHIPPED", label: "Shipped", color: "var(--status-shipped)" },
   { key: "DECLINED", label: "Will Not Implement", color: "var(--status-declined)" },
+  { key: "NOT_A_BUG", label: "Expected Behavior", color: "var(--status-not-a-bug)" },
 ] as const;
 
 const TYPE_META = [

@@ -39,7 +39,7 @@ type FeedbackWithRelations = {
   id: string;
   title: string;
   description: string;
-  status: "NEW" | "UNDER_REVIEW" | "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DECLINED" | "FIXED" | "SHIPPED";
+  status: "NEW" | "UNDER_REVIEW" | "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DECLINED" | "FIXED" | "SHIPPED" | "NOT_A_BUG";
   type: "BUG" | "FEATURE" | "IMPROVEMENT" | "SUCCESS" | "OTHER";
   successSubtype: SuccessSubtype | null;
   voteScore: number;

@@ -10,6 +10,7 @@ import {
   Copy,
   ExternalLink,
   GitMerge,
+  Link2,
   MessageCircle,
   RotateCcw,
   Save,
@@ -140,7 +141,9 @@ export function FeedbackDetail({
   addCommentAction: (formData: FormData) => Promise<void>;
 }) {
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
+  const [isLinkCopied, setIsLinkCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const linkCopyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [votesPage, setVotesPage] = React.useState(1);
   const searchParams = useSearchParams();
   const fromParam = searchParams.get("from");
@@ -154,6 +157,9 @@ export function FeedbackDetail({
     return () => {
       if (copyTimeoutRef.current) {
         clearTimeout(copyTimeoutRef.current);
+      }
+      if (linkCopyTimeoutRef.current) {
+        clearTimeout(linkCopyTimeoutRef.current);
       }
     };
   }, []);
@@ -175,6 +181,23 @@ export function FeedbackDetail({
       }, 2000);
     } catch {
       setIsIssueIdCopied(false);
+    }
+  };
+
+  const handleCopyLink = async () => {
+    if (!navigator?.clipboard?.writeText) return;
+    try {
+      const url = `${window.location.origin}/feedback/${feedback.id}`;
+      await navigator.clipboard.writeText(url);
+      setIsLinkCopied(true);
+      if (linkCopyTimeoutRef.current) {
+        clearTimeout(linkCopyTimeoutRef.current);
+      }
+      linkCopyTimeoutRef.current = setTimeout(() => {
+        setIsLinkCopied(false);
+      }, 2000);
+    } catch {
+      setIsLinkCopied(false);
     }
   };
 
@@ -274,6 +297,16 @@ export function FeedbackDetail({
           >
             <Copy className="h-4 w-4" />
             {isIssueIdCopied ? "Copied" : "Copy Issue ID"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            onClick={handleCopyLink}
+          >
+            <Link2 className="h-4 w-4" />
+            {isLinkCopied ? "Copied" : "Copy Link"}
           </Button>
         </div>
 

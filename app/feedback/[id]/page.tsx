@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
@@ -20,6 +20,10 @@ export default async function FeedbackDetailPage(props: {
   const { error } = await props.searchParams;
 
   const session = await getSession();
+
+  if (session?.user?.role === "ADMIN") {
+    redirect(`/admin/feedback/${id}`);
+  }
 
   const feedback = await getFeedbackDetail(id, { includeScreenshots: true });
   if (!feedback) notFound();

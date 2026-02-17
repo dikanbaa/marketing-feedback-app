@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import {
   ArrowLeft,
+  ArrowRightLeft,
   Calendar,
   Copy,
   ExternalLink,
@@ -48,6 +49,7 @@ type FeedbackData = {
   type: FeedbackType;
   voteScore: number;
   createdAt: Date;
+  platformId: string;
   platform: { name: string; slug: string };
   author: { name: string | null; email: string | null };
   duplicateOf: { id: string; title: string } | null;
@@ -66,6 +68,11 @@ type UpvoteData = {
   id: string;
   createdAt: Date;
   user: { name: string | null; email: string | null };
+};
+
+type PlatformOption = {
+  id: string;
+  name: string;
 };
 
 const containerVariants = {
@@ -119,15 +126,18 @@ export function FeedbackDetail({
   feedback,
   comments,
   upvotes,
+  platforms,
   error,
   updateStatusAction,
   mergeDuplicateAction,
   clearDuplicateAction,
+  moveFeedbackAction,
   addCommentAction,
 }: {
   feedback: FeedbackData;
   comments: CommentData[];
   upvotes: UpvoteData[];
+  platforms: PlatformOption[];
   error?: string;
   updateStatusAction: (input: {
     feedbackId: string;
@@ -138,6 +148,10 @@ export function FeedbackDetail({
     targetFeedbackId: string;
   }) => Promise<void>;
   clearDuplicateAction: (input: { feedbackId: string }) => Promise<void>;
+  moveFeedbackAction: (input: {
+    feedbackId: string;
+    targetPlatformId: string;
+  }) => Promise<void>;
   addCommentAction: (formData: FormData) => Promise<void>;
 }) {
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
@@ -336,7 +350,9 @@ export function FeedbackDetail({
           <ErrorMessage showIcon className="rounded-xl">
             {error === "self_merge"
               ? "You cannot merge an item into itself."
-              : "Something went wrong. Please try again."}
+              : error === "same_platform"
+                ? "This feedback is already on the selected platform."
+                : "Something went wrong. Please try again."}
           </ErrorMessage>
         </motion.div>
       )}
@@ -592,6 +608,73 @@ export function FeedbackDetail({
             </Button>
           </div>
         </form>
+      </motion.div>
+
+      {/* Move to platform card */}
+      <motion.div
+        variants={itemVariants}
+        className="rounded-xl border bg-card p-6"
+      >
+        <h2 className="mb-5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          Move to Platform
+        </h2>
+        {(() => {
+          const otherPlatforms = platforms.filter(
+            (p) => p.id !== feedback.platformId
+          );
+          if (otherPlatforms.length === 0) {
+            return (
+              <p className="text-sm text-muted-foreground">
+                No other platforms available.
+              </p>
+            );
+          }
+          return (
+            <form
+              action={async (formData) => {
+                const targetPlatformId = String(
+                  formData.get("targetPlatformId") ?? ""
+                );
+                await moveFeedbackAction({
+                  feedbackId: feedback.id,
+                  targetPlatformId,
+                });
+              }}
+              className="space-y-4"
+            >
+              <div className="flex flex-wrap items-end gap-4">
+                <div className="min-w-[180px] space-y-2">
+                  <label
+                    htmlFor="targetPlatformId"
+                    className="text-sm font-medium text-foreground"
+                  >
+                    Target platform
+                  </label>
+                  <select
+                    id="targetPlatformId"
+                    name="targetPlatformId"
+                    defaultValue={otherPlatforms[0].id}
+                    className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  >
+                    {otherPlatforms.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Button type="submit" variant="destructive" className="gap-2">
+                  <ArrowRightLeft className="h-4 w-4" />
+                  Move feedback
+                </Button>
+              </div>
+              <p className="max-w-lg text-xs text-muted-foreground">
+                Moves this feedback to the selected platform. Any linked GitHub
+                issues and duplicate relationships will be removed.
+              </p>
+            </form>
+          );
+        })()}
       </motion.div>
 
       {/* Duplicates card */}

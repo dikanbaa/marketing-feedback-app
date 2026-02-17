@@ -10,7 +10,7 @@ import { POINTS } from "@/lib/gamification/rules";
 import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
 import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
-import { commentContentSchema, feedbackIdSchema, mentionIdsSchema } from "@/lib/validations/schemas";
+import { commentContentSchema, feedbackIdSchema, mentionIdsSchema, platformIdSchema } from "@/lib/validations/schemas";
 
 function parseCommentFormData(formData: FormData) {
   return {
@@ -249,6 +249,84 @@ export const clearDuplicate = createServerAction({
         `/admin/feedback/${input.feedbackId}`,
         "/admin/feedback",
         `/feedback/${input.feedbackId}`,
+      ],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
+
+const moveFeedbackSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  targetPlatformId: platformIdSchema,
+});
+
+export const moveFeedbackToPlatform = createServerAction({
+  auth: "admin",
+  schema: moveFeedbackSchema,
+  onInvalidRedirect: (input: z.infer<typeof moveFeedbackSchema>) =>
+    `/admin/feedback/${input.feedbackId}?error=invalid`,
+  handler: async ({ input }) => {
+    const [feedback, targetPlatform] = await Promise.all([
+      prisma.feedback.findUnique({
+        where: { id: input.feedbackId },
+        select: {
+          id: true,
+          platformId: true,
+          duplicateOfId: true,
+          platform: { select: { slug: true } },
+        },
+      }),
+      prisma.platform.findUnique({
+        where: { id: input.targetPlatformId },
+        select: { id: true, slug: true },
+      }),
+    ]);
+
+    if (!feedback || !targetPlatform) {
+      return { redirectTo: `/admin/feedback/${input.feedbackId}?error=invalid` };
+    }
+
+    if (feedback.platformId === input.targetPlatformId) {
+      return { redirectTo: `/admin/feedback/${input.feedbackId}?error=same_platform` };
+    }
+
+    const oldPlatformSlug = feedback.platform.slug;
+
+    await prisma.$transaction(async (tx) => {
+      // Move the feedback to the target platform
+      await tx.feedback.update({
+        where: { id: input.feedbackId },
+        data: { platformId: input.targetPlatformId },
+      });
+
+      // Detach GitHub issue links (they belong to the old platform's repos)
+      await tx.feedbackGithubIssue.deleteMany({
+        where: { feedbackId: input.feedbackId },
+      });
+
+      // Clear duplicate link if this feedback is marked as a duplicate
+      // (the duplicate target lives on the old platform)
+      if (feedback.duplicateOfId) {
+        await tx.feedback.update({
+          where: { id: input.feedbackId },
+          data: { duplicateOfId: null },
+        });
+      }
+
+      // Clear any items that point to this feedback as their duplicate
+      await tx.feedback.updateMany({
+        where: { duplicateOfId: input.feedbackId },
+        data: { duplicateOfId: null },
+      });
+    });
+
+    return {
+      revalidatePaths: [
+        `/admin/feedback/${input.feedbackId}`,
+        `/feedback/${input.feedbackId}`,
+        `/platforms/${oldPlatformSlug}`,
+        `/platforms/${targetPlatform.slug}`,
+        "/admin/feedback",
       ],
       redirectTo: `/admin/feedback/${input.feedbackId}`,
     };

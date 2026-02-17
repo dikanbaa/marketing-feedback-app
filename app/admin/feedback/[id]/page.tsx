@@ -4,11 +4,13 @@ import {
   addAdminComment,
   clearDuplicate,
   mergeDuplicate,
+  moveFeedbackToPlatform,
   updateFeedbackStatus,
 } from "@/app/admin/feedback/actions";
 import { requireAdmin } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { getFeedbackComments, getFeedbackDetail } from "@/lib/feedback/queries";
+import { getPlatformsList } from "@/lib/platforms/queries";
 import { FeedbackDetail } from "./feedback-detail";
 
 export const dynamic = "force-dynamic";
@@ -28,25 +30,29 @@ export default async function AdminFeedbackDetailPage(props: {
   const feedback = await getFeedbackDetail(id, { includeDuplicateOf: true });
   if (!feedback) notFound();
 
-  const comments = await getFeedbackComments(feedback.id);
-
-  const upvotes = await prisma.vote.findMany({
-    where: { feedbackId: feedback.id, value: 1 },
-    orderBy: { createdAt: "desc" },
-    include: {
-      user: { select: { name: true, email: true } },
-    },
-  });
+  const [comments, upvotes, platforms] = await Promise.all([
+    getFeedbackComments(feedback.id),
+    prisma.vote.findMany({
+      where: { feedbackId: feedback.id, value: 1 },
+      orderBy: { createdAt: "desc" },
+      include: {
+        user: { select: { name: true, email: true } },
+      },
+    }),
+    getPlatformsList({ id: true, name: true }),
+  ]);
 
   return (
     <FeedbackDetail
       feedback={feedback}
       comments={comments}
       upvotes={upvotes}
+      platforms={platforms}
       error={error}
       updateStatusAction={updateFeedbackStatus}
       mergeDuplicateAction={mergeDuplicate}
       clearDuplicateAction={clearDuplicate}
+      moveFeedbackAction={moveFeedbackToPlatform}
       addCommentAction={addAdminComment}
     />
   );

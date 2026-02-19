@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ThumbsUp, MessageCircle, Clock, Trophy } from "lucide-react";
 import { toast } from "sonner";
@@ -146,14 +146,21 @@ function FeedbackCard({
   variant: "standard" | "success";
   includeReturnTo: boolean;
 }) {
-  const router = useRouter();
   const dispatch = useAppDispatch();
   const voteEntry = useAppSelector((state) => selectVoteEntry(state, feedback.id));
   const score = voteEntry?.score ?? Math.max(0, feedback.voteScore);
   const userVote = voteEntry?.userVote ?? feedback.userVote;
   const isPending = voteEntry?.isPending ?? false;
-  const [isHovered, setIsHovered] = React.useState(false);
   const isOwner = Boolean(currentUserId && feedback.authorId === currentUserId);
+
+  const detailHref = (() => {
+    const base = `${detailHrefBase}/${feedback.id}`;
+    const shouldIncludeReturnTo = includeReturnTo || detailHrefBase === "/admin/feedback";
+    if (shouldIncludeReturnTo && returnTo) {
+      return `${base}?from=${encodeURIComponent(returnTo)}`;
+    }
+    return base;
+  })();
 
   function handleVote(e: React.MouseEvent) {
     e.preventDefault();
@@ -167,23 +174,10 @@ function FeedbackCard({
     dispatch(toggleVote({ feedbackId: feedback.id, canVote }));
   }
 
-  function handleCardClick() {
-    const detailHref = `${detailHrefBase}/${feedback.id}`;
-    const shouldIncludeReturnTo = includeReturnTo || detailHrefBase === "/admin/feedback";
-    if (shouldIncludeReturnTo && returnTo) {
-      router.push(`${detailHref}?from=${encodeURIComponent(returnTo)}`);
-      return;
-    }
-    router.push(detailHref);
-  }
-
   if (variant === "success") {
     return (
       <motion.div variants={itemVariants}>
         <Card
-          onClick={handleCardClick}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
           className={cn(
             "group relative cursor-pointer overflow-hidden border-type-success/20 bg-gradient-to-br from-type-success/10 via-card to-card py-5 shadow-sm transition-all duration-200 hover:border-type-success/40 hover:shadow-lg hover:shadow-primary/10 card-glow"
           )}
@@ -210,7 +204,9 @@ function FeedbackCard({
                   )}
                 </div>
                 <CardTitle className="text-lg leading-snug tracking-tight transition-colors group-hover:text-primary">
-                  {feedback.title}
+                  <Link href={detailHref} className="after:absolute after:inset-0">
+                    {feedback.title}
+                  </Link>
                 </CardTitle>
               </div>
               <button
@@ -220,7 +216,7 @@ function FeedbackCard({
                 aria-label={userVote === 1 ? "Remove vote" : "Upvote"}
                 aria-disabled={isOwner || !canVote || isPending}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums transition-all",
+                  "relative z-10 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums transition-all",
                   "bg-background/80 text-muted-foreground",
                   canVote && !isOwner && "hover:border-primary/40 hover:text-foreground",
                   userVote === 1 && "border-vote-up/30 bg-vote-up/10 text-vote-up",
@@ -247,7 +243,7 @@ function FeedbackCard({
                 <Link
                   href={`/platforms/${feedback.platform.slug}`}
                   onClick={(event) => event.stopPropagation()}
-                  className="inline-flex"
+                  className="relative z-10 inline-flex"
                 >
                   <Badge variant="outline">{feedback.platform.name}</Badge>
                 </Link>
@@ -270,23 +266,18 @@ function FeedbackCard({
 
   return (
     <motion.div variants={itemVariants}>
-      <div
-        onClick={handleCardClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        className="group relative cursor-pointer"
-      >
+      <div className="group relative">
         <div
           className={cn(
             "relative overflow-hidden rounded-xl border bg-card transition-all duration-200",
-            isHovered && "border-primary/30 shadow-lg shadow-primary/5"
+            "group-hover:border-primary/30 group-hover:shadow-lg group-hover:shadow-primary/5"
           )}
         >
           <div className="flex">
             <div
               onClick={handleVote}
               className={cn(
-                "flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-r py-4 transition-all duration-200",
+                "relative z-10 flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-r py-4 transition-all duration-200",
                 canVote && !isOwner && "cursor-pointer hover:bg-primary/5",
                 userVote === 1 && "bg-vote-up/10",
                 isPending && "opacity-50",
@@ -324,7 +315,9 @@ function FeedbackCard({
             <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="font-medium leading-snug text-foreground transition-colors group-hover:text-primary line-clamp-2">
-                  {feedback.title}
+                  <Link href={detailHref} className="after:absolute after:inset-0">
+                    {feedback.title}
+                  </Link>
                 </h3>
                 <div className="flex shrink-0 items-center gap-2">
                   <StatusBadge
@@ -344,7 +337,7 @@ function FeedbackCard({
                   <Link
                     href={`/platforms/${feedback.platform.slug}`}
                     onClick={(event) => event.stopPropagation()}
-                    className="inline-flex"
+                    className="relative z-10 inline-flex"
                   >
                     <Badge variant="outline">{feedback.platform.name}</Badge>
                   </Link>

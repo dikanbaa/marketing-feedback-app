@@ -1,13 +1,12 @@
-.PHONY: dev setup db db-stop db-wait migrate generate studio clean nuke help
+.PHONY: init dev setup db db-stop db-wait migrate generate studio clean nuke help
 
--include .env
-export DATABASE_URL
 
 help:
 	@echo ""
 	@echo "  Pulse Development Commands"
 	@echo "  ─────────────────────────────────────"
-	@echo "  make dev        Install deps, start DB, migrate, run dev server"
+	@echo "  make init       Install deps, start DB, migrate, generate client"
+	@echo "  make dev        Run init + start dev server"
 	@echo "  make db         Start Postgres container"
 	@echo "  make db-stop    Stop Postgres container"
 	@echo "  make migrate    Apply all Prisma migrations"
@@ -17,7 +16,10 @@ help:
 	@echo "  make nuke       Stop containers and destroy all data"
 	@echo ""
 
-dev: setup db-wait migrate generate
+init: setup db-wait migrate generate
+	@echo "Ready to develop — run 'make dev' to start the server."
+
+dev: init
 	npm run dev
 
 node_modules: package.json package-lock.json
@@ -25,15 +27,12 @@ node_modules: package.json package-lock.json
 	@touch node_modules
 
 db:
-	docker compose up -d db
-	@echo "Postgres running on localhost:5432"
+	@docker compose up -d --wait db
 
 db-stop:
 	docker compose down
 
 db-wait: db
-	@echo "Waiting for Postgres..."
-	@until docker compose exec db pg_isready -U pulse -q 2>/dev/null; do sleep 0.5; done
 	@echo "Postgres ready."
 
 migrate:

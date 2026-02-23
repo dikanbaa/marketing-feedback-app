@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -11,12 +12,14 @@ import {
   Copy,
   ExternalLink,
   GitMerge,
+  ImageIcon,
   Link2,
   MessageCircle,
   RotateCcw,
   Save,
   ThumbsUp,
   User,
+  X,
 } from "lucide-react";
 
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
@@ -53,6 +56,7 @@ type FeedbackData = {
   platform: { name: string; slug: string };
   author: { name: string | null; email: string | null };
   duplicateOf: { id: string; title: string } | null;
+  screenshots: { id: string; filename: string }[];
 };
 
 type CommentData = {
@@ -372,6 +376,13 @@ export function FeedbackDetail({
         </motion.div>
       )}
 
+
+      {/* Screenshots */}
+      {feedback.screenshots.length > 0 && (
+        <motion.div variants={itemVariants}>
+          <ScreenshotGallery screenshots={feedback.screenshots} />
+        </motion.div>
+      )}
       {/* Discussion card */}
       <motion.div
         variants={itemVariants}
@@ -773,3 +784,75 @@ export function FeedbackDetail({
   );
 }
 
+
+function ScreenshotGallery({ screenshots }: { screenshots: { id: string; filename: string }[] }) {
+  const [lightbox, setLightbox] = React.useState<string | null>(null);
+
+  if (screenshots.length === 0) return null;
+
+  return (
+    <>
+      <div className="rounded-xl border bg-card p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <ImageIcon className="h-4 w-4" />
+          Screenshots
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">
+            {screenshots.length}
+          </span>
+        </h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {screenshots.map((screenshot, index) => (
+            <motion.button
+              key={screenshot.id}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: index * 0.05 }}
+              onClick={() => setLightbox(screenshot.id)}
+              className="group relative aspect-video overflow-hidden rounded-lg border bg-muted transition-all hover:ring-2 hover:ring-primary hover:ring-offset-2"
+            >
+              <Image
+                src={`/api/screenshots/${screenshot.id}`}
+                alt={screenshot.filename}
+                fill
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                className="object-cover transition-transform group-hover:scale-105"
+                unoptimized
+              />
+            </motion.button>
+          ))}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {lightbox && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightbox(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          >
+            <motion.button
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              onClick={() => setLightbox(null)}
+              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+            >
+              <X className="h-5 w-5" />
+            </motion.button>
+            <motion.img
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              src={`/api/screenshots/${lightbox}`}
+              alt="Screenshot"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

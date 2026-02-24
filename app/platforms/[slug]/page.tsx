@@ -29,6 +29,7 @@ export default async function PlatformPage(props: {
     view?: string | string[];
     sort?: string | string[];
     q?: string | string[];
+    label?: string | string[];
   }>;
 }) {
   const { slug } = await props.params;
@@ -49,6 +50,10 @@ export default async function PlatformPage(props: {
     ? resolvedSearchParams?.q[0]
     : resolvedSearchParams?.q;
   const searchQuery = typeof qParam === "string" ? qParam.trim() : "";
+  const labelParam = Array.isArray(resolvedSearchParams?.label)
+    ? resolvedSearchParams?.label[0]
+    : resolvedSearchParams?.label;
+  const activeLabelFilter = typeof labelParam === "string" ? labelParam.trim() : "";
   const activeTab: PlatformTabValue =
     tabParam === "feedback" ||
     tabParam === "success" ||
@@ -98,10 +103,15 @@ export default async function PlatformPage(props: {
       }
     : {};
 
+  const labelCondition: Prisma.FeedbackWhereInput = activeLabelFilter
+    ? { feedbackLabels: { some: { label: { name: activeLabelFilter } } } }
+    : {};
+
   const standardBaseWhere: Prisma.FeedbackWhereInput = {
     platformId: platform.id,
     type: { not: "SUCCESS" },
     ...searchCondition,
+    ...labelCondition,
   };
   const activeFeedbackWhere: Prisma.FeedbackWhereInput = {
     ...standardBaseWhere,
@@ -116,7 +126,7 @@ export default async function PlatformPage(props: {
     status: { in: CLOSED_FEEDBACK_STATUSES },
   };
 
-  const [activeCount, completedCount, closedCount, successCount, faqs, platformRepos] =
+  const [activeCount, completedCount, closedCount, successCount, faqs, platformRepos, platformLabels] =
     await Promise.all([
     prisma.feedback.count({ where: activeFeedbackWhere }),
       prisma.feedback.count({ where: completedFeedbackWhere }),
@@ -137,6 +147,11 @@ export default async function PlatformPage(props: {
             select: { owner: true, repo: true },
           })
         : Promise.resolve([] as Array<{ owner: string; repo: string }>),
+      prisma.label.findMany({
+        where: { platformId: platform.id },
+        orderBy: { name: "asc" },
+        select: { name: true, color: true },
+      }),
     ]);
 
   const feedbackTotal =
@@ -171,6 +186,7 @@ export default async function PlatformPage(props: {
     include: {
       author: { select: { name: true, email: true } },
       _count: { select: { comments: true } },
+      feedbackLabels: { select: { label: { select: { name: true, color: true } } } },
     },
   });
 
@@ -241,6 +257,7 @@ export default async function PlatformPage(props: {
       commentCount: item._count.comments,
       authorName: item.author.name ?? item.author.email ?? "Unknown",
       successSubtype: item.successSubtype ?? null,
+      labels: item.feedbackLabels.map((fl) => fl.label),
     };
   });
   const standardItems = activeTab === "success" ? [] : mappedItems;
@@ -289,6 +306,8 @@ export default async function PlatformPage(props: {
           ? `/admin/platforms/${platform.id}/faqs`
           : undefined
       }
+      platformLabels={platformLabels}
+      activeLabel={activeLabelFilter}
     />
   );
 }

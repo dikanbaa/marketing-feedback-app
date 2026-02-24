@@ -28,6 +28,11 @@ export default async function FeedbackDetailPage(props: {
   const feedback = await getFeedbackDetail(id, { includeScreenshots: true });
   if (!feedback) notFound();
 
+  const feedbackLabels = await prisma.feedbackLabel.findMany({
+    where: { feedbackId: id },
+    select: { label: { select: { name: true, color: true } } },
+  });
+
   const canVote = !!session?.user;
   const [existingVote, watchState] = await Promise.all([
     session?.user
@@ -56,6 +61,7 @@ export default async function FeedbackDetailPage(props: {
       error={error}
       watcherCount={watchState.watcherCount}
       isWatching={watchState.isWatching}
+      labels={feedbackLabels.map((fl) => fl.label)}
     />
   );
 }

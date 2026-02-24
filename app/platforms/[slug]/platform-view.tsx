@@ -59,6 +59,8 @@ type PlatformViewProps = {
   activeTab: PlatformTabValue;
   manageFaqsHref?: string;
   userGuideHref?: string;
+  platformLabels?: { name: string; color: string }[];
+  activeLabel?: string;
 };
 
 export function PlatformView({
@@ -83,6 +85,8 @@ export function PlatformView({
   activeTab,
   manageFaqsHref,
   userGuideHref,
+  platformLabels,
+  activeLabel,
 }: PlatformViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -213,6 +217,8 @@ export function PlatformView({
         loadedValue={activeTab}
         isLoading={isTabLoading}
         onValueChange={handleTabChange}
+        platformLabels={platformLabels ?? []}
+        activeLabel={activeLabel ?? ""}
       />
     </div>
   );

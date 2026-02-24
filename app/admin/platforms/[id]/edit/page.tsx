@@ -28,7 +28,7 @@ export default async function EditPlatformPage(props: {
   const { id } = await props.params;
   const { error } = await props.searchParams;
 
-  const [platform, platformRepos, faqCount] = await Promise.all([
+  const [platform, platformRepos, faqCount, labelCount] = await Promise.all([
     prisma.platform.findUnique({
       where: { id },
       select: {
@@ -49,6 +49,7 @@ export default async function EditPlatformPage(props: {
       select: { id: true, owner: true, repo: true },
     }),
     prisma.platformFaq.count({ where: { platformId: id } }),
+    prisma.label.count({ where: { platformId: id } }),
   ]);
   if (!platform) notFound();
 
@@ -119,6 +120,18 @@ export default async function EditPlatformPage(props: {
         </p>
         <Button asChild size="sm" variant="secondary">
           <Link href={`/admin/platforms/${platform.id}/faqs`}>Manage FAQs</Link>
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-lg font-semibold tracking-tight">Labels</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {labelCount === 0
+            ? "No labels yet."
+            : `${labelCount} label${labelCount === 1 ? "" : "s"} configured.`}
+        </p>
+        <Button asChild size="sm" variant="secondary">
+          <Link href={`/admin/platforms/${platform.id}/labels`}>Manage Labels</Link>
         </Button>
       </div>
 

@@ -34,6 +34,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { FadeIn } from "@/components/ui/animated-container";
 import { MentionText } from "@/components/mentions/mention-text";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
+import { LabelBadge } from "@/components/feedback/label-badge";
 
 type FeedbackWithRelations = {
   id: string;
@@ -99,6 +100,7 @@ export function FeedbackDetail({
   error,
   isWatching,
   watcherCount,
+  labels,
 }: {
   feedback: FeedbackWithRelations;
   comments: CommentWithUser[];
@@ -108,6 +110,7 @@ export function FeedbackDetail({
   error?: string;
   isWatching: boolean;
   watcherCount: number;
+  labels?: { name: string; color: string }[];
 }) {
   const canEdit = session?.user?.id === feedback.authorId;
   const isAdmin = session?.user?.role === "ADMIN";
@@ -207,6 +210,9 @@ export function FeedbackDetail({
           {feedback.type === "SUCCESS" && feedback.successSubtype ? (
             <SuccessSubtypeBadge subtype={feedback.successSubtype} size="md" />
           ) : null}
+          {labels?.map((label) => (
+            <LabelBadge key={label.name} name={label.name} color={label.color} />
+          ))}
           <span className="h-4 w-px bg-border" />
           <VoteButtons
             feedbackId={feedback.id}

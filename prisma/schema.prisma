@@ -150,6 +150,7 @@ model Platform {
   feedback    Feedback[]
   githubRepos PlatformGithubRepo[]
   faqs        PlatformFaq[]
+  labels      Label[]
 }
 
 model PlatformFaq {
@@ -193,6 +194,7 @@ model Feedback {
   screenshots Screenshot[]
   githubIssues FeedbackGithubIssue[]
   watchers    FeedbackWatcher[]
+  feedbackLabels FeedbackLabel[]
   notifications Notification[]
 
   @@index([platformId, createdAt])
@@ -365,5 +367,37 @@ model ReleaseRead {
   @@unique([userId, releaseId])
   @@index([userId, readAt])
   @@index([releaseId])
+}
+
+model Label {
+  id          String   @id @default(cuid())
+  name        String
+  color       String   @default("#6b7280")
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  platformId String
+  platform   Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  feedbackLabels FeedbackLabel[]
+
+  @@unique([platformId, name])
+  @@index([platformId, name])
+}
+
+model FeedbackLabel {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  labelId String
+  label   Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@unique([feedbackId, labelId])
+  @@index([feedbackId])
+  @@index([labelId])
 }
 

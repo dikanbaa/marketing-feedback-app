@@ -11,6 +11,7 @@ import {
   Loader2,
   Plus,
   Search,
+  Tag,
   Timer,
   Trophy,
   X,
@@ -61,6 +62,7 @@ export type FeedbackItem = {
   commentCount: number
   authorName: string
   successSubtype: SuccessSubtype | null
+  labels?: { name: string; color: string }[]
 }
 
 export type FeedbackView = "active" | "completed" | "closed"
@@ -374,6 +376,8 @@ export function PlatformTabs({
   isLoading,
   value,
   onValueChange,
+  platformLabels,
+  activeLabel,
 }: {
   standardItems: FeedbackItem[]
   successItems: FeedbackItem[]
@@ -398,6 +402,8 @@ export function PlatformTabs({
   isLoading?: boolean
   value?: PlatformTabValue
   onValueChange?: (value: PlatformTabValue) => void
+  platformLabels?: { name: string; color: string }[]
+  activeLabel?: string
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -528,6 +534,22 @@ export function PlatformTabs({
     }
   }
 
+  const [isLabelPending, startLabelTransition] = React.useTransition()
+
+  const handleLabelSelect = (value: string) => {
+    startLabelTransition(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (value) {
+        params.set("label", value)
+      } else {
+        params.delete("label")
+      }
+      params.delete("page")
+      const queryString = params.toString()
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+    })
+  }
+
   return (
     <Tabs {...tabsProps} className="space-y-6">
       <TabsList>
@@ -623,6 +645,28 @@ export function PlatformTabs({
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
+              {platformLabels && platformLabels.length > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" size="sm" variant="outline" className="gap-2" disabled={isLabelPending}>
+                      <Tag className="h-4 w-4" />
+                      {activeLabel || "All labels"}
+                      <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuRadioGroup value={activeLabel ?? ""} onValueChange={handleLabelSelect}>
+                      <DropdownMenuRadioItem value="">All labels</DropdownMenuRadioItem>
+                      {platformLabels.map((label) => (
+                        <DropdownMenuRadioItem key={label.name} value={label.name}>
+                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: label.color }} />
+                          {label.name}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
 

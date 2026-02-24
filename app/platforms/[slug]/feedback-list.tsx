@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { cn } from "@/lib/utils";
+import { LabelBadge } from "@/components/feedback/label-badge";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { hydrateVotes, selectVoteEntry, toggleVote } from "@/lib/store/slices/votes-slice";
 
@@ -33,6 +34,7 @@ type FeedbackItem = {
   authorName: string;
   successSubtype: SuccessSubtype | null;
   platform?: { name: string; slug: string };
+  labels?: { name: string; color: string }[];
 };
 
 const containerVariants = {
@@ -248,6 +250,9 @@ function FeedbackCard({
                   <Badge variant="outline">{feedback.platform.name}</Badge>
                 </Link>
               ) : null}
+              {feedback.labels?.map((label) => (
+                <LabelBadge key={label.name} name={label.name} color={label.color} />
+              ))}
               <span className="flex items-center gap-1">
                 <MessageCircle className="h-3.5 w-3.5" />
                 {feedback.commentCount}
@@ -343,6 +348,9 @@ function FeedbackCard({
                   </Link>
                 ) : null}
                 <TypeBadge type={feedback.type} animate={false} showIcon />
+                {feedback.labels?.map((label) => (
+                  <LabelBadge key={label.name} name={label.name} color={label.color} />
+                ))}
                 {feedback.type === "SUCCESS" && feedback.successSubtype ? (
                   <SuccessSubtypeBadge
                     subtype={feedback.successSubtype}

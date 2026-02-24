@@ -17,50 +17,5 @@ services:
       timeout: 5s
       retries: 10
 
-  migrate:
-    build:
-      context: .
-      target: builder
-    command: npx prisma migrate deploy
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql://pulse:pulse@db:5432/pulse?schema=public
-    depends_on:
-      db:
-        condition: service_healthy
-    profiles:
-      - tools
-
-  app:
-    build:
-      context: .
-      args:
-        DATABASE_URL: ${DATABASE_URL}
-        NEXTAUTH_URL: ${NEXTAUTH_URL}
-        NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
-        NEXT_PUBLIC_AUTH_URL: ${NEXT_PUBLIC_AUTH_URL}
-        NEXT_PUBLIC_SESSION_URL: ${NEXT_PUBLIC_SESSION_URL}
-        NEXT_PUBLIC_REDIRECT_URL: ${NEXT_PUBLIC_REDIRECT_URL}
-        NEXT_PUBLIC_CLIENT_ID: ${NEXT_PUBLIC_CLIENT_ID}
-        NEXT_PUBLIC_JWT_SECRET: ${NEXT_PUBLIC_JWT_SECRET}
-        WELL_KNOWN_URL: ${WELL_KNOWN_URL}
-        CLIENT_SECRET: ${CLIENT_SECRET}
-        OPENAI_API_KEY: ${OPENAI_API_KEY}
-        OPENAI_MODEL: ${OPENAI_MODEL}
-        GITHUB_APP_ID: ${GITHUB_APP_ID}
-        GITHUB_APP_INSTALLATION_ID: ${GITHUB_APP_INSTALLATION_ID}
-        GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY}
-    container_name: pulse-app
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql://pulse:pulse@db:5432/pulse?schema=public
-    depends_on:
-      db:
-        condition: service_healthy
-
 volumes:
   pulse_pgdata:

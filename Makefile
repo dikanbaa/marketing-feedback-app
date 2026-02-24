@@ -1,4 +1,4 @@
-.PHONY: init dev setup db db-stop db-wait migrate generate studio up up-build down clean nuke help
+.PHONY: init dev setup db db-stop db-wait migrate generate studio up up-build down admin clean nuke help
 
 
 help:
@@ -12,11 +12,7 @@ help:
 	@echo "  make migrate    Apply all Prisma migrations"
 	@echo "  make generate   Generate Prisma client"
 	@echo "  make studio     Open Prisma Studio"
-	@echo "  make up         Start full stack in Docker (app + DB)"
-	@echo "  make up-build   Same as 'up' but force rebuild the app image"
 	@echo "  make down       Stop the containerized app and DB"
-	@echo "  make clean      Stop containers, keep data"
-	@echo "  make nuke       Stop containers and destroy all data"
 	@echo ""
 
 init: setup db-wait migrate generate
@@ -47,22 +43,7 @@ generate:
 studio:
 	npx prisma studio
 
-up: .env
-	docker compose up -d --wait db
-	docker compose run --rm migrate
-	docker compose up -d --wait app
-	@echo "Pulse running at http://localhost:3000"
-
-up-build: .env
-	docker compose up -d --wait --build db
-	docker compose run --rm --build migrate
-	docker compose up -d --wait --build app
-	@echo "Pulse running at http://localhost:3000"
-
 down:
-	docker compose down
-
-clean:
 	docker compose down
 
 nuke:

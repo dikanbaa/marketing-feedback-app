@@ -431,3 +431,56 @@ export const addAdminComment = createServerAction({
   },
 });
 
+const addLabelSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  labelId: z.string().min(1),
+});
+
+export const addLabelToFeedback = createServerAction({
+  auth: "admin",
+  schema: addLabelSchema,
+  onInvalidRedirect: (input: z.infer<typeof addLabelSchema>) =>
+    `/admin/feedback/${input.feedbackId}?error=invalid`,
+  handler: async ({ input }) => {
+    const [feedback, label] = await Promise.all([
+      prisma.feedback.findUnique({ where: { id: input.feedbackId }, select: { platformId: true } }),
+      prisma.label.findUnique({ where: { id: input.labelId }, select: { platformId: true } }),
+    ]);
+    if (!feedback || !label || feedback.platformId !== label.platformId) {
+      return { redirectTo: `/admin/feedback/${input.feedbackId}?error=invalid` };
+    }
+
+    await prisma.feedbackLabel.upsert({
+      where: { feedbackId_labelId: { feedbackId: input.feedbackId, labelId: input.labelId } },
+      update: {},
+      create: { feedbackId: input.feedbackId, labelId: input.labelId },
+    });
+
+    return {
+      revalidatePaths: [`/admin/feedback/${input.feedbackId}`, `/feedback/${input.feedbackId}`],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
+
+const removeLabelSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  labelId: z.string().min(1),
+});
+
+export const removeLabelFromFeedback = createServerAction({
+  auth: "admin",
+  schema: removeLabelSchema,
+  onInvalidRedirect: (input: z.infer<typeof removeLabelSchema>) =>
+    `/admin/feedback/${input.feedbackId}?error=invalid`,
+  handler: async ({ input }) => {
+    await prisma.feedbackLabel.deleteMany({
+      where: { feedbackId: input.feedbackId, labelId: input.labelId },
+    });
+
+    return {
+      revalidatePaths: [`/admin/feedback/${input.feedbackId}`, `/feedback/${input.feedbackId}`],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});

@@ -2,9 +2,11 @@ import { notFound } from "next/navigation";
 
 import {
   addAdminComment,
+  addLabelToFeedback,
   clearDuplicate,
   mergeDuplicate,
   moveFeedbackToPlatform,
+  removeLabelFromFeedback,
   updateFeedbackStatus,
 } from "@/app/admin/feedback/actions";
 import { requireAdmin } from "@/lib/authz";
@@ -30,7 +32,7 @@ export default async function AdminFeedbackDetailPage(props: {
   const feedback = await getFeedbackDetail(id, { includeDuplicateOf: true, includeScreenshots: true });
   if (!feedback) notFound();
 
-  const [comments, upvotes, platforms] = await Promise.all([
+  const [comments, upvotes, platforms, feedbackLabels, availableLabels] = await Promise.all([
     getFeedbackComments(feedback.id),
     prisma.vote.findMany({
       where: { feedbackId: feedback.id, value: 1 },
@@ -40,6 +42,15 @@ export default async function AdminFeedbackDetailPage(props: {
       },
     }),
     getPlatformsList({ id: true, name: true }),
+    prisma.feedbackLabel.findMany({
+      where: { feedbackId: feedback.id },
+      select: { label: { select: { id: true, name: true, color: true } } },
+    }),
+    prisma.label.findMany({
+      where: { platformId: feedback.platformId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, color: true },
+    }),
   ]);
 
   return (
@@ -54,6 +65,10 @@ export default async function AdminFeedbackDetailPage(props: {
       clearDuplicateAction={clearDuplicate}
       moveFeedbackAction={moveFeedbackToPlatform}
       addCommentAction={addAdminComment}
+      labels={feedbackLabels.map((fl) => fl.label)}
+      availableLabels={availableLabels}
+      addLabelAction={addLabelToFeedback}
+      removeLabelAction={removeLabelFromFeedback}
     />
   );
 }

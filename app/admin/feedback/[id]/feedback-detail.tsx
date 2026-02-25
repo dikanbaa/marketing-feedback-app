@@ -45,6 +45,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { MentionText } from "@/components/mentions/mention-text";
+import { BuildWithSubstrate } from "@/components/feedback/build-with-substrate";
 
 type FeedbackData = {
   id: string;
@@ -55,7 +56,7 @@ type FeedbackData = {
   voteScore: number;
   createdAt: Date;
   platformId: string;
-  platform: { name: string; slug: string };
+  platform: { name: string; slug: string; githubRepos?: { owner: string; repo: string }[] };
   author: { name: string | null; email: string | null };
   duplicateOf: { id: string; title: string } | null;
   screenshots: { id: string; filename: string }[];
@@ -319,6 +320,14 @@ export function FeedbackDetail({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {(feedback.platform.githubRepos?.length ?? 0) > 0 ? (
+            <BuildWithSubstrate
+              feedbackId={feedback.id}
+              repo={`${feedback.platform.githubRepos![0].owner}/${feedback.platform.githubRepos![0].repo}`}
+              title={feedback.title}
+              description={feedback.description ?? ""}
+            />
+          ) : null}
           <Button
             type="button"
             variant="outline"

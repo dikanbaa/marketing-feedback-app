@@ -35,7 +35,6 @@ import { FadeIn } from "@/components/ui/animated-container";
 import { MentionText } from "@/components/mentions/mention-text";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { LabelBadge } from "@/components/feedback/label-badge";
-import { BuildWithSubstrate } from "@/components/feedback/build-with-substrate";
 
 type FeedbackWithRelations = {
   id: string;
@@ -47,7 +46,7 @@ type FeedbackWithRelations = {
   voteScore: number;
   createdAt: Date;
   authorId: string;
-  platform: { name: string; slug: string; githubRepos?: { owner: string; repo: string }[] };
+  platform: { name: string; slug: string };
   author: { name: string | null; email: string | null };
   screenshots: { id: string; filename: string }[];
 };
@@ -174,41 +173,35 @@ export function FeedbackDetail({
       <motion.div variants={itemVariants} className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-bold tracking-tight">{feedback.title}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            {(feedback.platform.githubRepos?.length ?? 0) > 0 && session?.user ? (
-              <BuildWithSubstrate
-                feedbackId={feedback.id}
-                repo={`${feedback.platform.githubRepos![0].owner}/${feedback.platform.githubRepos![0].repo}`}
-                title={feedback.title}
-                description={feedback.description}
-              />
-            ) : null}
-            {isAdmin ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                onClick={handleCopyIssueId}
-              >
-                <Copy className="h-3.5 w-3.5" />
-                {isIssueIdCopied ? "Copied" : "Copy Issue ID"}
-              </Button>
-            ) : null}
-            {canEdit ? (
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-muted-foreground hover:text-foreground"
-              >
-                <Link href={`/feedback/${feedback.id}/edit`}>
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit
-                </Link>
-              </Button>
-            ) : null}
-          </div>
+          {canEdit || isAdmin ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={handleCopyIssueId}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  {isIssueIdCopied ? "Copied" : "Copy Issue ID"}
+                </Button>
+              ) : null}
+              {canEdit ? (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <Link href={`/feedback/${feedback.id}/edit`}>
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

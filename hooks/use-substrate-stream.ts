@@ -26,6 +26,9 @@ export function useSubstrateStream(
   enabled: boolean
 ): UseSubstrateStreamResult {
   const [tasks, setTasks] = useState<Record<string, SubstrateSwarmTask>>({});
+
+  // Use refs to avoid stale closures and synchronous setState in effects
+  const connectionStatusRef = useRef<ConnectionStatus>("disconnected");
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("disconnected");
 
   // Use refs to avoid stale closures in event handlers
@@ -77,17 +80,20 @@ export function useSubstrateStream(
 
   useEffect(() => {
     if (!enabled || !feedbackId) {
-      setConnectionStatus("disconnected");
+      // Update ref when disabled
+      connectionStatusRef.current = "disconnected";
       return;
     }
 
-    setConnectionStatus("connecting");
 
+    // Update ref immediately, state will be updated in callbacks
+    connectionStatusRef.current = "connecting";
     const url = `/api/substrate/stream?feedbackId=${encodeURIComponent(feedbackId)}`;
     const es = new EventSource(url);
 
     // Connected event
     es.addEventListener("connected", () => {
+      connectionStatusRef.current = "connected";
       setConnectionStatus("connected");
     });
 
@@ -252,12 +258,14 @@ export function useSubstrateStream(
 
     // Error handler
     es.onerror = () => {
+      connectionStatusRef.current = "error";
       setConnectionStatus("error");
     };
 
     // Cleanup on unmount or when enabled changes
     return () => {
       es.close();
+      connectionStatusRef.current = "disconnected";
       setConnectionStatus("disconnected");
     };
   }, [enabled, feedbackId, upsertTask, updateTask, fetchTaskDetail]);

@@ -189,10 +189,10 @@ describe("POST /api/substrate/launch", () => {
         redirectUrl: MOCK_SUBSTRATE_RESPONSE.redirect_url,
         token: MOCK_SUBSTRATE_RESPONSE.token,
         launchedBy: "test@example.com",
+        substrateUserId: "test@example.com",
       },
     });
   });
-
   it("sends correct headers and body to Substrate API", async () => {
     mockGetSession.mockResolvedValue(MOCK_SESSION as never);
 

@@ -602,12 +602,10 @@ export function FeedbackDetail({
                 {labels.map((label) => (
                   <form
                     key={label.id}
-                    action={async () => {
-                      await removeLabelAction({
-                        feedbackId: feedback.id,
-                        labelId: label.id,
-                      });
-                    }}
+                    action={removeLabelAction.bind(null, {
+                      feedbackId: feedback.id,
+                      labelId: label.id,
+                    })}
                   >
                     <button
                       type="submit"

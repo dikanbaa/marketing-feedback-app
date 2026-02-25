@@ -195,6 +195,7 @@ model Feedback {
   githubIssues FeedbackGithubIssue[]
   watchers    FeedbackWatcher[]
   feedbackLabels FeedbackLabel[]
+  substrateLaunches SubstrateLaunch[]
   notifications Notification[]
 
   @@index([platformId, createdAt])
@@ -399,5 +400,18 @@ model FeedbackLabel {
   @@unique([feedbackId, labelId])
   @@index([feedbackId])
   @@index([labelId])
+}
+
+model SubstrateLaunch {
+  id          String   @id @default(cuid())
+  feedbackId  String
+  redirectUrl String
+  token       String
+  launchedBy  String
+  launchedAt  DateTime @default(now())
+
+  feedback Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  @@index([feedbackId])
 }
 

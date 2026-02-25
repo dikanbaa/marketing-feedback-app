@@ -1655,7 +1655,7 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                                   </div>
                                 </div>
                               </div>
-                              <Badge variant="outline" className="shrink-0">
+                              <Badge variant="outline" className="shrink-0" suppressHydrationWarning>
                                 {formatRelativeTime(event.createdAt)}
                               </Badge>
                             </motion.div>
@@ -1846,7 +1846,7 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                     </div>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>Last active</span>
-                      <Badge variant="outline">
+                      <Badge variant="outline" suppressHydrationWarning>
                         {formatRelativeTime(focusedUser.lastActiveAt)}
                       </Badge>
                     </div>
@@ -1872,7 +1872,7 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                                   {event.feedback.title}
                                 </Link>
                               </div>
-                              <span className="shrink-0">
+                              <span className="shrink-0" suppressHydrationWarning>
                                 {formatRelativeTime(event.createdAt)}
                               </span>
                             </div>

@@ -253,7 +253,7 @@ function FeedbackCard({
               {feedback.labels?.map((label) => (
                 <LabelBadge key={label.name} name={label.name} color={label.color} />
               ))}
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1" suppressHydrationWarning>
                 <MessageCircle className="h-3.5 w-3.5" />
                 {feedback.commentCount}
               </span>
@@ -358,7 +358,7 @@ function FeedbackCard({
                     animate={false}
                   />
                 ) : null}
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1" suppressHydrationWarning>
                   <MessageCircle className="h-3.5 w-3.5" />
                   {feedback.commentCount}
                 </span>

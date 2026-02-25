@@ -354,7 +354,7 @@ export function FeedbackDetail({
             <User className="h-4 w-4" />
             {feedback.author.name ?? feedback.author.email ?? "Unknown"}
           </span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
             <Calendar className="h-4 w-4" />
             {formatDate(feedback.createdAt)}
           </span>
@@ -442,7 +442,7 @@ export function FeedbackDetail({
                     <span className="font-medium text-foreground">
                       {comment.user.name ?? comment.user.email ?? "Unknown"}
                     </span>
-                    <span className="text-muted-foreground">
+                    <span className="text-muted-foreground" suppressHydrationWarning>
                       {formatDate(comment.createdAt)}
                     </span>
                     {comment.isOfficial && (
@@ -508,7 +508,7 @@ export function FeedbackDetail({
                     </p>
                   </div>
                 </div>
-                <Badge variant="outline">{formatDate(vote.createdAt)}</Badge>
+                <Badge variant="outline" suppressHydrationWarning>{formatDate(vote.createdAt)}</Badge>
               </div>
             ))}
           </div>

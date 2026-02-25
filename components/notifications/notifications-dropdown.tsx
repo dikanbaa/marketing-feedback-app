@@ -445,7 +445,7 @@ const NotificationRow = React.memo(function NotificationRow({
               {labelText}
             </Badge>
             {isUnread && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
-            <span>{formatDate(notification.createdAt)}</span>
+            <span suppressHydrationWarning>{formatDate(notification.createdAt)}</span>
           </div>
           <Link
             href={detailHref}

@@ -263,7 +263,7 @@ export function FeedbackDetail({
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
             <Calendar className="h-4 w-4" />
             {formatDate(feedback.createdAt)}
           </span>
@@ -349,7 +349,7 @@ export function FeedbackDetail({
                       <span className="font-medium text-foreground">
                         {comment.user.name ?? comment.user.email ?? "Unknown"}
                       </span>
-                      <span className="text-muted-foreground">
+                      <span className="text-muted-foreground" suppressHydrationWarning>
                         {formatDate(comment.createdAt)}
                       </span>
                       {comment.isOfficial && (

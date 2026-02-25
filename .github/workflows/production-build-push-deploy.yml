@@ -48,6 +48,8 @@ jobs:
             GITHUB_APP_ID=${{ secrets.PULSE_PROD_GITHUB_APP_ID }}
             GITHUB_APP_INSTALLATION_ID=${{ secrets.PULSE_PROD_GITHUB_APP_INSTALLATION_ID }}
             GITHUB_APP_PRIVATE_KEY=${{ secrets.PULSE_PROD_GITHUB_APP_PRIVATE_KEY }}
+            SUBSTRATE_API_KEY=${{ secrets.PULSE_PROD_SUBSTRATE_API_KEY }}
+            SUBSTRATE_URL=${{ secrets.PULSE_PROD_SUBSTRATE_URL }}
 
       - name: Restart Kubernetes Deployment
         env:

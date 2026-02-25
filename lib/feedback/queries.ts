@@ -9,7 +9,13 @@ type FeedbackDetailOptions = {
 
 export async function getFeedbackDetail(id: string, opts: FeedbackDetailOptions = {}) {
   const include: Prisma.FeedbackInclude = {
-    platform: { select: { name: true, slug: true } },
+    platform: {
+      select: {
+        name: true,
+        slug: true,
+        githubRepos: { select: { owner: true, repo: true } },
+      },
+    },
     author: { select: { name: true, email: true } },
   };
 

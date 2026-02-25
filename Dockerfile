@@ -39,8 +39,8 @@ ARG GITHUB_APP_ID="CHANGE_THIS_AT_BUILD"
 ARG GITHUB_APP_INSTALLATION_ID="CHANGE_THIS_AT_BUILD"
 ARG GITHUB_APP_PRIVATE_KEY="CHANGE_THIS_AT_BUILD"
 
-RUN npm run prisma:generate
 RUN npx prisma migrate deploy
+RUN npm run prisma:generate
 RUN npm run build
 
 # Production image, copy all the files and run next

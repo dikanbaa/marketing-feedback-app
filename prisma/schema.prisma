@@ -409,6 +409,12 @@ model SubstrateLaunch {
   token       String
   launchedBy  String
   launchedAt  DateTime @default(now())
+  substrateUserId String?
+  substrateTaskId String?
+  taskStatus String?
+  taskPrUrl String?
+  taskError String?
+  taskUpdatedAt DateTime?
 
   feedback Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 

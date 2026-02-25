@@ -1,6 +1,5 @@
 import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import CredentialsProvider from "next-auth/providers/credentials";
 
 import { refreshAccessToken } from "@/app/api/util/refresh-token";
 import { prisma } from "@/lib/db";
@@ -18,73 +17,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
-  providers: (() => {
-    const isDevMode = !process.env.WELL_KNOWN_URL || !process.env.NEXT_PUBLIC_CLIENT_ID;
+  providers: [
+    {
+      id: "okta",
+      name: "Okta",
+      type: "oidc",
+      clientId: oktaClientId,
+      clientSecret: oktaClientSecret,
+      issuer: oktaIssuer,
+      authorization: { params: { scope: "openid profile email offline_access" } },
+      idToken: true,
+      checks: ["pkce", "state"],
+      profile(profile) {
+        const firstName = profile.given_name as string | undefined;
+        const lastName = profile.family_name as string | undefined;
+        const fullName =
+          firstName && lastName
+            ? `${firstName} ${lastName}`
+            : (profile.name as string | undefined) || profile.preferred_username;
 
-    if (isDevMode) {
-      return [
-        CredentialsProvider({
-          id: "credentials",
-          name: "Dev Login",
-          credentials: {
-            email: { label: "Email", type: "email" },
-            password: { label: "Password", type: "password" },
-          },
-          async authorize(credentials: Record<string, unknown> | undefined) {
-            if (!credentials?.email || typeof credentials.email !== "string") {
-              return null;
-            }
-
-            const user = await prisma.user.upsert({
-              where: { email: credentials.email },
-              create: {
-                email: credentials.email,
-                name: credentials.email.split("@")[0],
-                role: "ADMIN",
-              },
-              update: {},
-            });
-
-            return {
-              id: user.id,
-              name: user.name,
-              email: user.email,
-              role: user.role,
-            };
-          },
-        }),
-      ];
-    }
-
-    return [
-      {
-        id: "okta",
-        name: "Okta",
-        type: "oidc",
-        clientId: oktaClientId,
-        clientSecret: oktaClientSecret,
-        issuer: oktaIssuer,
-        authorization: { params: { scope: "openid profile email offline_access" } },
-        idToken: true,
-        checks: ["pkce", "state"],
-        profile(profile) {
-          const firstName = profile.given_name as string | undefined;
-          const lastName = profile.family_name as string | undefined;
-          const fullName =
-            firstName && lastName
-              ? `${firstName} ${lastName}`
-              : (profile.name as string | undefined) || profile.preferred_username;
-
-          return {
-            id: profile.sub,
-            name: fullName,
-            email: profile.email,
-            role: "USER",
-          };
-        },
+        return {
+          id: profile.sub,
+          name: fullName,
+          email: profile.email,
+          role: "USER",
+        };
       },
-    ];
-  })(),
+    },
+  ],
   callbacks: {
     async jwt({ token, account, user }) {
       if (account) {
@@ -134,3 +94,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signOut: "/logout",
   },
 });
+

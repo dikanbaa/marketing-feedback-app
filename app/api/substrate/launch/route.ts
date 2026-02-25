@@ -35,9 +35,12 @@ export async function POST(request: Request) {
     );
   }
 
-  // 4. Call Substrate API
+  // 4. Derive Substrate user_id
+  const substrateUserId = session.user.email ?? session.user.id;
+
+  // 5. Call Substrate API
   const substrateBody: SubstrateLaunchRequest = {
-    user_id: session.user.email ?? session.user.id,
+    user_id: substrateUserId,
     repo,
     title,
     description,
@@ -77,17 +80,18 @@ export async function POST(request: Request) {
     );
   }
 
-  // 5. Record the launch in Pulse's DB
+  // 6. Record the launch in Pulse's DB
   const launch = await prisma.substrateLaunch.create({
     data: {
       feedbackId,
       redirectUrl: substrateData.redirect_url,
       token: substrateData.token,
       launchedBy: session.user.email ?? session.user.id,
+      substrateUserId,
     },
   });
 
-  // 6. Return redirect URL and launch ID
+  // 7. Return redirect URL and launch ID
   return NextResponse.json({
     redirectUrl: substrateData.redirect_url,
     launchId: launch.id,

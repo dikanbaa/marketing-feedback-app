@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { describeSubstrateError } from "@/lib/substrate/errors";
 import {
   substrateLaunchBodySchema,
   type SubstrateLaunchRequest,
@@ -48,9 +49,10 @@ export async function POST(request: Request) {
     source_id: feedbackId,
   };
 
+  const launchUrl = `${substrateUrl}/api/launch`;
   let substrateData: SubstrateLaunchResponse;
   try {
-    const response = await fetch(`${substrateUrl}/api/launch`, {
+    const response = await fetch(launchUrl, {
       method: "POST",
       headers: {
         "X-API-Key": substrateApiKey,
@@ -62,20 +64,20 @@ export async function POST(request: Request) {
     if (!response.ok) {
       const errorText = await response.text().catch(() => "Unknown error");
       console.warn(
-        `[substrate] launch failed: ${response.status} ${errorText}`
+        `[substrate] launch failed\n  url: ${launchUrl}\n  status: ${response.status}\n  body: ${errorText}\n  feedbackId: ${feedbackId}`
       );
       return NextResponse.json(
-        { error: `Substrate API error (${response.status})` },
+        { error: `Substrate launch error (${response.status}): ${errorText}` },
         { status: response.status >= 500 ? 502 : response.status }
       );
     }
 
     substrateData = (await response.json()) as SubstrateLaunchResponse;
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error(`[substrate] fetch error: ${message}`);
+    const detail = describeSubstrateError("launch", launchUrl, err, { feedbackId });
+    console.error(detail.log);
     return NextResponse.json(
-      { error: "Failed to connect to Substrate" },
+      { error: detail.client },
       { status: 502 }
     );
   }

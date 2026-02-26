@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { describeSubstrateError } from "@/lib/substrate/errors";
 import type {
   SubstrateTasksResponse,
   SubstrateTaskStatus,
@@ -72,15 +73,15 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 
   // 5. Call Substrate API to get task list
+  const tasksUrl = `${substrateUrl}/api/swarm/tasks?user_id=${encodeURIComponent(
+    substrateUserId
+  )}&source=pulse&source_id=${encodeURIComponent(
+    feedbackId
+  )}&include_completed=true`;
+
   let tasksData: SubstrateTasksResponse;
   try {
-    const url = `${substrateUrl}/api/swarm/tasks?user_id=${encodeURIComponent(
-      substrateUserId
-    )}&source=pulse&source_id=${encodeURIComponent(
-      feedbackId
-    )}&include_completed=true`;
-
-    const response = await fetch(url, {
+    const response = await fetch(tasksUrl, {
       method: "GET",
       headers: {
         "X-API-Key": substrateApiKey,
@@ -90,10 +91,9 @@ export async function GET(_request: Request, { params }: RouteContext) {
     if (!response.ok) {
       const errorText = await response.text().catch(() => "Unknown error");
       console.warn(
-        `[substrate] tasks fetch failed: ${response.status} ${errorText}`
+        `[substrate] tasks fetch failed\n  url: ${tasksUrl}\n  status: ${response.status}\n  body: ${errorText}\n  feedbackId: ${feedbackId}`
       );
 
-      // Fall back to cached data
       const cachedTasks = launches
         .filter((l) => l.substrateTaskId)
         .map((l) => ({
@@ -123,10 +123,9 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
     tasksData = (await response.json()) as SubstrateTasksResponse;
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error(`[substrate] fetch error: ${message}`);
+    const detail = describeSubstrateError("tasks fetch", tasksUrl, err, { feedbackId });
+    console.error(detail.log);
 
-    // Fall back to cached data
     const cachedTasks = launches
       .filter((l) => l.substrateTaskId)
       .map((l) => ({

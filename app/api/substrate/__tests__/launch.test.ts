@@ -123,7 +123,7 @@ describe("POST /api/substrate/launch", () => {
     const json = await res.json();
 
     expect(res.status).toBe(502);
-    expect(json.error).toContain("Substrate API error");
+    expect(json.error).toContain("Substrate launch error");
   });
 
   it("returns 502 when fetch throws (network error)", async () => {
@@ -136,7 +136,7 @@ describe("POST /api/substrate/launch", () => {
     const json = await res.json();
 
     expect(res.status).toBe(502);
-    expect(json.error).toBe("Failed to connect to Substrate");
+    expect(json.error).toBe("Failed to connect to Substrate: ECONNREFUSED");
   });
 
   it("returns success with redirectUrl and launchId", async () => {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getSession } from "@/lib/authz";
+import { describeSubstrateError } from "@/lib/substrate/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -57,10 +58,10 @@ export async function GET(request: Request) {
       clearTimeout(timeout);
       const errorText = await substrateResponse.text().catch(() => "Unknown error");
       console.warn(
-        `[substrate] stream connect failed: ${substrateResponse.status} ${errorText}`,
+        `[substrate] stream connect failed\n  url: ${streamUrl}\n  status: ${substrateResponse.status}\n  body: ${errorText}`,
       );
       return NextResponse.json(
-        { error: `Substrate API error (${substrateResponse.status})` },
+        { error: `Substrate stream error (${substrateResponse.status}): ${errorText}` },
         { status: substrateResponse.status >= 500 ? 502 : substrateResponse.status },
       );
     }
@@ -74,10 +75,10 @@ export async function GET(request: Request) {
     }
   } catch (err) {
     clearTimeout(timeout);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error(`[substrate] stream fetch error: ${message}`);
+    const detail = describeSubstrateError("stream connect", streamUrl, err);
+    console.error(detail.log);
     return NextResponse.json(
-      { error: "Failed to connect to Substrate" },
+      { error: detail.client },
       { status: 502 },
     );
   }

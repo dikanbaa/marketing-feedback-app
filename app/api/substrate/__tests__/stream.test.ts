@@ -90,7 +90,7 @@ describe("GET /api/substrate/stream", () => {
     const json = await res.json();
 
     expect(res.status).toBe(502);
-    expect(json.error).toBe("Failed to connect to Substrate");
+    expect(json.error).toBe("Failed to connect to Substrate: ECONNREFUSED");
   });
 
   it("returns 502 when Substrate API returns 500", async () => {
@@ -105,7 +105,7 @@ describe("GET /api/substrate/stream", () => {
     const json = await res.json();
 
     expect(res.status).toBe(502);
-    expect(json.error).toContain("Substrate API error");
+    expect(json.error).toContain("Substrate stream error");
   });
 
   it("returns 502 when Substrate response has no body", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSession } from "next-auth/react";
 import { ExternalLink, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,10 @@ export function BuildWithSubstrate({
   description,
 }: BuildWithSubstrateProps) {
   const [loading, setLoading] = React.useState(false);
+
+  // Temporary dev gate — remove when done testing
+  const { data: session } = useSession();
+  if (session?.user?.email !== "elliott.short@moodys.com") return null;
   const [launches, setLaunches] = React.useState<SubstrateLaunch[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [initialTasks, setInitialTasks] = React.useState<

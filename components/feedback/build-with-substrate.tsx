@@ -2,9 +2,16 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ChevronDown, ExternalLink, Loader2 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { useSubstrateStream } from "@/hooks/use-substrate-stream";
 import { SubstrateTaskStatus } from "./substrate-task-status";
 import type {
@@ -14,6 +21,18 @@ import type {
 } from "@/lib/substrate/types";
 
 const EXPIRY_THRESHOLD_MS = 15 * 60 * 1000; // 15 minutes
+
+// ─── Inline status dot colors ───────────────────────────────
+
+const STATUS_DOT: Record<string, string> = {
+  pending: "bg-muted-foreground/60",
+  running: "bg-blue-500 animate-pulse",
+  completed: "bg-emerald-500",
+  failed: "bg-red-500",
+  cancelled: "bg-amber-500",
+};
+
+// ─── Component ──────────────────────────────────────────────
 
 interface BuildWithSubstrateProps {
   feedbackId: string;
@@ -147,8 +166,14 @@ export function BuildWithSubstrate({
   const isStatusUnavailable =
     connectionStatus === "error" || connectionStatus === "disconnected";
 
+  // Derive the latest launch's task for the inline status indicator
+  const latestLaunch = launches[0];
+  const latestTask = latestLaunch
+    ? tasksByLaunchId.get(latestLaunch.id)
+    : undefined;
+
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex items-center gap-1.5">
       <Button
         variant="elegant"
         size="sm"
@@ -163,41 +188,95 @@ export function BuildWithSubstrate({
         )}
         {loading ? "Launching..." : "Build with Substrate"}
       </Button>
-      {error && <p className="text-xs text-destructive">{error}</p>}
-      {isStatusUnavailable && launches.length > 0 && (
-        <p className="text-[11px] text-muted-foreground/50">
-          Status unavailable
-        </p>
-      )}
-      {launches.length > 0 && (
-        <div className="flex flex-col gap-0.5">
-          {launches.map((l) => {
-            const task = tasksByLaunchId.get(l.id);
-            const launchAge =
-              Date.now() - new Date(l.launchedAt).getTime();
-            const isExpired = !task && launchAge > EXPIRY_THRESHOLD_MS;
 
-            return (
-              <div key={l.id} className="flex flex-col gap-1">
-                <a
-                  href={l.redirectUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {new Date(l.launchedAt).toLocaleDateString()} by{" "}
-                  {l.launchedBy}
-                </a>
-                {task && <SubstrateTaskStatus task={task} />}
-                {isExpired && (
-                  <p className="text-[11px] text-muted-foreground/50">
-                    Launch may have expired
-                  </p>
-                )}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+
+      {launches.length > 0 && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card/50 px-2 py-1 text-xs text-muted-foreground shadow-sm transition-all hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                latestTask?.status === "running" && "border-blue-500/30"
+              )}
+            >
+              {latestTask && (
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    STATUS_DOT[latestTask.status] ?? "bg-muted-foreground/60"
+                  )}
+                />
+              )}
+              <span>
+                {launches.length} run{launches.length !== 1 ? "s" : ""}
+              </span>
+              <ChevronDown className="h-3 w-3 opacity-50" />
+            </button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            align="start"
+            sideOffset={8}
+            className="w-[300px] rounded-xl border-border/70 bg-popover/95 p-0 shadow-2xl backdrop-blur"
+          >
+            {/* ── Header ── */}
+            <div className="flex items-center justify-between border-b border-border/60 px-3 py-2.5">
+              <span className="text-xs font-semibold">Substrate Runs</span>
+              <Badge
+                variant="outline"
+                className="border-border/40 bg-muted/40 px-1.5 py-0 text-[10px] text-muted-foreground"
+              >
+                {launches.length}
+              </Badge>
+            </div>
+
+            {isStatusUnavailable && (
+              <div className="border-b border-border/60 px-3 py-1.5">
+                <p className="text-[11px] text-muted-foreground/50">
+                  Live status unavailable
+                </p>
               </div>
-            );
-          })}
-        </div>
+            )}
+
+            {/* ── Scrollable run list ── */}
+            <div className="max-h-[280px] overflow-y-auto p-2">
+              <div className="flex flex-col gap-2">
+                {launches.map((l) => {
+                  const task = tasksByLaunchId.get(l.id);
+                  const launchAge =
+                    Date.now() - new Date(l.launchedAt).getTime();
+                  const isExpired = !task && launchAge > EXPIRY_THRESHOLD_MS;
+
+                  return (
+                    <div
+                      key={l.id}
+                      className="flex flex-col gap-1 rounded-lg border border-border/40 bg-card/30 px-2.5 py-2"
+                    >
+                      <a
+                        href={l.redirectUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <ExternalLink className="h-3 w-3 shrink-0 opacity-50" />
+                        {new Date(l.launchedAt).toLocaleDateString()} by{" "}
+                        {l.launchedBy}
+                      </a>
+                      {task && <SubstrateTaskStatus task={task} />}
+                      {isExpired && (
+                        <p className="text-[11px] text-muted-foreground/50">
+                          Launch may have expired
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
       )}
     </div>
   );

@@ -23,3 +23,50 @@ export const llmDuplicatesBodySchema = z.object({
 export const commentContentSchema = z.string().min(1).max(4000);
 export const mentionIdsSchema = z.array(z.string().min(1)).max(20);
 
+// Roadmap validation schemas
+export const createReleaseSchema = z.object({
+  name: z.string().min(1).max(100),
+  description: z.string().max(500).optional(),
+  targetDate: z.string().datetime().optional(),
+  platformId: z.string(),
+});
+
+export const updateReleaseSchema = z.object({
+  releaseId: z.string(),
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).optional().nullable(),
+  targetDate: z.string().datetime().optional().nullable(),
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
+});
+
+export const addFeedbackItemSchema = z.object({
+  roadmapReleaseId: z.string(),
+  feedbackId: z.string(),
+});
+
+export const addCustomItemSchema = z.object({
+  roadmapReleaseId: z.string(),
+  title: z.string().min(1).max(200),
+  description: z.string().max(1000).optional(),
+});
+
+export const addGithubIssueItemSchema = z.object({
+  roadmapReleaseId: z.string(),
+  githubIssueUrl: z.string().url(),
+  githubIssueNumber: z.number().int().positive(),
+  title: z.string().min(1).max(200),
+});
+
+export const reorderItemsSchema = z.object({
+  roadmapReleaseId: z.string(),
+  itemIds: z.array(z.string()),
+});
+
+export const reorderReleasesSchema = z.object({
+  platformId: z.string(),
+  releaseIds: z.array(z.string()),
+});
+
+export const toggleItemVisibilitySchema = z.object({
+  itemId: z.string(),
+});

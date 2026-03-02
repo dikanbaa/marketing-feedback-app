@@ -72,6 +72,18 @@ enum PlatformServiceStatus {
   MAINTENANCE
 }
 
+enum RoadmapReleaseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum RoadmapItemType {
+  FEEDBACK
+  CUSTOM
+  GITHUB_ISSUE
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -151,6 +163,46 @@ model Platform {
   githubRepos PlatformGithubRepo[]
   faqs        PlatformFaq[]
   labels      Label[]
+  roadmapReleases RoadmapRelease[]
+}
+
+model RoadmapRelease {
+  id            String                   @id @default(cuid())
+  name          String
+  description   String?
+  targetDate    DateTime?
+  status        RoadmapReleaseStatus     @default(DRAFT)
+  position      Int                      @default(0)
+  platformId    String
+  platform      Platform                 @relation(fields: [platformId], references: [id], onDelete: Cascade)
+  items         RoadmapItem[]
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([platformId, position])
+  @@index([platformId, status])
+}
+
+model RoadmapItem {
+  id                String           @id @default(cuid())
+  type              RoadmapItemType
+  title             String?
+  description       String?
+  position          Int              @default(0)
+  isVisible         Boolean          @default(true)
+  roadmapReleaseId  String
+  roadmapRelease    RoadmapRelease   @relation(fields: [roadmapReleaseId], references: [id], onDelete: Cascade)
+  feedbackId        String?
+  feedback          Feedback?        @relation(fields: [feedbackId], references: [id], onDelete: SetNull)
+  githubIssueUrl    String?
+  githubIssueNumber Int?
+  githubIssueState  String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@unique([feedbackId])
+  @@index([roadmapReleaseId, position])
+  @@index([feedbackId])
 }
 
 model PlatformFaq {
@@ -197,6 +249,7 @@ model Feedback {
   feedbackLabels FeedbackLabel[]
   substrateLaunches SubstrateLaunch[]
   notifications Notification[]
+  roadmapItems RoadmapItem[]
 
   @@index([platformId, createdAt])
   @@index([authorId, createdAt])

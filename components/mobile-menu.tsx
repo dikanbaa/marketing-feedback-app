@@ -10,6 +10,7 @@ import {
   Layers,
   LogIn,
   LogOut,
+  Map,
   MessageSquare,
   Trophy,
   X,
@@ -47,6 +48,7 @@ const userNavItem = {
 const adminMenuItems = [
   { href: "/admin/platforms", label: "Platforms", icon: Layers },
   { href: "/admin/stats", label: "Engagement", icon: BarChart3 },
+  { href: "/admin/roadmap", label: "Roadmap", icon: Map },
 ];
 
 /* ------------------------------------------------------------------ */

@@ -18,10 +18,8 @@ export default async function AdminRoadmapPage() {
 
   const overview = await getGlobalRoadmapOverview();
 
-  // Filter platforms that have at least one release
-  const platformsWithRoadmaps = overview.filter(
-    (p) => p.draftCount > 0 || p.publishedCount > 0
-  );
+  // Show all platforms so admins can create roadmaps on any of them
+  const platformsWithRoadmaps = overview;
 
   return (
     <div className="space-y-6">
@@ -35,8 +33,8 @@ export default async function AdminRoadmapPage() {
       {platformsWithRoadmaps.length === 0 ? (
         <EmptyState
           icon={Calendar}
-          title="No roadmaps yet"
-          description="Create your first roadmap release on a platform page"
+          title="No platforms found"
+          description="Create a platform first, then come back to set up its roadmap"
           size="md"
         />
       ) : (

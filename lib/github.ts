@@ -290,3 +290,156 @@ export function buildGithubIssueBody(input: {
 }) {
   return `Platform: ${input.platformName}\nFeedback ID: ${input.feedbackId}\n\n${input.description}`;
 }
+
+type GithubIssueSearchResult = {
+  number: number;
+  title: string;
+  state: string;
+  html_url: string;
+  labels: string[];
+};
+
+type GithubIssueDetail = GithubIssueSearchResult & {
+  body: string;
+};
+
+export async function searchGithubIssues(
+  owner: string,
+  repo: string,
+  query?: string
+): Promise<GithubIssueSearchResult[]> {
+  const auth = await getGithubAuth();
+  const authLabel = formatAuthForLog(auth);
+
+  if (!auth.token) {
+    console.warn(
+      `[github-issues] search ${owner}/${repo} -> missing auth token`
+    );
+    return [];
+  }
+
+  const octokit = createOctokit(auth);
+
+  try {
+    let issues;
+    if (query && query.trim()) {
+      console.info(
+        `[github-issues] search ${owner}/${repo} query="${query}" auth=${authLabel}`
+      );
+      const searchResponse = await octokit.rest.search.issuesAndPullRequests({
+        q: `repo:${owner}/${repo} ${query}`,
+        per_page: 20,
+        sort: "updated",
+        order: "desc",
+      });
+      issues = searchResponse.data.items;
+    } else {
+      console.info(
+        `[github-issues] list ${owner}/${repo} auth=${authLabel}`
+      );
+      const listResponse = await octokit.rest.issues.listForRepo({
+        owner,
+        repo,
+        state: "all",
+        per_page: 20,
+        sort: "updated",
+        direction: "desc",
+      });
+      issues = listResponse.data;
+    }
+
+    return issues.map((issue) => ({
+      number: issue.number,
+      title: issue.title,
+      state: issue.state,
+      html_url: issue.html_url,
+      labels: issue.labels
+        .map((label) => (typeof label === "string" ? label : label.name ?? ""))
+        .filter((name) => name.length > 0),
+    }));
+  } catch (error) {
+    const status =
+      typeof (error as { status?: number }).status === "number"
+        ? (error as { status?: number }).status
+        : undefined;
+    const message =
+      (error as { message?: string }).message ?? "GitHub API error";
+
+    if (status === 403 || status === 429) {
+      console.warn(
+        `[github-issues] search ${owner}/${repo} -> rate limit (${status})`
+      );
+      return [];
+    }
+
+    console.warn(
+      `[github-issues] search ${owner}/${repo} -> ${message}${
+        status ? ` (${status})` : ""
+      }`
+    );
+    return [];
+  }
+}
+
+export async function getGithubIssue(
+  owner: string,
+  repo: string,
+  issueNumber: number
+): Promise<GithubIssueDetail | null> {
+  const auth = await getGithubAuth();
+  const authLabel = formatAuthForLog(auth);
+
+  if (!auth.token) {
+    console.warn(
+      `[github-issues] get ${owner}/${repo}#${issueNumber} -> missing auth token`
+    );
+    return null;
+  }
+
+  console.info(
+    `[github-issues] get ${owner}/${repo}#${issueNumber} auth=${authLabel}`
+  );
+
+  const octokit = createOctokit(auth);
+
+  try {
+    const response = await octokit.rest.issues.get({
+      owner,
+      repo,
+      issue_number: issueNumber,
+    });
+
+    const issue = response.data;
+    return {
+      number: issue.number,
+      title: issue.title,
+      state: issue.state,
+      html_url: issue.html_url,
+      labels: issue.labels
+        .map((label) => (typeof label === "string" ? label : label.name ?? ""))
+        .filter((name) => name.length > 0),
+      body: issue.body ?? "",
+    };
+  } catch (error) {
+    const status =
+      typeof (error as { status?: number }).status === "number"
+        ? (error as { status?: number }).status
+        : undefined;
+
+    if (status === 404) {
+      console.warn(
+        `[github-issues] get ${owner}/${repo}#${issueNumber} -> not found`
+      );
+      return null;
+    }
+
+    const message =
+      (error as { message?: string }).message ?? "GitHub API error";
+    console.warn(
+      `[github-issues] get ${owner}/${repo}#${issueNumber} -> ${message}${
+        status ? ` (${status})` : ""
+      }`
+    );
+    return null;
+  }
+}

@@ -26,8 +26,8 @@ export const mentionIdsSchema = z.array(z.string().min(1)).max(20);
 // Roadmap validation schemas
 export const createReleaseSchema = z.object({
   name: z.string().min(1).max(100),
-  description: z.string().max(500).optional(),
-  targetDate: z.string().datetime().optional(),
+  description: z.string().max(500).optional().nullable(),
+  targetDate: z.string().datetime().optional().nullable(),
   platformId: z.string(),
 });
 

@@ -114,6 +114,7 @@ export async function createFeedback(formData: FormData) {
   });
 
   revalidatePath("/leaderboard");
-  redirect(`/feedback/${feedback.id}`);
+  const isAdmin = session.user.role === "ADMIN";
+  redirect(isAdmin ? `/admin/feedback/${feedback.id}` : `/feedback/${feedback.id}`);
 }
 

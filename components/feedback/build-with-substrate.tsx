@@ -48,20 +48,20 @@ export function BuildWithSubstrate({
   description,
 }: BuildWithSubstrateProps) {
   const [loading, setLoading] = React.useState(false);
-
-  // Temporary dev gate — remove when done testing
-  const { data: session } = useSession();
-  if (session?.user?.email !== "elliott.short@moodys.com") return null;
   const [launches, setLaunches] = React.useState<SubstrateLaunch[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [initialTasks, setInitialTasks] = React.useState<
     Record<string, SubstrateSwarmTask>
   >({});
 
+  // Temporary dev gate — remove when done testing
+  const { data: session } = useSession();
+  const enabled = session?.user?.email === "elliott.short@moodys.com";
+
   // Real-time task updates via SSE
   const { tasks: sseTasks, connectionStatus } = useSubstrateStream(
     feedbackId,
-    true
+    enabled
   );
 
   // Merge SSE tasks with initial fetched tasks (SSE takes priority)
@@ -72,14 +72,16 @@ export function BuildWithSubstrate({
 
   // Fetch launch history
   React.useEffect(() => {
+    if (!enabled) return;
     fetch(`/api/substrate/launches/${feedbackId}`)
       .then((res) => res.json())
       .then((data) => setLaunches(data.launches ?? []))
       .catch(() => {});
-  }, [feedbackId]);
+  }, [feedbackId, enabled]);
 
   // Fetch initial task status (one-time on mount)
   React.useEffect(() => {
+    if (!enabled) return;
     fetch(`/api/substrate/tasks/${feedbackId}`)
       .then((res) => {
         if (!res.ok) return null;
@@ -94,7 +96,7 @@ export function BuildWithSubstrate({
         setInitialTasks(taskMap);
       })
       .catch(() => {});
-  }, [feedbackId]);
+  }, [feedbackId, enabled]);
 
   // Map tasks to launches by chronological proximity
   // Each launch pairs with the first unclaimed task created after it
@@ -128,6 +130,9 @@ export function BuildWithSubstrate({
 
     return result;
   }, [allTasks, launches]);
+
+  if (!enabled) return null;
+
 
   const handleLaunch = async () => {
     setLoading(true);

@@ -7,6 +7,7 @@ import { GripVertical, Pencil, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getReleaseProgress } from "@/lib/roadmap/utils";
 import type { RoadmapReleaseWithItems } from "@/lib/roadmap/types";
+import { ReleaseVisibilityToggle } from "@/components/roadmap/release-visibility-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -176,14 +177,12 @@ export function ReleaseColumn({
               {itemCount}
             </Badge>
 
-            {/* Draft indicator — admin only */}
-            {isAdmin && release.status === "DRAFT" && (
-              <Badge
-                variant="outline"
-                className="shrink-0 border-[var(--roadmap-draft)]/40 text-[var(--roadmap-draft)] text-[10px]"
-              >
-                Draft
-              </Badge>
+            {/* Status toggle — admin only */}
+            {isAdmin && (
+              <ReleaseVisibilityToggle
+                releaseId={release.id}
+                status={release.status}
+              />
             )}
           </div>
 

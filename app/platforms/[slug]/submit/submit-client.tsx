@@ -160,20 +160,23 @@ export default function SubmitFeedbackClient() {
       <form
         ref={formRef}
         onSubmit={async (e) => {
-          if (checkState.isChecked) {
-            setHasSubmitted(true);
-            return;
-          }
           e.preventDefault();
-          setShowValidation(true);
-          if (!checkState.canAnalyze) return;
-          const next = await dispatch(runAnalysis());
-          if (!next) return;
-          if (next.isChecked && !next.hasCheckError && next.duplicatesCount === 0 && next.questionsCount === 0) {
-            formRef.current?.requestSubmit();
+          if (!checkState.isChecked) {
+            setShowValidation(true);
+            if (!checkState.canAnalyze) return;
+            const next = await dispatch(runAnalysis());
+            if (!next) return;
+            if (
+              !next.isChecked ||
+              next.hasCheckError ||
+              next.duplicatesCount > 0 ||
+              next.questionsCount > 0
+            ) {
+              return;
+            }
           }
-        }}
-        action={(formData) => {
+          if (!formRef.current) return;
+          const formData = new FormData(formRef.current);
           screenshotsRef.current.forEach((file) => {
             formData.append("screenshots", file);
           });
@@ -182,7 +185,6 @@ export default function SubmitFeedbackClient() {
             createFeedback(formData);
           });
         }}
-        className="space-y-8"
       >
         <input type="hidden" name="platformSlug" value={slug} />
         <FeedbackForm

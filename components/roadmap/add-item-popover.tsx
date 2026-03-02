@@ -632,7 +632,7 @@ export function AddItemPopover({
           </TabsList>
 
           {/* ── Tab panels ── */}
-          <div className="p-3">
+          <div className="min-h-[320px] p-3">
             <TabsContent value="feedback" className="mt-0">
               <FeedbackTab
                 releaseId={releaseId}

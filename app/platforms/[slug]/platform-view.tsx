@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BookOpen, Plus, Trophy } from "lucide-react";
+import { BookOpen, Map, Plus, Trophy } from "lucide-react";
 
 import type { PlatformServiceStatus } from "@prisma/client";
 
@@ -61,6 +61,7 @@ type PlatformViewProps = {
   userGuideHref?: string;
   platformLabels?: { name: string; color: string }[];
   activeLabel?: string;
+  hasPublishedRoadmap?: boolean;
 };
 
 export function PlatformView({
@@ -87,6 +88,7 @@ export function PlatformView({
   userGuideHref,
   platformLabels,
   activeLabel,
+  hasPublishedRoadmap,
 }: PlatformViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -171,6 +173,14 @@ export function PlatformView({
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {hasPublishedRoadmap ? (
+            <Button asChild size="lg" variant="outline" className="gap-2">
+              <Link href={`/platforms/${platform.slug}/roadmap`} prefetch={false}>
+                <Map className="h-4 w-4" />
+                View Roadmap
+              </Link>
+            </Button>
+          ) : null}
           {userGuideHref ? (
             <Button asChild size="lg" variant="secondary" className="gap-2">
               <Link

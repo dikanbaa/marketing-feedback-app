@@ -154,6 +154,10 @@ export default async function PlatformPage(props: {
       }),
     ]);
 
+  const hasPublishedRoadmap = await prisma.roadmapRelease.count({
+    where: { platformId: platform.id, status: "PUBLISHED" },
+  }) > 0;
+
   const feedbackTotal =
     feedbackView === "completed"
       ? completedCount
@@ -308,6 +312,7 @@ export default async function PlatformPage(props: {
       }
       platformLabels={platformLabels}
       activeLabel={activeLabelFilter}
+      hasPublishedRoadmap={hasPublishedRoadmap}
     />
   );
 }

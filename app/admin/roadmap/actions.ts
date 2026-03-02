@@ -6,8 +6,10 @@ import { z } from "zod";
 
 import { createServerAction } from "@/lib/actions/create-server-action";
 import { prisma } from "@/lib/db";
-import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
+import { buildGithubIssueBody, createGithubIssue, searchGithubIssues } from "@/lib/github";
 import { getFeedbackRecipientIds } from "@/lib/notifications/recipients";
+import { requireAdmin } from "@/lib/authz";
+import { getFeedbackAvailableForRoadmap } from "@/lib/roadmap/queries";
 import {
   addCustomItemSchema,
   addFeedbackItemSchema,
@@ -399,6 +401,7 @@ const removeItemSchema = z.object({
 export const removeItemFromRelease = createServerAction({
   auth: "admin",
   schema: removeItemSchema,
+  parse: (data: { itemId: string }) => data,
   handler: async ({ input }) => {
     await prisma.roadmapItem.delete({
       where: { id: input.itemId },
@@ -463,6 +466,7 @@ export const moveItemToRelease = createServerAction({
 export const toggleItemVisibility = createServerAction({
   auth: "admin",
   schema: toggleItemVisibilitySchema,
+  parse: (data: { itemId: string }) => data,
   handler: async ({ input }) => {
     const item = await prisma.roadmapItem.findUnique({
       where: { id: input.itemId },
@@ -483,3 +487,62 @@ export const toggleItemVisibility = createServerAction({
     };
   },
 });
+
+// ---------------------------------------------------------------------------
+// Search helpers for add-item popover (client-callable server actions)
+// ---------------------------------------------------------------------------
+
+export async function getAvailableFeedback(platformId: string) {
+  await requireAdmin();
+  return getFeedbackAvailableForRoadmap(platformId);
+}
+
+export async function searchGithubIssuesForPlatform(
+  platformId: string,
+  query: string
+) {
+  await requireAdmin();
+
+  const repos = await prisma.platformGithubRepo.findMany({
+    where: { platformId },
+    select: { id: true, owner: true, repo: true },
+  });
+
+  if (repos.length === 0) {
+    return {
+      hasRepos: false as const,
+      issues: [] as Array<{
+        number: number;
+        title: string;
+        state: string;
+        html_url: string;
+        labels: string[];
+        repoOwner: string;
+        repoName: string;
+      }>,
+    };
+  }
+
+  const allIssues: Array<{
+    number: number;
+    title: string;
+    state: string;
+    html_url: string;
+    labels: string[];
+    repoOwner: string;
+    repoName: string;
+  }> = [];
+
+  for (const repo of repos) {
+    const issues = await searchGithubIssues(repo.owner, repo.repo, query);
+    allIssues.push(
+      ...issues.map((issue) => ({
+        ...issue,
+        repoOwner: repo.owner,
+        repoName: repo.repo,
+      }))
+    );
+  }
+
+  return { hasRepos: true as const, issues: allIssues };
+}

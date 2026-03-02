@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 /**
  * Shared include for roadmap items with full feedback relations
  */
-const roadmapItemInclude: Prisma.RoadmapItemInclude = {
+const roadmapItemInclude = {
   feedback: {
     include: {
       votes: true,
@@ -22,7 +22,7 @@ const roadmapItemInclude: Prisma.RoadmapItemInclude = {
       },
     },
   },
-};
+} satisfies Prisma.RoadmapItemInclude;
 
 /**
  * Get all roadmap releases for a platform (admin view)

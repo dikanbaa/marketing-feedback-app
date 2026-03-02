@@ -200,7 +200,7 @@ const reorderReleasesAction = createServerAction({
 
 const PLANNABLE_STATUSES = ["NEW", "UNDER_REVIEW"] as const;
 
-export const addFeedbackToRelease = createServerAction({
+export const addFeedbackToRelease: (input: z.infer<typeof addFeedbackItemSchema>) => Promise<void | { revalidatePaths?: string[]; redirectTo?: string }> = createServerAction({
   auth: "admin",
   schema: addFeedbackItemSchema,
   handler: async ({ session, input }) => {
@@ -341,7 +341,7 @@ export const addFeedbackToRelease = createServerAction({
   },
 });
 
-export const addCustomItem = createServerAction({
+export const addCustomItem: (input: z.infer<typeof addCustomItemSchema>) => Promise<void | { revalidatePaths?: string[]; redirectTo?: string }> = createServerAction({
   auth: "admin",
   schema: addCustomItemSchema,
   handler: async ({ input }) => {
@@ -367,7 +367,7 @@ export const addCustomItem = createServerAction({
   },
 });
 
-export const addGithubIssueItem = createServerAction({
+export const addGithubIssueItem: (input: z.infer<typeof addGithubIssueItemSchema>) => Promise<void | { revalidatePaths?: string[]; redirectTo?: string }> = createServerAction({
   auth: "admin",
   schema: addGithubIssueItemSchema,
   handler: async ({ input }) => {
@@ -398,7 +398,7 @@ const removeItemSchema = z.object({
   itemId: z.string(),
 });
 
-export const removeItemFromRelease = createServerAction({
+export const removeItemFromRelease: (input: z.infer<typeof removeItemSchema>) => Promise<void | { revalidatePaths?: string[]; redirectTo?: string }> = createServerAction({
   auth: "admin",
   schema: removeItemSchema,
   parse: (data: { itemId: string }) => data,
@@ -413,7 +413,7 @@ export const removeItemFromRelease = createServerAction({
   },
 });
 
-export const reorderItems = createServerAction({
+export const reorderItems: (input: z.infer<typeof reorderItemsSchema>) => Promise<void | { revalidatePaths?: string[]; redirectTo?: string }> = createServerAction({
   auth: "admin",
   schema: reorderItemsSchema,
   handler: async ({ input }) => {
@@ -463,7 +463,7 @@ export const moveItemToRelease = createServerAction({
   },
 });
 
-export const toggleItemVisibility = createServerAction({
+export const toggleItemVisibility: (input: z.infer<typeof toggleItemVisibilitySchema>) => Promise<void | { revalidatePaths?: string[]; redirectTo?: string }> = createServerAction({
   auth: "admin",
   schema: toggleItemVisibilitySchema,
   parse: (data: { itemId: string }) => data,

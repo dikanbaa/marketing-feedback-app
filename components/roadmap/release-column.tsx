@@ -119,7 +119,7 @@ export function ReleaseColumn({
         "flex h-full min-w-80 w-80 flex-col rounded-xl border",
         "bg-card/50 backdrop-blur-sm",
         "transition-shadow duration-300",
-        isActive && "animate-[glow-pulse_4s_ease-in-out_infinite]"
+        isActive && "roadmap-glow-active"
       )}
       style={{
         opacity: getDepthOpacity(depthIndex),

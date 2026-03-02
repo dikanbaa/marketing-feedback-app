@@ -194,7 +194,7 @@ function GithubIssueContent({ item }: { item: RoadmapItemWithFeedback }) {
 type RoadmapItemCardProps = {
   item: RoadmapItemWithFeedback;
   isAdmin: boolean;
-  dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
+  dragHandleProps?: Record<string, unknown>;
   onRemove?: () => void;
   onToggleVisibility?: (isVisible: boolean) => void;
 };

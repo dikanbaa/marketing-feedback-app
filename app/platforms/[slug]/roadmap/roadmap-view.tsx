@@ -12,27 +12,67 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 /* ─── Animation variants ──────────────────────────────────── */
 
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.12,
-      delayChildren: 0.1,
-    },
-  },
-};
-
+/**
+ * Column entrance — scroll-triggered via whileInView.
+ * Index-based delay gives a staggered cascade effect for initially
+ * visible columns, capped at 0.4 s so late columns don't lag.
+ */
 const columnVariants = {
   hidden: { opacity: 0, x: 40, scale: 0.96 },
-  visible: {
+  visible: (i: number) => ({
     opacity: 1,
     x: 0,
     scale: 1,
     transition: {
       duration: 0.5,
+      delay: Math.min(i * 0.12, 0.4),
       ease: [0.25, 0.4, 0.25, 1] as [number, number, number, number],
     },
+  }),
+};
+
+/**
+ * Card cascade — each card slides up in sequence within its column.
+ * A 150 ms base delay lets the column entrance get a head start,
+ * then each card adds 60 ms of stagger for a "falling domino" feel.
+ */
+const cardVariants = {
+  hidden: { opacity: 0, y: 14, scale: 0.97 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      type: "spring" as const,
+      stiffness: 300,
+      damping: 25,
+      delay: 0.15 + i * 0.06,
+    },
+  }),
+};
+
+/** Mobile column swap — directional slide based on navigation direction */
+const mobileSwapVariants = {
+  enter: (dir: number) => ({
+    opacity: 0,
+    x: dir > 0 ? 60 : -60,
+    scale: 0.97,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+    scale: 1,
   },
+  exit: (dir: number) => ({
+    opacity: 0,
+    x: dir > 0 ? -60 : 60,
+    scale: 0.97,
+  }),
+};
+
+const mobileSwapTransition = {
+  duration: 0.3,
+  ease: [0.25, 0.4, 0.25, 1] as [number, number, number, number],
 };
 
 /* ─── Mobile column selector ─────────────────────────────── */
@@ -98,6 +138,16 @@ interface RoadmapViewProps {
 export function RoadmapView({ releases }: RoadmapViewProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [mobileIndex, setMobileIndex] = React.useState(0);
+  const [mobileDir, setMobileDir] = React.useState(1);
+
+  /* ── Mobile nav with direction tracking ── */
+  const handleMobileSelect = React.useCallback(
+    (index: number) => {
+      setMobileDir(index > mobileIndex ? 1 : -1);
+      setMobileIndex(index);
+    },
+    [mobileIndex]
+  );
 
   /* ── Keyboard navigation ── */
   React.useEffect(() => {
@@ -131,47 +181,65 @@ export function RoadmapView({ releases }: RoadmapViewProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="relative space-y-4">
+      {/* ── Corridor atmosphere — ambient depth glow ── */}
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden md:block"
+        aria-hidden
+      >
+        <div className="absolute -top-24 left-0 h-[400px] w-[600px] rounded-full bg-primary/[0.03] blur-[100px] dark:bg-primary/[0.08]" />
+        <div className="absolute -bottom-20 right-1/4 h-[300px] w-[400px] rounded-full bg-chart-2/[0.02] blur-[80px] dark:bg-chart-2/[0.06]" />
+      </div>
+
       {/* Mobile: pill selector */}
       <MobileColumnNav
         releases={releases}
         activeIndex={mobileIndex}
-        onSelect={setMobileIndex}
+        onSelect={handleMobileSelect}
       />
 
-      {/* Mobile: single column view */}
+      {/* Mobile: single column view with directional swap */}
       <div className="md:hidden">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" custom={mobileDir}>
           <motion.div
             key={releases[mobileIndex].id}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] }}
+            custom={mobileDir}
+            variants={mobileSwapVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={mobileSwapTransition}
           >
             <ReleaseColumn
               release={releases[mobileIndex]}
-              depthIndex={getReleaseFutureIndex(releases, releases[mobileIndex].id)}
+              depthIndex={getReleaseFutureIndex(
+                releases,
+                releases[mobileIndex].id
+              )}
               isAdmin={false}
             >
-              {releases[mobileIndex].items.map((item) => (
-                <RoadmapItemCard
+              {releases[mobileIndex].items.map((item, i) => (
+                <motion.div
                   key={item.id}
-                  item={item}
-                  isAdmin={false}
-                />
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.3,
+                    delay: i * 0.05,
+                    ease: [0.25, 0.4, 0.25, 1],
+                  }}
+                >
+                  <RoadmapItemCard item={item} isAdmin={false} />
+                </motion.div>
               ))}
             </ReleaseColumn>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Desktop: horizontal scroll board */}
-      <motion.div
+      {/* Desktop: horizontal scroll corridor */}
+      <div
         ref={scrollRef}
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
         className="hidden md:flex gap-5 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory"
         style={{
           /* Subtle fade at scroll edges */
@@ -184,13 +252,17 @@ export function RoadmapView({ releases }: RoadmapViewProps) {
         role="region"
         aria-label="Roadmap releases"
       >
-        {releases.map((release) => {
+        {releases.map((release, index) => {
           const depthIndex = getReleaseFutureIndex(releases, release.id);
 
           return (
             <motion.div
               key={release.id}
+              custom={index}
               variants={columnVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
               className="shrink-0 snap-start"
             >
               <ReleaseColumn
@@ -198,12 +270,17 @@ export function RoadmapView({ releases }: RoadmapViewProps) {
                 depthIndex={depthIndex}
                 isAdmin={false}
               >
-                {release.items.map((item) => (
-                  <RoadmapItemCard
+                {release.items.map((item, i) => (
+                  <motion.div
                     key={item.id}
-                    item={item}
-                    isAdmin={false}
-                  />
+                    custom={i}
+                    variants={cardVariants}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true, amount: 0.5 }}
+                  >
+                    <RoadmapItemCard item={item} isAdmin={false} />
+                  </motion.div>
                 ))}
               </ReleaseColumn>
             </motion.div>
@@ -212,7 +289,7 @@ export function RoadmapView({ releases }: RoadmapViewProps) {
 
         {/* Right-side breathing room */}
         <div className="shrink-0 w-1" aria-hidden />
-      </motion.div>
+      </div>
     </div>
   );
 }

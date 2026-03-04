@@ -70,3 +70,13 @@ export const reorderReleasesSchema = z.object({
 export const toggleItemVisibilitySchema = z.object({
   itemId: z.string(),
 });
+
+export const reopenRequestReasonSchema = z.string().min(1).max(2000);
+
+export const createReopenRequestSchema = z.object({
+  reason: reopenRequestReasonSchema,
+});
+
+export const reviewReopenRequestSchema = z.object({
+  action: z.enum(["approve", "reject"]),
+});

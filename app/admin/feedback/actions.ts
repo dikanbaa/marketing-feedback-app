@@ -6,6 +6,7 @@ import { NotificationType } from "@prisma/client";
 import { createServerAction } from "@/lib/actions/create-server-action";
 import { prisma } from "@/lib/db";
 import { parseMentionIds, processScreenshots } from "@/lib/feedback/uploads";
+import { isTerminalStatus } from "@/lib/feedback/reopen";
 import { POINTS } from "@/lib/gamification/rules";
 import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
@@ -71,9 +72,13 @@ export const updateFeedbackStatus = createServerAction({
     const statusChanged = feedback.status !== input.status;
 
     await prisma.$transaction(async (tx) => {
+      const resolvedAtUpdate = isTerminalStatus(input.status)
+        ? { resolvedAt: new Date() }
+        : { resolvedAt: null };
+
       await tx.feedback.update({
         where: { id: input.feedbackId },
-        data: { status: input.status },
+        data: { status: input.status, ...resolvedAtUpdate },
       });
 
       if (statusChanged) {

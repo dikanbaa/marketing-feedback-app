@@ -45,6 +45,13 @@ enum NotificationType {
   NEW_COMMENT
   MENTION
   BADGE_EARNED
+  REOPEN_REQUEST
+}
+
+enum ReopenRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum BadgeKey {
@@ -105,6 +112,8 @@ model User {
   stats UserStats?
   badges UserBadge[]
   releaseReads ReleaseRead[]
+  reopenRequests ReopenRequest[] @relation("ReopenRequester")
+  reopenReviews  ReopenRequest[] @relation("ReopenReviewer")
 }
 
 model Account {
@@ -228,6 +237,7 @@ model Feedback {
   successSubtype SuccessSubtype?
   status        FeedbackStatus @default(NEW)
   voteScore     Int            @default(0)
+  resolvedAt    DateTime?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
@@ -250,6 +260,7 @@ model Feedback {
   substrateLaunches SubstrateLaunch[]
   notifications Notification[]
   roadmapItems RoadmapItem[]
+  reopenRequests ReopenRequest[]
 
   @@index([platformId, createdAt])
   @@index([authorId, createdAt])
@@ -474,3 +485,23 @@ model SubstrateLaunch {
   @@index([feedbackId])
 }
 
+model ReopenRequest {
+  id           String              @id @default(cuid())
+  reason       String
+  status       ReopenRequestStatus @default(PENDING)
+  createdAt    DateTime            @default(now())
+  reviewedAt   DateTime?
+
+  feedbackId   String
+  feedback     Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  requesterId  String
+  requester    User @relation("ReopenRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  reviewedById String?
+  reviewedBy   User?  @relation("ReopenReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([feedbackId, status])
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+}

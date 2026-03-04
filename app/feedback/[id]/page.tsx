@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { getFeedbackComments, getFeedbackDetail } from "@/lib/feedback/queries";
+import { isTerminalStatus, isWithinReopenWindow } from "@/lib/feedback/reopen";
 import { getWatchState } from "@/lib/feedback/watchers";
 import { FeedbackDetail } from "./feedback-detail";
 
@@ -51,6 +52,16 @@ export default async function FeedbackDetailPage(props: {
 
   const comments = await getFeedbackComments(feedback.id);
 
+  let canRequestReopen = false;
+  if (session?.user && isTerminalStatus(feedback.status) && isWithinReopenWindow(feedback.resolvedAt, feedback.updatedAt)) {
+    const isAuthor = feedback.authorId === session.user.id;
+    const hasCommented = await prisma.comment.findFirst({
+      where: { feedbackId: feedback.id, userId: session.user.id },
+      select: { id: true },
+    });
+    canRequestReopen = isAuthor || !!hasCommented;
+  }
+
   return (
     <FeedbackDetail
       feedback={feedback}
@@ -62,6 +73,7 @@ export default async function FeedbackDetailPage(props: {
       watcherCount={watchState.watcherCount}
       isWatching={watchState.isWatching}
       labels={feedbackLabels.map((fl) => fl.label)}
+      canRequestReopen={canRequestReopen}
     />
   );
 }

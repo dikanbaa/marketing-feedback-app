@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Calendar,
+  CheckCircle2,
+  Clock,
   Copy,
   ExternalLink,
   GitMerge,
@@ -21,6 +23,7 @@ import {
   ThumbsUp,
   User,
   X,
+  XCircle,
 } from "lucide-react";
 
 import type { FeedbackStatus, FeedbackType } from "@prisma/client";
@@ -80,6 +83,16 @@ type UpvoteData = {
 type PlatformOption = {
   id: string;
   name: string;
+};
+
+type ReopenRequestData = {
+  id: string;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: Date;
+  reviewedAt: Date | null;
+  requester: { name: string | null; email: string | null };
+  reviewedBy: { name: string | null; email: string | null } | null;
 };
 
 const containerVariants = {
@@ -144,6 +157,7 @@ export function FeedbackDetail({
   availableLabels,
   addLabelAction,
   removeLabelAction,
+  reopenRequests,
 }: {
   feedback: FeedbackData;
   comments: CommentData[];
@@ -168,6 +182,7 @@ export function FeedbackDetail({
   availableLabels?: { id: string; name: string; color: string }[];
   addLabelAction?: (input: { feedbackId: string; labelId: string }) => Promise<void>;
   removeLabelAction?: (input: { feedbackId: string; labelId: string }) => Promise<void>;
+  reopenRequests?: ReopenRequestData[];
 }) {
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const [isLinkCopied, setIsLinkCopied] = React.useState(false);
@@ -398,6 +413,63 @@ export function FeedbackDetail({
         </motion.div>
       )}
 
+
+      {/* Reopen Requests */}
+      {reopenRequests && reopenRequests.length > 0 && (
+        <motion.div
+          variants={itemVariants}
+          className="rounded-xl border bg-card p-6"
+        >
+          <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            <RotateCcw className="h-4 w-4" />
+            Reopen Requests
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">
+              {reopenRequests.length}
+            </span>
+          </h2>
+          <div className="space-y-3">
+            {reopenRequests.map((request) => {
+              const statusIcon =
+                request.status === "PENDING" ? Clock :
+                request.status === "APPROVED" ? CheckCircle2 : XCircle;
+              const StatusIcon = statusIcon;
+              const badgeVariant =
+                request.status === "PENDING" ? "secondary" as const :
+                request.status === "APPROVED" ? "default" as const : "destructive" as const;
+              return (
+                <div
+                  key={request.id}
+                  className="rounded-lg border bg-background/50 p-4 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="font-medium">
+                        {request.requester.name ?? request.requester.email ?? "Unknown"}
+                      </span>
+                      <span className="text-muted-foreground" suppressHydrationWarning>
+                        {formatDate(request.createdAt)}
+                      </span>
+                    </div>
+                    <Badge variant={badgeVariant} className="gap-1">
+                      <StatusIcon className="h-3 w-3" />
+                      {request.status === "PENDING" ? "Pending" : request.status === "APPROVED" ? "Approved" : "Rejected"}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-foreground/90 whitespace-pre-wrap">
+                    {request.reason}
+                  </p>
+                  {request.reviewedBy && request.reviewedAt && (
+                    <p className="text-xs text-muted-foreground" suppressHydrationWarning>
+                      Reviewed by {request.reviewedBy.name ?? request.reviewedBy.email ?? "Admin"}{" "}
+                      on {formatDate(request.reviewedAt)}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
+      )}
 
       {/* Screenshots */}
       {feedback.screenshots.length > 0 && (

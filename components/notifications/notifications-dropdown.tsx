@@ -23,7 +23,7 @@ import type { BadgeKey } from "@prisma/client";
 
 type ApiNotification = {
   id: string;
-  type: "STATUS_CHANGE" | "NEW_COMMENT" | "BADGE_EARNED" | "MENTION";
+  type: "STATUS_CHANGE" | "NEW_COMMENT" | "BADGE_EARNED" | "MENTION" | "REOPEN_REQUEST";
   createdAt: string;
   readAt: string | null;
   statusFrom: string | null;
@@ -315,6 +315,7 @@ const NotificationRow = React.memo(function NotificationRow({
   const isStatus = notification.type === "STATUS_CHANGE";
   const isBadge = notification.type === "BADGE_EARNED";
   const isMention = notification.type === "MENTION";
+  const isReopenRequest = notification.type === "REOPEN_REQUEST";
   const author =
     notification.comment?.user?.name ??
     notification.comment?.user?.email ??
@@ -390,8 +391,10 @@ const NotificationRow = React.memo(function NotificationRow({
       ? "Mention"
       : isStatus
         ? "Status update"
-        : "Badge earned";
-  const labelVariant = isComment ? "secondary" : isMention ? "outline" : isBadge ? "outline" : "default";
+        : isReopenRequest
+          ? "Reopen request"
+          : "Badge earned";
+  const labelVariant = isComment ? "secondary" : isMention ? "outline" : isBadge ? "outline" : isReopenRequest ? "secondary" : "default";
 
   return (
     <div
@@ -472,6 +475,11 @@ const NotificationRow = React.memo(function NotificationRow({
             ) : null}
             {isBadge ? (
               <div className="text-muted-foreground">{badgeDescription}</div>
+            ) : null}
+            {isReopenRequest ? (
+              <div className="text-muted-foreground">
+                A reopen request was submitted or updated
+              </div>
             ) : null}
             <div className="text-xs text-muted-foreground">
               {isBadge

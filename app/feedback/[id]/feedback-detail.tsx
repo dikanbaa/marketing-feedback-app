@@ -23,6 +23,8 @@ import { addComment } from "@/app/actions/comment";
 import { setFeedbackWatchState } from "@/app/actions/watch";
 import { CommentComposer } from "@/components/feedback/comment-composer";
 import { CommentScreenshotGallery } from "@/components/feedback/comment-screenshot-gallery";
+import { ReopenRequestButton } from "@/components/feedback/reopen-request-button";
+import { ReopenRequestsList } from "@/components/feedback/reopen-requests-list";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
@@ -101,6 +103,7 @@ export function FeedbackDetail({
   isWatching,
   watcherCount,
   labels,
+  canRequestReopen,
 }: {
   feedback: FeedbackWithRelations;
   comments: CommentWithUser[];
@@ -111,6 +114,7 @@ export function FeedbackDetail({
   isWatching: boolean;
   watcherCount: number;
   labels?: { name: string; color: string }[];
+  canRequestReopen: boolean;
 }) {
   const canEdit = session?.user?.id === feedback.authorId;
   const isAdmin = session?.user?.role === "ADMIN";
@@ -199,6 +203,9 @@ export function FeedbackDetail({
                     Edit
                   </Link>
                 </Button>
+              ) : null}
+              {canRequestReopen ? (
+                <ReopenRequestButton feedbackId={feedback.id} />
               ) : null}
             </div>
           ) : null}
@@ -294,6 +301,11 @@ export function FeedbackDetail({
           <ScreenshotGallery screenshots={feedback.screenshots} />
         </motion.div>
       )}
+
+      {/* Reopen Requests */}
+      <motion.div variants={itemVariants}>
+        <ReopenRequestsList feedbackId={feedback.id} />
+      </motion.div>
 
       {/* Discussion Card */}
       <motion.div variants={itemVariants}>

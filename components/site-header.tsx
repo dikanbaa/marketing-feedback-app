@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSession } from "next-auth/react";
-import { BarChart3, ChevronDown, Layers, LogOut, Map, Menu } from "lucide-react";
+import { BarChart3, ChevronDown, Layers, LogOut, Map, Menu, RotateCcw } from "lucide-react";
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import lightLogo from "@/public/mdy_logo_rgb_black.png";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ const adminMenuItems = [
   { href: "/admin/platforms", label: "Platforms", icon: Layers },
   { href: "/admin/stats", label: "Engagement", icon: BarChart3 },
   { href: "/admin/roadmap", label: "Roadmap", icon: Map },
+  { href: "/admin/reopen-requests", label: "Reopen Requests", icon: RotateCcw },
 ];
 
 export function SiteHeader() {

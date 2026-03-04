@@ -32,7 +32,7 @@ export default async function AdminFeedbackDetailPage(props: {
   const feedback = await getFeedbackDetail(id, { includeDuplicateOf: true, includeScreenshots: true });
   if (!feedback) notFound();
 
-  const [comments, upvotes, platforms, feedbackLabels, availableLabels] = await Promise.all([
+  const [comments, upvotes, platforms, feedbackLabels, availableLabels, reopenRequests] = await Promise.all([
     getFeedbackComments(feedback.id),
     prisma.vote.findMany({
       where: { feedbackId: feedback.id, value: 1 },
@@ -50,6 +50,14 @@ export default async function AdminFeedbackDetailPage(props: {
       where: { platformId: feedback.platformId },
       orderBy: { name: "asc" },
       select: { id: true, name: true, color: true },
+    }),
+    prisma.reopenRequest.findMany({
+      where: { feedbackId: feedback.id },
+      orderBy: { createdAt: "desc" },
+      include: {
+        requester: { select: { name: true, email: true } },
+        reviewedBy: { select: { name: true, email: true } },
+      },
     }),
   ]);
 
@@ -69,6 +77,7 @@ export default async function AdminFeedbackDetailPage(props: {
       availableLabels={availableLabels}
       addLabelAction={addLabelToFeedback}
       removeLabelAction={removeLabelFromFeedback}
+      reopenRequests={reopenRequests}
     />
   );
 }

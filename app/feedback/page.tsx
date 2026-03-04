@@ -166,6 +166,7 @@ export default async function MyFeedbackPage(props: {
       author: { select: { name: true, email: true } },
       platform: { select: { name: true, slug: true } },
       _count: { select: { comments: true } },
+      feedbackLabels: { select: { label: { select: { name: true, color: true } } } },
     },
   });
 
@@ -188,6 +189,7 @@ export default async function MyFeedbackPage(props: {
     authorName: item.author.name ?? item.author.email ?? "Unknown",
     successSubtype: item.successSubtype ?? null,
     platform: item.platform,
+    labels: item.feedbackLabels.map((fl) => fl.label),
   }));
 
   const paginationItems = buildPaginationItems(page, pageCount);

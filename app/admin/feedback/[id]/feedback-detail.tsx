@@ -632,7 +632,22 @@ export function FeedbackDetail({
             {(() => {
               const assignedIds = new Set(labels?.map((l) => l.id) ?? []);
               const unassigned = availableLabels.filter((l) => !assignedIds.has(l.id));
-              if (unassigned.length === 0) return null;
+              if (unassigned.length === 0) {
+                if (availableLabels.length === 0) {
+                  return (
+                    <p className="text-sm text-muted-foreground">
+                      No labels exist for this platform yet.{" "}
+                      <Link
+                        href={`/admin/platforms/${feedback.platformId}/labels`}
+                        className="text-primary underline-offset-2 hover:underline"
+                      >
+                        Create labels
+                      </Link>
+                    </p>
+                  );
+                }
+                return null;
+              }
               return (
                 <form
                   action={async (formData) => {

@@ -221,6 +221,7 @@ export function PlatformView({
         releaseReadIds={releaseReadIds}
         canMarkReleaseRead={canMarkReleaseRead}
         platformSlug={platform.slug}
+        platformId={platform.id}
         manageFaqsHref={manageFaqsHref}
         searchQuery={searchQuery}
         value={optimisticTab}

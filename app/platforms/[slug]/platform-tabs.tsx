@@ -11,6 +11,7 @@ import {
   Loader2,
   Plus,
   Search,
+  Settings,
   Tag,
   Timer,
   Trophy,
@@ -370,6 +371,7 @@ export function PlatformTabs({
   releaseReadIds,
   canMarkReleaseRead,
   platformSlug,
+  platformId,
   manageFaqsHref,
   searchQuery,
   loadedValue,
@@ -396,6 +398,7 @@ export function PlatformTabs({
   releaseReadIds: string[]
   canMarkReleaseRead: boolean
   platformSlug: string
+  platformId?: string
   manageFaqsHref?: string
   searchQuery: string
   loadedValue?: PlatformTabValue
@@ -666,6 +669,14 @@ export function PlatformTabs({
                     </DropdownMenuRadioGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
+              )}
+              {isAdmin && platformId && (
+                <Button asChild type="button" size="sm" variant="ghost" className="gap-1.5 text-muted-foreground">
+                  <Link href={`/admin/platforms/${platformId}/labels`}>
+                    <Settings className="h-3.5 w-3.5" />
+                    Manage Labels
+                  </Link>
+                </Button>
               )}
             </div>
           </div>

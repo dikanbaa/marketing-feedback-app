@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Tag } from "lucide-react";
 
 import { requireAdmin } from "@/lib/authz";
 import { getPlatformsList } from "@/lib/platforms/queries";
@@ -63,6 +64,12 @@ export default async function AdminPlatformsPage() {
                   </Button>
                   <Button asChild size="sm" variant="secondary">
                     <Link href={`/admin/platforms/${p.id}/edit`}>Edit</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="secondary" className="gap-1.5">
+                    <Link href={`/admin/platforms/${p.id}/labels`}>
+                      <Tag className="h-3.5 w-3.5" />
+                      Labels
+                    </Link>
                   </Button>
                 </div>
               </CardHeader>

@@ -34,11 +34,13 @@ export default function SubmitFeedbackClient() {
   const formState = useAppSelector(selectFeedbackFormState);
   const [isPending, startTransition] = React.useTransition();
   const screenshotsRef = React.useRef<File[]>([]);
+  const attachmentsRef = React.useRef<File[]>([]);
   const currentPathRef = React.useRef<string>("");
   const formRef = React.useRef<HTMLFormElement>(null);
   const [showValidation, setShowValidation] = React.useState(false);
   const [hasSubmitted, setHasSubmitted] = React.useState(false);
   const [screenshotsCount, setScreenshotsCount] = React.useState(0);
+  const [attachmentsCount, setAttachmentsCount] = React.useState(0);
   const checkState = useAppSelector(selectFeedbackFormCheckState);
 
   const isCheckStep = !checkState.isChecked;
@@ -49,13 +51,14 @@ export default function SubmitFeedbackClient() {
     const hasTitle = formState.title.trim().length > 0;
     const hasDescription = formState.description.trim().length > 0;
     const hasAnswers = Object.values(formState.answers).some((value) => value.trim().length > 0);
-    return hasTitle || hasDescription || hasAnswers || screenshotsCount > 0;
+    return hasTitle || hasDescription || hasAnswers || screenshotsCount > 0 || attachmentsCount > 0;
   }, [
     formState.platformSlug,
     formState.title,
     formState.description,
     formState.answers,
     screenshotsCount,
+    attachmentsCount,
     hasSubmitted,
     isPending,
   ]);
@@ -180,6 +183,9 @@ export default function SubmitFeedbackClient() {
           screenshotsRef.current.forEach((file) => {
             formData.append("screenshots", file);
           });
+          attachmentsRef.current.forEach((file) => {
+            formData.append("attachments", file);
+          });
           setHasSubmitted(true);
           startTransition(() => {
             createFeedback(formData);
@@ -194,6 +200,10 @@ export default function SubmitFeedbackClient() {
           onScreenshotsChange={(files) => {
             screenshotsRef.current = files;
             setScreenshotsCount(files.length);
+          }}
+          onAttachmentsChange={(files) => {
+            attachmentsRef.current = files;
+            setAttachmentsCount(files.length);
           }}
           showValidation={showValidation}
           showTypeOptions={!isSuccessFlow}

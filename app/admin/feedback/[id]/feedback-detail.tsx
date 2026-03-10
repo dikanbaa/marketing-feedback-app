@@ -15,6 +15,7 @@ import {
   ExternalLink,
   GitMerge,
   ImageIcon,
+  FileText,
   Link2,
   MessageCircle,
   RotateCcw,
@@ -63,6 +64,7 @@ type FeedbackData = {
   author: { name: string | null; email: string | null };
   duplicateOf: { id: string; title: string } | null;
   screenshots: { id: string; filename: string }[];
+  attachments?: { id: string; filename: string; mimeType: string; size: number }[];
 };
 
 type CommentData = {
@@ -425,6 +427,12 @@ export function FeedbackDetail({
       {feedback.screenshots.length > 0 && (
         <motion.div variants={itemVariants}>
           <ScreenshotGallery screenshots={feedback.screenshots} />
+        </motion.div>
+      )}
+      {/* Attachments */}
+      {feedback.attachments && feedback.attachments.length > 0 && (
+        <motion.div variants={itemVariants}>
+          <AttachmentList attachments={feedback.attachments} />
         </motion.div>
       )}
       {/* Discussion card */}
@@ -1101,5 +1109,46 @@ function ScreenshotGallery({ screenshots }: { screenshots: { id: string; filenam
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function AttachmentList({ attachments }: { attachments: { id: string; filename: string; mimeType: string; size: number }[] }) {
+  if (attachments.length === 0) return null;
+
+  return (
+    <div className="rounded-xl border bg-card p-6">
+      <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+        <FileText className="h-4 w-4" />
+        Attachments
+        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">
+          {attachments.length}
+        </span>
+      </h2>
+      <div className="space-y-2">
+        {attachments.map((attachment, index) => (
+          <motion.a
+            key={attachment.id}
+            href={`/api/attachments/${attachment.id}`}
+            download={attachment.filename}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: index * 0.05 }}
+            className="flex items-center gap-3 rounded-lg border bg-background/50 px-4 py-3 transition-colors hover:bg-muted/50"
+          >
+            <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{attachment.filename}</p>
+              <p className="text-xs text-muted-foreground">{formatFileSize(attachment.size)}</p>
+            </div>
+          </motion.a>
+        ))}
+      </div>
+    </div>
   );
 }

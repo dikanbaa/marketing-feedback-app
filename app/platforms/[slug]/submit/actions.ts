@@ -8,7 +8,7 @@ import { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
 import { feedbackTypeSchema } from "@/lib/feedback/types";
-import { parseMentionIds, processScreenshots } from "@/lib/feedback/uploads";
+import { parseMentionIds, processScreenshots, processAttachments } from "@/lib/feedback/uploads";
 import { watchFeedback } from "@/lib/feedback/watchers";
 import { SUCCESS_SUBTYPES } from "@/lib/feedback/success-subtype";
 import { POINTS } from "@/lib/gamification/rules";
@@ -62,6 +62,7 @@ export async function createFeedback(formData: FormData) {
   if (!platform) redirect("/platforms");
 
   const screenshots = await processScreenshots(formData);
+  const attachments = await processAttachments(formData);
   const mentionIds = parseMentionIds(formData.get("mentions")).filter(
     (id) => id !== session.user.id
   );
@@ -85,6 +86,9 @@ export async function createFeedback(formData: FormData) {
         authorId: session.user.id,
         screenshots: {
           create: screenshots,
+        },
+        attachments: {
+          create: attachments,
         },
       },
       select: { id: true },

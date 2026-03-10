@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { MentionsTextarea } from "@/components/ui/mentions-textarea";
 import { SelectableCardOption } from "@/components/ui/selectable-card-option";
 import { ScreenshotUpload } from "@/components/feedback/screenshot-upload";
+import { FileUpload } from "@/components/feedback/file-upload";
 import { SuccessSubtypeOption } from "@/components/feedback/success-subtype-badge";
 import { FadeIn } from "@/components/ui/animated-container";
 import { SUCCESS_SUBTYPE_OPTIONS, type SuccessSubtype } from "@/lib/feedback/success-subtype";
@@ -62,6 +63,7 @@ const ANALYSIS_STEPS = [
 type FeedbackFormProps = {
   platformSlug: string;
   onScreenshotsChange?: (files: File[]) => void;
+  onAttachmentsChange?: (files: File[]) => void;
   showValidation?: boolean;
   initialTitle?: string;
   initialType?: FeedbackType;
@@ -76,6 +78,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
   const {
     platformSlug,
     onScreenshotsChange,
+    onAttachmentsChange,
     showValidation = false,
     initialTitle = "",
     initialType = "OTHER",
@@ -148,6 +151,10 @@ export function FeedbackForm(props: FeedbackFormProps) {
 
   function handleScreenshotsChange(files: File[]) {
     onScreenshotsChange?.(files);
+  }
+
+  function handleAttachmentsChange(files: File[]) {
+    onAttachmentsChange?.(files);
   }
 
   React.useEffect(() => {
@@ -295,6 +302,12 @@ export function FeedbackForm(props: FeedbackFormProps) {
       {showScreenshots && (
         <FadeIn delay={0.22}>
           <ScreenshotUpload onChange={handleScreenshotsChange} />
+        </FadeIn>
+      )}
+
+      {showScreenshots && (
+        <FadeIn delay={0.24}>
+          <FileUpload onChange={handleAttachmentsChange} />
         </FadeIn>
       )}
 

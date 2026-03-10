@@ -26,7 +26,7 @@ export default async function FeedbackDetailPage(props: {
     redirect(`/admin/feedback/${id}`);
   }
 
-  const feedback = await getFeedbackDetail(id, { includeScreenshots: true });
+  const feedback = await getFeedbackDetail(id, { includeScreenshots: true, includeAttachments: true });
   if (!feedback) notFound();
 
   const feedbackLabels = await prisma.feedbackLabel.findMany({

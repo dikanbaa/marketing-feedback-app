@@ -261,6 +261,7 @@ model Feedback {
   notifications Notification[]
   roadmapItems RoadmapItem[]
   reopenRequests ReopenRequest[]
+  attachments  Attachment[]
 
   @@index([platformId, createdAt])
   @@index([authorId, createdAt])
@@ -315,6 +316,24 @@ model Screenshot {
   @@index([commentId])
 }
 
+model Attachment {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  data      Bytes
+  size      Int
+  createdAt DateTime @default(now())
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([feedbackId])
+  @@index([commentId])
+}
+
 model Vote {
   id         String   @id @default(cuid())
   value      Int
@@ -345,6 +364,7 @@ model Comment {
   feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
   notifications Notification[]
   screenshots Screenshot[]
+  attachments  Attachment[]
 
   @@index([feedbackId, createdAt])
   @@index([userId, createdAt])

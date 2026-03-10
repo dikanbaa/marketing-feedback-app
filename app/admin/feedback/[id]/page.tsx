@@ -29,7 +29,7 @@ export default async function AdminFeedbackDetailPage(props: {
   const { id } = await props.params;
   const { error } = await props.searchParams;
 
-  const feedback = await getFeedbackDetail(id, { includeDuplicateOf: true, includeScreenshots: true });
+  const feedback = await getFeedbackDetail(id, { includeDuplicateOf: true, includeScreenshots: true, includeAttachments: true });
   if (!feedback) notFound();
 
   const [comments, upvotes, platforms, feedbackLabels, availableLabels, reopenRequests] = await Promise.all([

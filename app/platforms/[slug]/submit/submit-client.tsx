@@ -8,6 +8,7 @@ import { Loader2, Send } from "lucide-react";
 
 import { createFeedback } from "@/app/platforms/[slug]/submit/actions";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
+import { isImageFile } from "@/components/feedback/file-upload";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
@@ -33,14 +34,12 @@ export default function SubmitFeedbackClient() {
   const dispatch = useAppDispatch();
   const formState = useAppSelector(selectFeedbackFormState);
   const [isPending, startTransition] = React.useTransition();
-  const screenshotsRef = React.useRef<File[]>([]);
-  const attachmentsRef = React.useRef<File[]>([]);
+  const filesRef = React.useRef<File[]>([]);
   const currentPathRef = React.useRef<string>("");
   const formRef = React.useRef<HTMLFormElement>(null);
   const [showValidation, setShowValidation] = React.useState(false);
   const [hasSubmitted, setHasSubmitted] = React.useState(false);
-  const [screenshotsCount, setScreenshotsCount] = React.useState(0);
-  const [attachmentsCount, setAttachmentsCount] = React.useState(0);
+  const [filesCount, setFilesCount] = React.useState(0);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
   const checkState = useAppSelector(selectFeedbackFormCheckState);
 
@@ -52,14 +51,13 @@ export default function SubmitFeedbackClient() {
     const hasTitle = formState.title.trim().length > 0;
     const hasDescription = formState.description.trim().length > 0;
     const hasAnswers = Object.values(formState.answers).some((value) => value.trim().length > 0);
-    return hasTitle || hasDescription || hasAnswers || screenshotsCount > 0 || attachmentsCount > 0;
+    return hasTitle || hasDescription || hasAnswers || filesCount > 0;
   }, [
     formState.platformSlug,
     formState.title,
     formState.description,
     formState.answers,
-    screenshotsCount,
-    attachmentsCount,
+    filesCount,
     hasSubmitted,
     isPending,
   ]);
@@ -181,11 +179,12 @@ export default function SubmitFeedbackClient() {
           }
           if (!formRef.current) return;
           const formData = new FormData(formRef.current);
-          screenshotsRef.current.forEach((file) => {
-            formData.append("screenshots", file);
-          });
-          attachmentsRef.current.forEach((file) => {
-            formData.append("attachments", file);
+          filesRef.current.forEach((file) => {
+            if (isImageFile(file)) {
+              formData.append("screenshots", file);
+            } else {
+              formData.append("attachments", file);
+            }
           });
           setFieldErrors({});
           setHasSubmitted(true);
@@ -203,13 +202,9 @@ export default function SubmitFeedbackClient() {
           platformSlug={slug}
           initialType={initialType}
           initialSuccessSubtype={initialType === "SUCCESS" ? "SUCCESS_STORY" : null}
-          onScreenshotsChange={(files) => {
-            screenshotsRef.current = files;
-            setScreenshotsCount(files.length);
-          }}
-          onAttachmentsChange={(files) => {
-            attachmentsRef.current = files;
-            setAttachmentsCount(files.length);
+          onFilesChange={(files) => {
+            filesRef.current = files;
+            setFilesCount(files.length);
           }}
           showValidation={showValidation}
           fieldErrors={fieldErrors}

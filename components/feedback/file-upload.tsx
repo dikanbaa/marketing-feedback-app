@@ -1,19 +1,31 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
-import { FileText, X, Upload } from "lucide-react";
-import { isTextFile } from "@/lib/feedback/uploads";
+import { Paperclip, FileText, X, Upload } from "lucide-react";
+import {
+  ALLOWED_SCREENSHOT_TYPES,
+  MAX_SCREENSHOT_SIZE,
+  MAX_ATTACHMENT_SIZE,
+  isTextFile,
+} from "@/lib/feedback/uploads";
 
-const MAX_ATTACHMENTS = 5;
-const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
-export const MAX_ATTACHMENT_TOTAL_SIZE = MAX_ATTACHMENTS * MAX_ATTACHMENT_SIZE;
+export const MAX_UPLOAD_FILES = 10;
+
+const MAX_SCREENSHOT_SIZE_MB = Math.round(MAX_SCREENSHOT_SIZE / (1024 * 1024));
 const MAX_ATTACHMENT_SIZE_MB = Math.round(MAX_ATTACHMENT_SIZE / (1024 * 1024));
 
-type AttachmentFile = {
+type UploadFile = {
   id: string;
   file: File;
+  preview?: string;
+  isImage: boolean;
 };
+
+export function isImageFile(file: File): boolean {
+  return (ALLOWED_SCREENSHOT_TYPES as readonly string[]).includes(file.type);
+}
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -26,46 +38,65 @@ export function FileUpload({
 }: {
   onChange: (files: File[]) => void;
 }) {
-  const [attachments, setAttachments] = React.useState<AttachmentFile[]>([]);
+  const [uploads, setUploads] = React.useState<UploadFile[]>([]);
   const [isDragging, setIsDragging] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
+  React.useEffect(() => {
+    return () => {
+      uploads.forEach((u) => {
+        if (u.preview) URL.revokeObjectURL(u.preview);
+      });
+    };
+  }, [uploads]);
+
   function processFiles(files: FileList | File[]) {
     setError(null);
     const incoming = Array.from(files);
-    const valid: AttachmentFile[] = [];
+    const valid: UploadFile[] = [];
 
     for (const file of incoming) {
-      if (!isTextFile(file.type, file.name)) {
-        setError("Only text-based files are allowed");
+      const image = isImageFile(file);
+      const text = !image && isTextFile(file.type, file.name);
+
+      if (!image && !text) {
+        setError("Only images and text-based files are allowed");
         continue;
       }
-      if (file.size > MAX_ATTACHMENT_SIZE) {
-        setError(`Files must be under ${MAX_ATTACHMENT_SIZE_MB}MB`);
+      if (image && file.size > MAX_SCREENSHOT_SIZE) {
+        setError(`Images must be under ${MAX_SCREENSHOT_SIZE_MB}MB`);
         continue;
       }
-      if (attachments.length + valid.length >= MAX_ATTACHMENTS) {
-        setError(`Maximum ${MAX_ATTACHMENTS} files allowed`);
+      if (text && file.size > MAX_ATTACHMENT_SIZE) {
+        setError(`Text files must be under ${MAX_ATTACHMENT_SIZE_MB}MB`);
+        continue;
+      }
+      if (uploads.length + valid.length >= MAX_UPLOAD_FILES) {
+        setError(`Maximum ${MAX_UPLOAD_FILES} files allowed`);
         break;
       }
       valid.push({
         id: crypto.randomUUID(),
         file,
+        preview: image ? URL.createObjectURL(file) : undefined,
+        isImage: image,
       });
     }
 
     if (valid.length > 0) {
-      const next = [...attachments, ...valid];
-      setAttachments(next);
-      onChange(next.map((a) => a.file));
+      const next = [...uploads, ...valid];
+      setUploads(next);
+      onChange(next.map((u) => u.file));
     }
   }
 
-  function removeAttachment(id: string) {
-    const next = attachments.filter((a) => a.id !== id);
-    setAttachments(next);
-    onChange(next.map((a) => a.file));
+  function removeFile(id: string) {
+    const target = uploads.find((u) => u.id === id);
+    if (target?.preview) URL.revokeObjectURL(target.preview);
+    const next = uploads.filter((u) => u.id !== id);
+    setUploads(next);
+    onChange(next.map((u) => u.file));
   }
 
   function handleDrop(e: React.DragEvent) {
@@ -86,9 +117,12 @@ export function FileUpload({
     setIsDragging(false);
   }
 
+  const images = uploads.filter((u) => u.isImage);
+  const textFiles = uploads.filter((u) => !u.isImage);
+
   return (
     <div className="space-y-3">
-      <label className="text-sm font-medium">File attachments (optional)</label>
+      <label className="text-sm font-medium">Attachments (optional)</label>
 
       <div
         onDrop={handleDrop}
@@ -117,14 +151,15 @@ export function FileUpload({
           {isDragging ? (
             <Upload className="h-8 w-8 text-primary" />
           ) : (
-            <FileText className="h-8 w-8 text-muted-foreground" />
+            <Paperclip className="h-8 w-8 text-muted-foreground" />
           )}
           <div className="text-sm">
             <span className="font-medium text-primary">Click to upload</span>
             <span className="text-muted-foreground"> or drag and drop</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Text files up to {MAX_ATTACHMENT_SIZE_MB}MB
+            Images up to {MAX_SCREENSHOT_SIZE_MB}MB, text files up to{" "}
+            {MAX_ATTACHMENT_SIZE_MB}MB
           </p>
         </motion.div>
       </div>
@@ -143,14 +178,61 @@ export function FileUpload({
       </AnimatePresence>
 
       <AnimatePresence mode="popLayout">
-        {attachments.length > 0 && (
+        {images.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5"
+          >
+            {images.map((img, index) => (
+              <motion.div
+                key={img.id}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ delay: index * 0.05 }}
+                className="group relative aspect-video overflow-hidden rounded-lg border bg-muted"
+              >
+                <Image
+                  src={img.preview!}
+                  alt={img.file.name}
+                  fill
+                  sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+                  className="object-cover"
+                  unoptimized
+                />
+                <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/40" />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeFile(img.id);
+                  }}
+                  className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/80 group-hover:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+                <div className="absolute bottom-0 left-0 right-0 truncate bg-gradient-to-t from-black/60 to-transparent p-2 pt-6 opacity-0 transition-opacity group-hover:opacity-100">
+                  <p className="truncate text-xs text-white">
+                    {img.file.name}
+                  </p>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence mode="popLayout">
+        {textFiles.length > 0 && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="flex flex-col gap-2"
           >
-            {attachments.map((attachment, index) => (
+            {textFiles.map((attachment, index) => (
               <motion.div
                 key={attachment.id}
                 initial={{ opacity: 0, scale: 0.8 }}
@@ -172,7 +254,7 @@ export function FileUpload({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    removeAttachment(attachment.id);
+                    removeFile(attachment.id);
                   }}
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100"
                 >

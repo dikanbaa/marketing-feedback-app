@@ -15,6 +15,7 @@ import {
   SERVICE_STATUS_STYLES,
   ServiceStatusBadge,
 } from "@/components/platforms/service-status";
+import { ExportFeedbackDialog } from "@/components/feedback/export-feedback-dialog";
 import { PlatformDescription } from "./platform-description";
 import {
   PlatformTabs,
@@ -193,6 +194,13 @@ export function PlatformView({
                 User guide
               </Link>
             </Button>
+          ) : null}
+          {isAdmin ? (
+            <ExportFeedbackDialog
+              mode="platform"
+              platformId={platform.id}
+              platformName={platform.name}
+            />
           ) : null}
           <Button asChild size="lg" variant="elegant" className="group gap-2">
             <Link href={submitConfig.href}>

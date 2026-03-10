@@ -33,6 +33,7 @@ import {
   invalidateAnalysis,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
+  MAX_CLARIFICATIONS_LENGTH,
   resetForm,
   selectFeedbackFormCheckState,
   selectFeedbackFormState,
@@ -72,6 +73,7 @@ type FeedbackFormProps = {
   showAiTools?: boolean;
   showScreenshots?: boolean;
   showTypeOptions?: boolean;
+  fieldErrors?: Record<string, string[]>;
 };
 
 export function FeedbackForm(props: FeedbackFormProps) {
@@ -87,6 +89,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
     showAiTools = true,
     showScreenshots = true,
     showTypeOptions = true,
+    fieldErrors = {},
   } = props;
 
   const dispatch = useAppDispatch();
@@ -181,6 +184,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
     }
     return lines.join("\n").trim();
   }, [questions, answers]);
+  const clarificationsLength = clarifications.length;
 
   const analysisStep = ANALYSIS_STEPS[analysisStepIndex % ANALYSIS_STEPS.length];
 
@@ -195,14 +199,14 @@ export function FeedbackForm(props: FeedbackFormProps) {
           count={titleLength}
           max={MAX_TITLE_LENGTH}
           countClassName={
-            showValidation && titleMissing ? "text-destructive" : undefined
+            showValidation && titleMissing ? "text-destructive" : fieldErrors.title ? "text-destructive" : undefined
           }
         >
           <Input
             name="title"
             value={title}
             maxLength={MAX_TITLE_LENGTH}
-            aria-invalid={showValidation && titleMissing}
+            aria-invalid={(showValidation && titleMissing) || !!fieldErrors.title}
             onChange={(e) => {
               const next = e.target.value;
               dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, next, description)));
@@ -213,9 +217,13 @@ export function FeedbackForm(props: FeedbackFormProps) {
             required
           />
         </CharacterCountField>
-        {showValidation && titleMissing && (
+        {fieldErrors.title ? (
+          fieldErrors.title.map((msg) => (
+            <div key={msg} className="text-xs text-destructive">{msg}</div>
+          ))
+        ) : showValidation && titleMissing ? (
           <div className="text-xs text-destructive">Required</div>
-        )}
+        ) : null}
       </FadeIn>
 
       {showTypeOptions && (
@@ -268,6 +276,13 @@ export function FeedbackForm(props: FeedbackFormProps) {
               />
             ))}
           </div>
+          {fieldErrors.successSubtype && (
+            <div className="space-y-1">
+              {fieldErrors.successSubtype.map((msg) => (
+                <div key={msg} className="text-xs text-destructive">{msg}</div>
+              ))}
+            </div>
+          )}
         </FadeIn>
       )}
 
@@ -277,14 +292,14 @@ export function FeedbackForm(props: FeedbackFormProps) {
           count={descriptionLength}
           max={MAX_DESCRIPTION_LENGTH}
           countClassName={
-            showValidation && descriptionMissing ? "text-destructive" : undefined
+            showValidation && descriptionMissing ? "text-destructive" : fieldErrors.description ? "text-destructive" : undefined
           }
         >
           <MentionsTextarea
             name="description"
             value={description}
             maxLength={MAX_DESCRIPTION_LENGTH}
-            ariaInvalid={showValidation && descriptionMissing}
+            ariaInvalid={(showValidation && descriptionMissing) || !!fieldErrors.description}
             onChange={(next) => {
               dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, title, next)));
               dispatch(setDescription(next));
@@ -294,9 +309,13 @@ export function FeedbackForm(props: FeedbackFormProps) {
             required
           />
         </CharacterCountField>
-        {showValidation && descriptionMissing && (
+        {fieldErrors.description ? (
+          fieldErrors.description.map((msg) => (
+            <div key={msg} className="text-xs text-destructive">{msg}</div>
+          ))
+        ) : showValidation && descriptionMissing ? (
           <div className="text-xs text-destructive">Required</div>
-        )}
+        ) : null}
       </FadeIn>
 
       {showScreenshots && (
@@ -536,6 +555,18 @@ export function FeedbackForm(props: FeedbackFormProps) {
                     </motion.div>
                   ))}
                 </CardContent>
+                {clarificationsLength > 0 && (
+                  <div className="px-6 pb-4">
+                    <div className="flex items-center justify-end">
+                      <span className={`text-xs ${clarificationsLength > MAX_CLARIFICATIONS_LENGTH ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                        {clarificationsLength.toLocaleString()}/{MAX_CLARIFICATIONS_LENGTH.toLocaleString()}
+                      </span>
+                    </div>
+                    {fieldErrors.clarifications?.map((msg) => (
+                      <div key={msg} className="text-xs text-destructive mt-1">{msg}</div>
+                    ))}
+                  </div>
+                )}
               </Card>
             </motion.div>
           )}

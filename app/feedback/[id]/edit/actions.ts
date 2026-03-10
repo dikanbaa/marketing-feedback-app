@@ -13,8 +13,8 @@ const successSubtypeSchema = z.enum(SUCCESS_SUBTYPES);
 const updateFeedbackSchema = z
   .object({
     feedbackId: z.string().min(1),
-    title: z.string().min(1).max(120),
-    description: z.string().min(1).max(6000),
+    title: z.string().min(1, "Title is required.").max(120, "Title must be 120 characters or fewer."),
+    description: z.string().min(1, "Description is required.").max(6000, "Description must be 6,000 characters or fewer."),
     type: z.enum(["BUG", "FEATURE", "IMPROVEMENT", "SUCCESS", "OTHER"]),
     successSubtype: z.preprocess(
       (value) => (value === "" || value === null ? undefined : value),
@@ -26,12 +26,31 @@ const updateFeedbackSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["successSubtype"],
-        message: "Success type is required.",
+        message: "Please select a success type.",
       });
     }
   });
 
-export async function updateFeedback(formData: FormData) {
+export type UpdateFeedbackResult = {
+  fieldErrors: Record<string, string[]>;
+};
+
+export async function updateFeedback(formData: FormData): Promise<UpdateFeedbackResult | void> {
+  const raw = {
+    feedbackId: formData.get("feedbackId"),
+    title: formData.get("title"),
+    description: formData.get("description"),
+    type: formData.get("type"),
+    successSubtype: formData.get("successSubtype"),
+  };
+
+  const parsed = updateFeedbackSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
+  }
+
   return updateFeedbackAction(formData);
 }
 

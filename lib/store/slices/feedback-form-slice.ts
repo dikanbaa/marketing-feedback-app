@@ -43,6 +43,7 @@ type FeedbackFormState = {
 
 export const MAX_TITLE_LENGTH = 120;
 export const MAX_DESCRIPTION_LENGTH = 6000;
+export const MAX_CLARIFICATIONS_LENGTH = 6000;
 
 export const buildAnalysisKey = (
   platformSlug: string | null,

@@ -20,26 +20,30 @@ const successSubtypeSchema = z.enum(SUCCESS_SUBTYPES);
 const createFeedbackSchema = z
   .object({
     platformSlug: z.string().min(1),
-    title: z.string().min(1).max(120),
-    description: z.string().min(1).max(6000),
+    title: z.string().min(1, "Title is required.").max(120, "Title must be 120 characters or fewer."),
+    description: z.string().min(1, "Description is required.").max(6000, "Description must be 6,000 characters or fewer."),
     type: feedbackTypeSchema.default("OTHER"),
     successSubtype: z.preprocess(
       (value) => (value === "" || value === null ? undefined : value),
       successSubtypeSchema.optional(),
     ),
-    clarifications: z.string().max(6000).optional().or(z.literal("")),
+    clarifications: z.string().max(6000, "Combined answers must be 6,000 characters or fewer.").optional().or(z.literal("")),
   })
   .superRefine((data, ctx) => {
     if (data.type === "SUCCESS" && !data.successSubtype) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["successSubtype"],
-        message: "Success type is required.",
+        message: "Please select a success type.",
       });
     }
   });
 
-export async function createFeedback(formData: FormData) {
+export type CreateFeedbackResult = {
+  fieldErrors: Record<string, string[]>;
+};
+
+export async function createFeedback(formData: FormData): Promise<CreateFeedbackResult | void> {
   const session = await requireSession();
 
   const parsed = createFeedbackSchema.safeParse({
@@ -52,7 +56,9 @@ export async function createFeedback(formData: FormData) {
   });
 
   if (!parsed.success) {
-    redirect(`/platforms/${String(formData.get("platformSlug") ?? "")}/submit?error=invalid`);
+    return {
+      fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    };
   }
 
   const platform = await getPlatformBySlug(parsed.data.platformSlug, {

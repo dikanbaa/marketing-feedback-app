@@ -26,18 +26,23 @@ export function EditFeedbackForm({
   error?: string;
 }) {
   const [isPending, startTransition] = React.useTransition();
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
 
   return (
     <form
       action={(formData) => {
-        startTransition(() => {
-          updateFeedback(formData);
+        startTransition(async () => {
+          setFieldErrors({});
+          const result = await updateFeedback(formData);
+          if (result && 'fieldErrors' in result) {
+            setFieldErrors(result.fieldErrors);
+          }
         });
       }}
       className="space-y-8"
     >
-      {error && (
-        <ErrorMessage>Please check the fields and try again.</ErrorMessage>
+      {(error || Object.keys(fieldErrors).length > 0) && (
+        <ErrorMessage>Please fix the highlighted fields below.</ErrorMessage>
       )}
       <input type="hidden" name="feedbackId" value={feedback.id} />
       <FeedbackForm
@@ -48,6 +53,7 @@ export function EditFeedbackForm({
         initialSuccessSubtype={feedback.successSubtype}
         showAiTools={false}
         showScreenshots={false}
+        fieldErrors={fieldErrors}
       />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={isPending}>

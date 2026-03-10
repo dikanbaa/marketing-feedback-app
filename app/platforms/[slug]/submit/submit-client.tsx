@@ -41,6 +41,7 @@ export default function SubmitFeedbackClient() {
   const [hasSubmitted, setHasSubmitted] = React.useState(false);
   const [screenshotsCount, setScreenshotsCount] = React.useState(0);
   const [attachmentsCount, setAttachmentsCount] = React.useState(0);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
   const checkState = useAppSelector(selectFeedbackFormCheckState);
 
   const isCheckStep = !checkState.isChecked;
@@ -151,12 +152,12 @@ export default function SubmitFeedbackClient() {
         />
       </FadeIn>
 
-      {error && (
+      {(error || Object.keys(fieldErrors).length > 0) && (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
         >
-          <ErrorMessage>Please check the fields and try again.</ErrorMessage>
+          <ErrorMessage>Please fix the highlighted fields below.</ErrorMessage>
         </motion.div>
       )}
 
@@ -186,9 +187,14 @@ export default function SubmitFeedbackClient() {
           attachmentsRef.current.forEach((file) => {
             formData.append("attachments", file);
           });
+          setFieldErrors({});
           setHasSubmitted(true);
-          startTransition(() => {
-            createFeedback(formData);
+          startTransition(async () => {
+            const result = await createFeedback(formData);
+            if (result && 'fieldErrors' in result) {
+              setFieldErrors(result.fieldErrors);
+              setHasSubmitted(false);
+            }
           });
         }}
       >
@@ -206,6 +212,7 @@ export default function SubmitFeedbackClient() {
             setAttachmentsCount(files.length);
           }}
           showValidation={showValidation}
+          fieldErrors={fieldErrors}
           showTypeOptions={!isSuccessFlow}
         />
 

@@ -182,9 +182,9 @@ export function ExportFeedbackDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="lg" className="gap-2">
-          <Download className="h-4 w-4" />
-          Export for LLM
+        <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
+          <Download className="h-3.5 w-3.5" />
+          Export
         </Button>
       </DialogTrigger>
 

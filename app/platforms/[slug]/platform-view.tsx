@@ -15,7 +15,6 @@ import {
   SERVICE_STATUS_STYLES,
   ServiceStatusBadge,
 } from "@/components/platforms/service-status";
-import { ExportFeedbackDialog } from "@/components/feedback/export-feedback-dialog";
 import { PlatformDescription } from "./platform-description";
 import {
   PlatformTabs,
@@ -195,13 +194,6 @@ export function PlatformView({
               </Link>
             </Button>
           ) : null}
-          {isAdmin ? (
-            <ExportFeedbackDialog
-              mode="platform"
-              platformId={platform.id}
-              platformName={platform.name}
-            />
-          ) : null}
           <Button asChild size="lg" variant="elegant" className="group gap-2">
             <Link href={submitConfig.href}>
               <submitConfig.Icon className="h-4 w-4" />
@@ -230,6 +222,7 @@ export function PlatformView({
         canMarkReleaseRead={canMarkReleaseRead}
         platformSlug={platform.slug}
         platformId={platform.id}
+        platformName={platform.name}
         manageFaqsHref={manageFaqsHref}
         searchQuery={searchQuery}
         value={optimisticTab}

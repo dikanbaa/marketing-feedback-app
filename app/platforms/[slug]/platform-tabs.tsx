@@ -49,6 +49,7 @@ import {
 import { MarkdownPreview } from "@/components/markdown/markdown-preview"
 import { FaqList } from "@/components/platforms/faq-list"
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
+import { ExportFeedbackDialog } from "@/components/feedback/export-feedback-dialog"
 
 export type FeedbackItem = {
   id: string
@@ -380,6 +381,7 @@ export function PlatformTabs({
   onValueChange,
   platformLabels,
   activeLabel,
+  platformName,
 }: {
   standardItems: FeedbackItem[]
   successItems: FeedbackItem[]
@@ -399,6 +401,7 @@ export function PlatformTabs({
   canMarkReleaseRead: boolean
   platformSlug: string
   platformId?: string
+  platformName?: string
   manageFaqsHref?: string
   searchQuery: string
   loadedValue?: PlatformTabValue
@@ -669,6 +672,13 @@ export function PlatformTabs({
                     </DropdownMenuRadioGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
+              )}
+              {isAdmin && platformId && platformName && (
+                <ExportFeedbackDialog
+                  mode="platform"
+                  platformId={platformId}
+                  platformName={platformName}
+                />
               )}
               {isAdmin && platformId && (
                 <Button asChild type="button" size="sm" variant="ghost" className="gap-1.5 text-muted-foreground">

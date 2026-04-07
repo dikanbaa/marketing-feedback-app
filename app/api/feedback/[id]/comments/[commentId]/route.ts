@@ -50,10 +50,11 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
   const updated = await prisma.comment.update({
     where: { id: commentId },
-    data: { content: parsed.data.content },
+    data: { content: parsed.data.content, editedAt: new Date() },
     select: {
       id: true,
       content: true,
+      editedAt: true,
       updatedAt: true,
     },
   });

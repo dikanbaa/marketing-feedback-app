@@ -60,6 +60,7 @@ type CommentWithUser = {
   id: string;
   content: string;
   isOfficial: boolean;
+  editedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   userId: string;
@@ -377,7 +378,7 @@ export function FeedbackDetail({
                         <span className="text-muted-foreground" suppressHydrationWarning>
                           {formatDate(comment.createdAt)}
                         </span>
-                        {comment.updatedAt > comment.createdAt && (
+                        {comment.editedAt && (
                           <span className="text-xs text-muted-foreground/70" suppressHydrationWarning>
                             (edited)
                           </span>

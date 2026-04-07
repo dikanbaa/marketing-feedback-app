@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
@@ -32,7 +32,7 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { LabelBadge } from "@/components/feedback/label-badge";
-import { CommentActions } from "@/components/feedback/comment-actions";
+import { CommentActions, CommentEditForm } from "@/components/feedback/comment-actions";
 import { CommentComposer } from "@/components/feedback/comment-composer";
 import { CommentScreenshotGallery } from "@/components/feedback/comment-screenshot-gallery";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -192,6 +192,8 @@ export function FeedbackDetail({
   removeLabelAction?: (input: { feedbackId: string; labelId: string }) => Promise<void>;
   reopenRequests?: ReopenRequestData[];
 }) {
+  const router = useRouter();
+  const [editingCommentId, setEditingCommentId] = React.useState<string | null>(null);
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const [isLinkCopied, setIsLinkCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -509,12 +511,28 @@ export function FeedbackDetail({
                       createdAt={comment.createdAt}
                       isAuthor={sessionUserId === comment.userId}
                       isAdmin
+                      onEditStart={() => setEditingCommentId(comment.id)}
                     />
                   </div>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
-                    <MentionText text={comment.content} />
-                  </p>
-                  <CommentScreenshotGallery screenshots={comment.screenshots} />
+                  {editingCommentId === comment.id ? (
+                    <CommentEditForm
+                      commentId={comment.id}
+                      feedbackId={feedback.id}
+                      initialContent={comment.content}
+                      onClose={() => setEditingCommentId(null)}
+                      onSaved={() => {
+                        setEditingCommentId(null)
+                        router.refresh()
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
+                        <MentionText text={comment.content} />
+                      </p>
+                      <CommentScreenshotGallery screenshots={comment.screenshots} />
+                    </>
+                  )}
                 </div>
               ))}
             </div>

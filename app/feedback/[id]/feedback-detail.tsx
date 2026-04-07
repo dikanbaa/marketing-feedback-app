@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
@@ -22,7 +22,7 @@ import type { Session } from "next-auth";
 
 import { addComment } from "@/app/actions/comment";
 import { setFeedbackWatchState } from "@/app/actions/watch";
-import { CommentActions } from "@/components/feedback/comment-actions";
+import { CommentActions, CommentEditForm } from "@/components/feedback/comment-actions";
 import { CommentComposer } from "@/components/feedback/comment-composer";
 import { CommentScreenshotGallery } from "@/components/feedback/comment-screenshot-gallery";
 import { ReopenRequestButton } from "@/components/feedback/reopen-request-button";
@@ -125,6 +125,8 @@ export function FeedbackDetail({
   const canEdit = session?.user?.id === feedback.authorId;
   const isAdmin = session?.user?.role === "ADMIN";
   const isOwner = session?.user?.id === feedback.authorId;
+  const router = useRouter();
+  const [editingCommentId, setEditingCommentId] = React.useState<string | null>(null);
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isWatchPending, startWatchTransition] = React.useTransition();
@@ -397,13 +399,29 @@ export function FeedbackDetail({
                           createdAt={comment.createdAt}
                           isAuthor={session.user.id === comment.userId}
                           isAdmin={session.user.role === "ADMIN"}
+                          onEditStart={() => setEditingCommentId(comment.id)}
                         />
                       )}
                     </div>
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
-                      <MentionText text={comment.content} />
-                    </p>
-                    <CommentScreenshotGallery screenshots={comment.screenshots} />
+                    {editingCommentId === comment.id ? (
+                      <CommentEditForm
+                        commentId={comment.id}
+                        feedbackId={feedback.id}
+                        initialContent={comment.content}
+                        onClose={() => setEditingCommentId(null)}
+                        onSaved={() => {
+                          setEditingCommentId(null)
+                          router.refresh()
+                        }}
+                      />
+                    ) : (
+                      <>
+                        <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">
+                          <MentionText text={comment.content} />
+                        </p>
+                        <CommentScreenshotGallery screenshots={comment.screenshots} />
+                      </>
+                    )}
                   </FadeIn>
                 ))}
               </div>

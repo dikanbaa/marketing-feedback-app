@@ -33,6 +33,7 @@ type CommentActionsProps = {
   createdAt: Date
   isAuthor: boolean
   isAdmin: boolean
+  onEditStart?: () => void
 }
 
 export function CommentActions({
@@ -42,9 +43,9 @@ export function CommentActions({
   createdAt,
   isAuthor,
   isAdmin,
+  onEditStart,
 }: CommentActionsProps) {
   const router = useRouter()
-  const [isEditing, setIsEditing] = React.useState(false)
   const [deleteOpen, setDeleteOpen] = React.useState(false)
 
   const withinEditWindow = Date.now() - new Date(createdAt).getTime() < EDIT_WINDOW_MS
@@ -63,7 +64,7 @@ export function CommentActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {canEdit && (
-            <DropdownMenuItem onSelect={() => setIsEditing(true)}>
+            <DropdownMenuItem onSelect={() => onEditStart?.()}>
               <Pencil className="size-4" />
               Edit
             </DropdownMenuItem>
@@ -77,19 +78,6 @@ export function CommentActions({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-
-      {isEditing && (
-        <CommentEditForm
-          commentId={commentId}
-          feedbackId={feedbackId}
-          initialContent={content}
-          onClose={() => setIsEditing(false)}
-          onSaved={() => {
-            setIsEditing(false)
-            router.refresh()
-          }}
-        />
-      )}
 
       <CommentDeleteDialog
         open={deleteOpen}
@@ -106,7 +94,7 @@ export function CommentActions({
   )
 }
 
-function CommentEditForm({
+export function CommentEditForm({
   commentId,
   feedbackId,
   initialContent,

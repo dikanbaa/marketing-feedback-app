@@ -25,7 +25,7 @@ export default async function AdminFeedbackDetailPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string }>;
 }) {
-  const session = await requireAdmin();
+  await requireAdmin();
   const { id } = await props.params;
   const { error } = await props.searchParams;
 
@@ -68,7 +68,6 @@ export default async function AdminFeedbackDetailPage(props: {
       upvotes={upvotes}
       platforms={platforms}
       error={error}
-      sessionUserId={session.user.id}
       updateStatusAction={updateFeedbackStatus}
       mergeDuplicateAction={mergeDuplicate}
       clearDuplicateAction={clearDuplicate}

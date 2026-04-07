@@ -49,7 +49,6 @@ export async function getFeedbackComments(feedbackId: string) {
       id: true,
       content: true,
       isOfficial: true,
-      editedAt: true,
       createdAt: true,
       updatedAt: true,
       userId: true,

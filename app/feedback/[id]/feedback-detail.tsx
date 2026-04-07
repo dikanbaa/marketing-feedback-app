@@ -35,6 +35,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
+import { toast } from "sonner";
 import { FadeIn } from "@/components/ui/animated-container";
 import { MentionText } from "@/components/mentions/mention-text";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
@@ -126,6 +127,7 @@ export function FeedbackDetail({
   const isAdmin = session?.user?.role === "ADMIN";
   const isOwner = session?.user?.id === feedback.authorId;
   const router = useRouter();
+  const [localComments, setLocalComments] = React.useState(comments);
   const [editingCommentId, setEditingCommentId] = React.useState<string | null>(null);
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -329,7 +331,7 @@ export function FeedbackDetail({
             <CardTitle className="flex items-center gap-2 text-lg">
               <MessageCircle className="h-5 w-5" />
               Discussion
-              {comments.length > 0 && (
+              {localComments.length > 0 && (
                 <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">
                   {comments.length}
                 </span>
@@ -356,13 +358,13 @@ export function FeedbackDetail({
               </div>
             )}
 
-            {comments.length === 0 ? (
+            {localComments.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
                 No comments yet. Start the conversation!
               </div>
             ) : (
               <div className="space-y-4">
-                {comments.map((comment, index) => (
+                {localComments.map((comment, index) => (
                   <FadeIn
                     key={comment.id}
                     delay={index * 0.05}
@@ -405,13 +407,37 @@ export function FeedbackDetail({
                     </div>
                     {editingCommentId === comment.id ? (
                       <CommentEditForm
-                        commentId={comment.id}
-                        feedbackId={feedback.id}
                         initialContent={comment.content}
                         onClose={() => setEditingCommentId(null)}
-                        onSaved={() => {
-                          setEditingCommentId(null)
-                          router.refresh()
+                        onSave={(content) => {
+                          const prev = localComments;
+                          setLocalComments((cs) =>
+                            cs.map((c) =>
+                              c.id === comment.id
+                                ? { ...c, content, editedAt: new Date() }
+                                : c
+                            )
+                          );
+                          setEditingCommentId(null);
+                          fetch(`/api/feedback/${feedback.id}/comments/${comment.id}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ content }),
+                          }).then((res) => {
+                            if (!res.ok) {
+                              setLocalComments(prev);
+                              res.json().catch(() => ({})).then((data) => {
+                                toast.error(
+                                  data.error === "edit_window_expired"
+                                    ? "The 24-hour edit window has expired"
+                                    : "Failed to update comment"
+                                );
+                              });
+                            }
+                          }).catch(() => {
+                            setLocalComments(prev);
+                            toast.error("Failed to update comment");
+                          });
                         }}
                       />
                     ) : (

@@ -95,23 +95,18 @@ export function CommentActions({
 }
 
 export function CommentEditForm({
-  commentId,
-  feedbackId,
   initialContent,
   onClose,
-  onSaved,
+  onSave,
 }: {
-  commentId: string
-  feedbackId: string
   initialContent: string
   onClose: () => void
-  onSaved: () => void
+  onSave: (content: string) => void
 }) {
-  const [isPending, setIsPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [editedContent, setEditedContent] = React.useState(initialContent)
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     const trimmed = editedContent.trim()
     if (!trimmed) {
       setError("Comment cannot be empty")
@@ -121,30 +116,7 @@ export function CommentEditForm({
       onClose()
       return
     }
-
-    setIsPending(true)
-    setError(null)
-    try {
-      const res = await fetch(`/api/feedback/${feedbackId}/comments/${commentId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: trimmed }),
-      })
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        if (data.error === "edit_window_expired") {
-          setError("The 24-hour edit window has expired")
-        } else {
-          setError("Failed to update comment")
-        }
-        return
-      }
-      onSaved()
-    } catch {
-      setError("Failed to update comment")
-    } finally {
-      setIsPending(false)
-    }
+    onSave(trimmed)
   }
 
   return (
@@ -155,16 +127,15 @@ export function CommentEditForm({
         onChange={(value) => setEditedContent(value)}
         minHeight={72}
         required
-        disabled={isPending}
         className="text-sm"
       />
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex items-center gap-2">
-        <Button type="button" size="sm" disabled={isPending} onClick={handleSubmit} className="gap-1.5">
-          {isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-          {isPending ? "Saving..." : "Save"}
+        <Button type="button" size="sm" onClick={handleSubmit} className="gap-1.5">
+          <Check className="size-3.5" />
+          Save
         </Button>
-        <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={onClose} className="gap-1.5">
+        <Button type="button" size="sm" variant="outline" onClick={onClose} className="gap-1.5">
           <X className="size-3.5" />
           Cancel
         </Button>

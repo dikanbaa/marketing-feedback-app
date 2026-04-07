@@ -37,6 +37,7 @@ import { CommentComposer } from "@/components/feedback/comment-composer";
 import { CommentScreenshotGallery } from "@/components/feedback/comment-screenshot-gallery";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Input } from "@/components/ui/input";
@@ -193,6 +194,7 @@ export function FeedbackDetail({
   reopenRequests?: ReopenRequestData[];
 }) {
   const router = useRouter();
+  const [localComments, setLocalComments] = React.useState(comments);
   const [editingCommentId, setEditingCommentId] = React.useState<string | null>(null);
   const [isIssueIdCopied, setIsIssueIdCopied] = React.useState(false);
   const [isLinkCopied, setIsLinkCopied] = React.useState(false);
@@ -451,7 +453,7 @@ export function FeedbackDetail({
         <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           <MessageCircle className="h-4 w-4" />
           Discussion
-          {comments.length > 0 && (
+          {localComments.length > 0 && (
             <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-muted-foreground">
               {comments.length}
             </span>
@@ -470,13 +472,13 @@ export function FeedbackDetail({
             screenshotKeyPrefix="admin-comment-screenshots"
           />
 
-          {comments.length === 0 ? (
+          {localComments.length === 0 ? (
             <p className="py-6 text-sm text-muted-foreground">
               No comments yet. Start the conversation!
             </p>
           ) : (
             <div className="space-y-4">
-              {comments.map((comment) => (
+              {localComments.map((comment) => (
                 <div
                   key={comment.id}
                   className={`rounded-lg border p-4 ${
@@ -516,13 +518,37 @@ export function FeedbackDetail({
                   </div>
                   {editingCommentId === comment.id ? (
                     <CommentEditForm
-                      commentId={comment.id}
-                      feedbackId={feedback.id}
                       initialContent={comment.content}
                       onClose={() => setEditingCommentId(null)}
-                      onSaved={() => {
-                        setEditingCommentId(null)
-                        router.refresh()
+                      onSave={(content) => {
+                        const prev = localComments;
+                        setLocalComments((cs) =>
+                          cs.map((c) =>
+                            c.id === comment.id
+                              ? { ...c, content, editedAt: new Date() }
+                              : c
+                          )
+                        );
+                        setEditingCommentId(null);
+                        fetch(`/api/feedback/${feedback.id}/comments/${comment.id}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ content }),
+                        }).then((res) => {
+                          if (!res.ok) {
+                            setLocalComments(prev);
+                            res.json().catch(() => ({})).then((data) => {
+                              toast.error(
+                                data.error === "edit_window_expired"
+                                  ? "The 24-hour edit window has expired"
+                                  : "Failed to update comment"
+                              );
+                            });
+                          }
+                        }).catch(() => {
+                          setLocalComments(prev);
+                          toast.error("Failed to update comment");
+                        });
                       }}
                     />
                   ) : (

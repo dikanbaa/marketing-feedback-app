@@ -45,7 +45,14 @@ export async function getFeedbackComments(feedbackId: string) {
   return prisma.comment.findMany({
     where: { feedbackId },
     orderBy: { createdAt: "asc" },
-    include: {
+    select: {
+      id: true,
+      content: true,
+      isOfficial: true,
+      editedAt: true,
+      createdAt: true,
+      updatedAt: true,
+      userId: true,
       user: { select: { name: true, email: true } },
       screenshots: { select: { id: true, filename: true }, orderBy: { createdAt: "asc" } },
     },

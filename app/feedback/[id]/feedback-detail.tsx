@@ -22,6 +22,7 @@ import type { Session } from "next-auth";
 
 import { addComment } from "@/app/actions/comment";
 import { setFeedbackWatchState } from "@/app/actions/watch";
+import { CommentActions } from "@/components/feedback/comment-actions";
 import { CommentComposer } from "@/components/feedback/comment-composer";
 import { CommentScreenshotGallery } from "@/components/feedback/comment-screenshot-gallery";
 import { ReopenRequestButton } from "@/components/feedback/reopen-request-button";
@@ -59,7 +60,10 @@ type CommentWithUser = {
   id: string;
   content: string;
   isOfficial: boolean;
+  editedAt: Date | null;
   createdAt: Date;
+  updatedAt: Date;
+  userId: string;
   user: { name: string | null; email: string | null };
   screenshots: { id: string; filename: string }[];
 };
@@ -366,17 +370,34 @@ export function FeedbackDetail({
                         : "bg-card"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-medium text-foreground">
-                        {comment.user.name ?? comment.user.email ?? "Unknown"}
-                      </span>
-                      <span className="text-muted-foreground" suppressHydrationWarning>
-                        {formatDate(comment.createdAt)}
-                      </span>
-                      {comment.isOfficial && (
-                        <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
-                          Official
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="font-medium text-foreground">
+                          {comment.user.name ?? comment.user.email ?? "Unknown"}
                         </span>
+                        <span className="text-muted-foreground" suppressHydrationWarning>
+                          {formatDate(comment.createdAt)}
+                        </span>
+                        {comment.editedAt && (
+                          <span className="text-xs text-muted-foreground/70" suppressHydrationWarning>
+                            (edited)
+                          </span>
+                        )}
+                        {comment.isOfficial && (
+                          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+                            Official
+                          </span>
+                        )}
+                      </div>
+                      {session?.user && (
+                        <CommentActions
+                          commentId={comment.id}
+                          feedbackId={feedback.id}
+                          content={comment.content}
+                          createdAt={comment.createdAt}
+                          isAuthor={session.user.id === comment.userId}
+                          isAdmin={session.user.role === "ADMIN"}
+                        />
                       )}
                     </div>
                     <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90 leading-relaxed">

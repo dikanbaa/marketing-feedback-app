@@ -540,12 +540,12 @@ export function RoadmapEditor({
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="group flex h-full min-h-[20rem] w-80 min-w-80 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/50 transition-all hover:border-zinc-300 hover:bg-zinc-100/50 dark:border-zinc-800 dark:bg-zinc-900/30 dark:hover:border-zinc-700 dark:hover:bg-zinc-900/50"
+                className="group flex h-full min-h-[20rem] w-80 min-w-80 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/50 transition-all hover:border-muted-foreground/30 hover:bg-muted dark:border-border dark:bg-muted/30 dark:hover:border-muted-foreground/30 dark:hover:bg-muted/50"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 transition-colors group-hover:bg-primary/10 dark:bg-zinc-800 dark:group-hover:bg-primary/20">
-                  <Plus className="h-5 w-5 text-zinc-400 transition-colors group-hover:text-primary dark:text-zinc-500" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted transition-colors group-hover:bg-primary/10 dark:bg-secondary dark:group-hover:bg-primary/20">
+                  <Plus className="h-5 w-5 text-muted-foreground transition-colors group-hover:text-primary" />
                 </div>
-                <span className="text-sm font-medium text-zinc-500 transition-colors group-hover:text-foreground dark:text-zinc-400">
+                <span className="text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                   New Release
                 </span>
               </button>

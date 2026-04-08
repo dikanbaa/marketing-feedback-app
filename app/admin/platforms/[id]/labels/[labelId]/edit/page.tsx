@@ -43,13 +43,13 @@ export default async function EditPlatformLabelPage(props: {
         <h1 className="text-2xl font-semibold tracking-tight">
           Edit Label for {platform.name}
         </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           Update the label details.
         </p>
       </div>
 
       {errorMessage ? (
-        <div className="rounded-md border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+        <div className="rounded-md border border-border bg-card p-4 text-sm text-foreground">
           {errorMessage}
         </div>
       ) : null}

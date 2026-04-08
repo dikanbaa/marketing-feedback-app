@@ -71,13 +71,13 @@ export default async function EditPlatformPage(props: {
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Edit platform</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           Update platform details. Deleting a platform will remove all its feedback.
         </p>
       </div>
 
       {errorMessage ? (
-        <div className="rounded-md border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+        <div className="rounded-md border border-border bg-card p-4 text-sm text-foreground">
           {errorMessage}
         </div>
       ) : null}
@@ -113,7 +113,7 @@ export default async function EditPlatformPage(props: {
 
       <div className="space-y-2">
         <h2 className="text-lg font-semibold tracking-tight">FAQs</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           {faqCount === 0
             ? "No FAQs yet."
             : `${faqCount} FAQ${faqCount === 1 ? "" : "s"} configured.`}
@@ -125,7 +125,7 @@ export default async function EditPlatformPage(props: {
 
       <div className="space-y-2">
         <h2 className="text-lg font-semibold tracking-tight">Labels</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           {labelCount === 0
             ? "No labels yet."
             : `${labelCount} label${labelCount === 1 ? "" : "s"} configured.`}
@@ -141,7 +141,7 @@ export default async function EditPlatformPage(props: {
             <h2 className="text-lg font-semibold tracking-tight">
               GitHub repo connections
             </h2>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               Planned feedback will be created as GitHub issues in these repos.
             </p>
           </div>
@@ -161,7 +161,7 @@ export default async function EditPlatformPage(props: {
           </form>
 
           {platformRepos.length === 0 ? (
-            <div className="rounded-md border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+            <div className="rounded-md border border-border bg-card p-4 text-sm text-foreground">
               No repos connected yet.
             </div>
           ) : (
@@ -169,7 +169,7 @@ export default async function EditPlatformPage(props: {
               {platformRepos.map((repo) => (
                 <div
                   key={repo.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground"
                 >
                   <div className="font-medium">
                     {repo.owner}/{repo.repo}

@@ -23,7 +23,7 @@ export default async function AdminFeedbackExportPage() {
         size="md"
         title="Export Feedback"
         description="Export filtered feedback as structured markdown, optimised for pasting into LLMs like Claude or ChatGPT."
-        descriptionClassName="text-sm text-zinc-600 dark:text-zinc-400"
+        descriptionClassName="text-sm text-muted-foreground"
       />
       <AdminExportView platforms={platforms} />
     </div>

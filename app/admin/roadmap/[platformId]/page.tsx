@@ -64,7 +64,7 @@ export default async function PlatformRoadmapPage(props: {
         size="md"
         title={`${platform.name} Roadmap`}
         description="Manage releases and roadmap items for this platform"
-        descriptionClassName="text-sm text-zinc-600 dark:text-zinc-400"
+        descriptionClassName="text-sm text-muted-foreground"
         actions={
           <Button asChild size="sm" variant="secondary">
             <Link href="/admin/roadmap">All Platforms</Link>

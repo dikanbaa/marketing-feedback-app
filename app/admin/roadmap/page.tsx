@@ -27,7 +27,7 @@ export default async function AdminRoadmapPage() {
         size="md"
         title="Roadmap"
         description="Manage roadmaps across all platforms"
-        descriptionClassName="text-sm text-zinc-600 dark:text-zinc-400"
+        descriptionClassName="text-sm text-muted-foreground"
       />
 
       {platformsWithRoadmaps.length === 0 ? (
@@ -43,14 +43,14 @@ export default async function AdminRoadmapPage() {
             <FadeIn key={platform.platformId} delay={index * 0.05}>
               <Link
                 href={`/admin/roadmap/${platform.platformId}`}
-                className="block rounded-lg border border-zinc-200 bg-white p-4 transition-all hover:border-zinc-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700"
+                className="block rounded-lg border border-border bg-card p-4 transition-all hover:shadow-sm"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-1">
-                    <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    <h3 className="font-semibold text-foreground">
                       {platform.platformName}
                     </h3>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    <p className="text-sm text-muted-foreground">
                       {platform.publishedCount} published,{" "}
                       {platform.draftCount} draft
                       {platform.totalItemCount > 0 &&
@@ -58,7 +58,7 @@ export default async function AdminRoadmapPage() {
                     </p>
                   </div>
                   {platform.lastUpdated && (
-                    <div className="text-xs text-zinc-500 dark:text-zinc-500">
+                    <div className="text-xs text-muted-foreground">
                       Last updated{" "}
                       {new Date(platform.lastUpdated).toLocaleDateString()}
                     </div>

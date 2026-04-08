@@ -25,7 +25,7 @@ export default async function AdminPlatformsPage() {
         size="md"
         title="Platforms"
         description="Create and edit the platforms that collect feedback."
-        descriptionClassName="text-sm text-zinc-600 dark:text-zinc-400"
+        descriptionClassName="text-sm text-muted-foreground"
         actions={
           <Button asChild>
             <Link href="/admin/platforms/new">New platform</Link>
@@ -34,7 +34,7 @@ export default async function AdminPlatformsPage() {
       />
 
       {platforms.length === 0 ? (
-        <div className="rounded-md border border-zinc-200 bg-white p-6 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+        <div className="rounded-md border border-border bg-card p-6 text-sm text-foreground">
           No platforms yet. Create your first one.
         </div>
       ) : (

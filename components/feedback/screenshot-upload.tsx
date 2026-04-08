@@ -161,9 +161,9 @@ export function ScreenshotUpload({
       <AnimatePresence mode="popLayout">
         {screenshots.length > 0 && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5"
           >
             {screenshots.map((screenshot, index) => (
@@ -183,7 +183,7 @@ export function ScreenshotUpload({
                   className="object-cover"
                   unoptimized
                 />
-                <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/40" />
+                <div className="absolute inset-0 bg-overlay/0 transition-colors group-hover:bg-overlay/40 [@media(hover:none)]:bg-overlay/30" />
                 <button
                   type="button"
                   aria-label="Remove screenshot"
@@ -191,12 +191,12 @@ export function ScreenshotUpload({
                     e.stopPropagation();
                     removeScreenshot(screenshot.id);
                   }}
-                  className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/80 group-hover:opacity-100"
+                  className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-overlay/60 text-primary-foreground opacity-0 backdrop-blur-sm transition-opacity hover:bg-overlay/80 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-90"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
-                <div className="absolute bottom-0 left-0 right-0 truncate bg-gradient-to-t from-black/60 to-transparent p-2 pt-6 opacity-0 transition-opacity group-hover:opacity-100">
-                  <p className="truncate text-xs text-white">
+                <div className="absolute bottom-0 left-0 right-0 truncate bg-gradient-to-t from-overlay/60 to-transparent p-2 pt-6 opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+                  <p className="truncate text-xs text-primary-foreground">
                     {screenshot.file.name}
                   </p>
                 </div>

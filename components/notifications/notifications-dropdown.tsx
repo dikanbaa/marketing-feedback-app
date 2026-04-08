@@ -379,6 +379,14 @@ const NotificationRow = React.memo(function NotificationRow({
     onMarkRead(notification);
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (dismissed) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      setDismissed(true);
+    }
+  };
+
   const detailHref = isBadge
     ? "/leaderboard#your-badges"
     : notification.feedback
@@ -408,6 +416,7 @@ const NotificationRow = React.memo(function NotificationRow({
         marginTop: collapsing ? 0 : undefined,
         overflow: "hidden",
       }}
+      onKeyDown={handleKeyDown}
     >
       <div
         className={cn(
@@ -419,8 +428,8 @@ const NotificationRow = React.memo(function NotificationRow({
           className="absolute inset-0 flex items-center justify-end bg-gradient-to-l from-destructive via-destructive/80 to-destructive/30 px-4"
           style={{ opacity: deleteReveal }}
         >
-          <div className="flex items-center gap-2 text-xs font-semibold text-white/90">
-            <span className="rounded-full bg-white/20 p-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-primary-foreground/90">
+            <span className="rounded-full bg-primary-foreground/20 p-2">
               <Trash2 className="h-4 w-4" />
             </span>
             <span>Delete</span>

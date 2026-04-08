@@ -226,9 +226,7 @@ export function LeaderboardClient({
       <motion.div variants={itemVariants} className="space-y-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">
-            <span className="bg-gradient-to-r from-foreground via-foreground to-foreground/60 bg-clip-text text-transparent">
-              Leaderboard
-            </span>
+            Leaderboard
           </h1>
           <Badge
             variant="outline"
@@ -264,9 +262,9 @@ export function LeaderboardClient({
         className="grid gap-4 lg:grid-cols-[2.2fr,1fr]"
       >
         <motion.div variants={itemVariants}>
-          <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" />
-            <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" />
+          <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-xl shadow-foreground/[0.04] backdrop-blur dark:bg-card/60">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" aria-hidden="true" />
+            <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" aria-hidden="true" />
             <CardHeader className="space-y-2 px-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -353,17 +351,18 @@ export function LeaderboardClient({
                 </div>
               ) : (
                 <div className="rounded-2xl border border-muted/60 bg-background/40 backdrop-blur">
-                  <div className="max-h-[480px] overflow-auto">
+                  <section className="max-h-[480px] overflow-auto" aria-label="Leaderboard rankings" tabIndex={0}>
                     <table className="w-full text-[12px]">
+                      <caption className="sr-only">All-time contributor leaderboard</caption>
                       <thead className="sticky top-0 z-10 bg-card/80 text-[10px] uppercase tracking-[0.2em] text-muted-foreground backdrop-blur">
                         <tr className="border-b border-muted/40">
-                          <th className="px-3 py-1.5 text-left font-medium">
+                          <th scope="col" className="px-3 py-1.5 text-left font-medium">
                             Rank
                           </th>
-                          <th className="px-3 py-1.5 text-left font-medium">
+                          <th scope="col" className="px-3 py-1.5 text-left font-medium">
                             Contributor
                           </th>
-                          <th className="px-3 py-1.5 text-right font-medium">
+                          <th scope="col" className="px-3 py-1.5 text-right font-medium">
                             Points
                           </th>
                         </tr>
@@ -421,7 +420,7 @@ export function LeaderboardClient({
                         })}
                       </tbody>
                     </table>
-                  </div>
+                  </section>
                 </div>
               )}
             </CardContent>
@@ -431,10 +430,10 @@ export function LeaderboardClient({
         <motion.div variants={itemVariants}>
           <Card
             id="your-badges"
-            className="relative gap-4 scroll-mt-24 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60"
+            className="relative gap-4 scroll-mt-24 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-xl shadow-foreground/[0.04] backdrop-blur dark:bg-card/60"
           >
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" />
-            <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" aria-hidden="true" />
+            <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" aria-hidden="true" />
             <CardHeader className="space-y-2 px-5">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle>Your badges</CardTitle>
@@ -582,9 +581,9 @@ export function LeaderboardClient({
       </motion.div>
 
       <motion.div variants={itemVariants}>
-        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
-           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" />
-           <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" />
+        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-xl shadow-foreground/[0.04] backdrop-blur dark:bg-card/60">
+           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" aria-hidden="true" />
+           <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" aria-hidden="true" />
           <CardHeader className="space-y-1 px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -608,10 +607,12 @@ export function LeaderboardClient({
                 Badges will appear once contributors start earning them.
               </div>
             ) : (
+              <div className="relative">
+                <div className="pointer-events-none absolute right-0 top-0 bottom-0 z-10 w-10 bg-gradient-to-l from-card to-transparent" aria-hidden="true" />
               <motion.div
                 key={`showcase-${leaderboardDataKey}`}
                 variants={gridVariants}
-                className="flex gap-3 overflow-x-auto py-2 pr-1"
+                className="flex gap-3 overflow-x-auto py-2 pr-10 scrollbar-none"
               >
                 {badgeShowcaseUsers.map((user) => {
                   const earnedBadgeSet = new Set(user.earnedBadgeKeys);
@@ -729,6 +730,7 @@ export function LeaderboardClient({
                   );
                 })}
               </motion.div>
+              </div>
             )}
           </CardContent>
         </Card>

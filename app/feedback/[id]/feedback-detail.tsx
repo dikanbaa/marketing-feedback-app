@@ -514,7 +514,7 @@ function ScreenshotGallery({ screenshots }: { screenshots: { id: string; filenam
             role="dialog"
             aria-modal="true"
             aria-label="Screenshot preview"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/90 p-4 backdrop-blur-sm"
           >
             <motion.button
               initial={{ opacity: 0, scale: 0.9 }}
@@ -522,7 +522,7 @@ function ScreenshotGallery({ screenshots }: { screenshots: { id: string; filenam
               exit={{ opacity: 0, scale: 0.9 }}
               onClick={() => setLightbox(null)}
               aria-label="Close preview"
-              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/10 text-primary-foreground transition-colors hover:bg-primary-foreground/20"
             >
               <X className="h-5 w-5" />
             </motion.button>

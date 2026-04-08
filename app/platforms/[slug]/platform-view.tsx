@@ -141,7 +141,7 @@ export function PlatformView({
             statusConfig.panelClassName
           )}
         >
-          <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/20">
+          <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg bg-card/70 dark:bg-card/20">
             <statusConfig.Icon className={cn("h-4 w-4", statusConfig.iconClassName)} />
           </div>
           <div className="space-y-1">

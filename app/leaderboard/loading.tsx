@@ -20,7 +20,7 @@ export default function LeaderboardLoading() {
       {/* Two-column grid */}
       <div className="grid gap-4 lg:grid-cols-[2.2fr,1fr]">
         {/* Left column — All-time leaders */}
-        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-xl shadow-foreground/[0.04] backdrop-blur dark:bg-card/60">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-fuchsia-500/50 to-sky-500/50" />
           <CardHeader className="space-y-2 px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -102,7 +102,7 @@ export default function LeaderboardLoading() {
         </Card>
 
         {/* Right column — Your badges */}
-        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+        <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-xl shadow-foreground/[0.04] backdrop-blur dark:bg-card/60">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-cyan-500/50" />
           <CardHeader className="space-y-2 px-5">
             <div className="flex items-center justify-between gap-2">
@@ -148,7 +148,7 @@ export default function LeaderboardLoading() {
       </div>
 
       {/* Badge showcase */}
-      <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
+      <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-xl shadow-foreground/[0.04] backdrop-blur dark:bg-card/60">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-fuchsia-500/50" />
         <CardHeader className="space-y-1 px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">

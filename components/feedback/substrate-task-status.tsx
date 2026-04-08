@@ -31,7 +31,7 @@ const STATUS_CONFIG: Record<
     icon: Loader2,
     iconClassName: "animate-spin",
     badgeClassName:
-      "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:text-blue-400 dark:border-blue-400/20",
+      "bg-task-running/10 text-task-running border-task-running/20",
     timePrefix: "Started",
   },
   completed: {
@@ -39,7 +39,7 @@ const STATUS_CONFIG: Record<
     icon: CheckCircle2,
     iconClassName: "",
     badgeClassName:
-      "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400 dark:border-emerald-400/20",
+      "bg-task-completed/10 text-task-completed border-task-completed/20",
     timePrefix: "Completed",
   },
   failed: {
@@ -47,7 +47,7 @@ const STATUS_CONFIG: Record<
     icon: XCircle,
     iconClassName: "",
     badgeClassName:
-      "bg-red-500/10 text-red-600 border-red-500/20 dark:text-red-400 dark:border-red-400/20",
+      "bg-task-failed/10 text-task-failed border-task-failed/20",
     timePrefix: "Failed",
   },
   cancelled: {
@@ -55,7 +55,7 @@ const STATUS_CONFIG: Record<
     icon: XCircle,
     iconClassName: "",
     badgeClassName:
-      "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400 dark:border-amber-400/20",
+      "bg-task-cancelled/10 text-task-cancelled border-task-cancelled/20",
     timePrefix: "Cancelled",
   },
 };
@@ -132,7 +132,7 @@ export function SubstrateTaskStatus({
 
       {/* Current activity — shown only while running */}
       {task.status === "running" && task.current_activity && (
-        <p className="truncate font-mono text-[11px] leading-tight text-blue-600/70 dark:text-blue-400/70">
+        <p className="truncate font-mono text-[11px] leading-tight text-task-running/70">
           {task.current_activity}
         </p>
       )}

@@ -155,15 +155,15 @@ function GithubIssueContent({ item }: { item: RoadmapItemWithFeedback }) {
           <span
             className={cn(
               "h-2 w-2 rounded-full",
-              isOpen ? "bg-emerald-500" : "bg-purple-500"
+              isOpen ? "bg-signal-positive" : "bg-signal-closed"
             )}
           />
           <span
             className={cn(
               "text-[11px] font-medium",
               isOpen
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-purple-600 dark:text-purple-400"
+                ? "text-signal-positive"
+                : "text-signal-closed"
             )}
           >
             {isOpen ? "Open" : "Closed"}

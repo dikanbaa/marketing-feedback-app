@@ -892,9 +892,9 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                             className={cn(
                               "inline-flex items-center gap-0.5 font-medium",
                               card.trend > 0 &&
-                                "text-emerald-600 dark:text-emerald-400",
+                                "text-signal-positive",
                               card.trend < 0 &&
-                                "text-red-500 dark:text-red-400",
+                                "text-signal-negative",
                               card.trend === 0 && "text-muted-foreground",
                             )}
                           >

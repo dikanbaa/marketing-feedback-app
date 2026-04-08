@@ -25,26 +25,26 @@ export const SERVICE_STATUS_STYLES: Record<PlatformServiceStatus, ServiceStatusS
   OPERATIONAL: {
     Icon: CheckCircle2,
     panelClassName:
-      "border-emerald-200/80 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-100",
+      "border-service-operational/25 bg-service-operational/8 text-foreground dark:border-service-operational/40 dark:bg-service-operational/10",
     badgeClassName:
-      "border-emerald-300/70 bg-emerald-100/80 text-emerald-900 dark:border-emerald-500/60 dark:bg-emerald-900/40 dark:text-emerald-100",
-    iconClassName: "text-emerald-600 dark:text-emerald-300",
+      "border-service-operational/35 bg-service-operational/12 text-service-operational dark:border-service-operational/45 dark:bg-service-operational/15",
+    iconClassName: "text-service-operational",
   },
   DEGRADED: {
     Icon: AlertTriangle,
     panelClassName:
-      "border-amber-200/80 bg-amber-50/70 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-100",
+      "border-service-degraded/25 bg-service-degraded/8 text-foreground dark:border-service-degraded/40 dark:bg-service-degraded/10",
     badgeClassName:
-      "border-amber-300/70 bg-amber-100/80 text-amber-900 dark:border-amber-500/60 dark:bg-amber-900/40 dark:text-amber-100",
-    iconClassName: "text-amber-600 dark:text-amber-300",
+      "border-service-degraded/35 bg-service-degraded/12 text-service-degraded dark:border-service-degraded/45 dark:bg-service-degraded/15",
+    iconClassName: "text-service-degraded",
   },
   PARTIAL_OUTAGE: {
     Icon: AlertCircle,
     panelClassName:
-      "border-orange-200/80 bg-orange-50/70 text-orange-900 dark:border-orange-500/40 dark:bg-orange-950/40 dark:text-orange-100",
+      "border-service-partial-outage/25 bg-service-partial-outage/8 text-foreground dark:border-service-partial-outage/40 dark:bg-service-partial-outage/10",
     badgeClassName:
-      "border-orange-300/70 bg-orange-100/80 text-orange-900 dark:border-orange-500/60 dark:bg-orange-900/40 dark:text-orange-100",
-    iconClassName: "text-orange-600 dark:text-orange-300",
+      "border-service-partial-outage/35 bg-service-partial-outage/12 text-service-partial-outage dark:border-service-partial-outage/45 dark:bg-service-partial-outage/15",
+    iconClassName: "text-service-partial-outage",
   },
   MAJOR_OUTAGE: {
     Icon: AlertOctagon,
@@ -57,10 +57,10 @@ export const SERVICE_STATUS_STYLES: Record<PlatformServiceStatus, ServiceStatusS
   MAINTENANCE: {
     Icon: Wrench,
     panelClassName:
-      "border-blue-200/80 bg-blue-50/70 text-blue-900 dark:border-blue-500/40 dark:bg-blue-950/40 dark:text-blue-100",
+      "border-service-maintenance/25 bg-service-maintenance/8 text-foreground dark:border-service-maintenance/40 dark:bg-service-maintenance/10",
     badgeClassName:
-      "border-blue-300/70 bg-blue-100/80 text-blue-900 dark:border-blue-500/60 dark:bg-blue-900/40 dark:text-blue-100",
-    iconClassName: "text-blue-600 dark:text-blue-300",
+      "border-service-maintenance/35 bg-service-maintenance/12 text-service-maintenance dark:border-service-maintenance/45 dark:bg-service-maintenance/15",
+    iconClassName: "text-service-maintenance",
   },
 };
 

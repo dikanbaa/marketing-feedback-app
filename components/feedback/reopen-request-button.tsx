@@ -81,7 +81,7 @@ export function ReopenRequestButton({ feedbackId }: { feedbackId: string }) {
         </DialogHeader>
 
         {success ? (
-          <div className="rounded-lg border border-green-500/20 bg-green-500/10 px-4 py-3 text-sm text-green-700 dark:text-green-400">
+          <div className="rounded-lg border border-signal-positive/20 bg-signal-positive/10 px-4 py-3 text-sm text-signal-positive">
             Request submitted successfully! An admin will review it.
           </div>
         ) : (

@@ -1008,7 +1008,7 @@ export function PlatformTabs({
 
 function FeedbackListSkeleton({ variant }: { variant?: "success" }) {
   const cardTone =
-    variant === "success" ? "border-emerald-500/20 bg-emerald-500/5" : undefined
+    variant === "success" ? "border-type-success/20 bg-type-success/5" : undefined
   return (
     <FadeIn className="space-y-4">
       {Array.from({ length: 3 }).map((_, index) => (

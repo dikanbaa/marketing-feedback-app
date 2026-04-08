@@ -85,13 +85,13 @@ type AddItemPopoverProps = {
 /* ─── Constants ─────────────────────────────────────────────── */
 
 const TYPE_COLORS: Record<string, string> = {
-  BUG: "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400",
+  BUG: "border-type-bug/20 bg-type-bug/10 text-type-bug",
   FEATURE:
-    "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    "border-signal-info/20 bg-signal-info/10 text-signal-info",
   IMPROVEMENT:
-    "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    "border-type-improvement/20 bg-type-improvement/10 text-type-improvement",
   OTHER:
-    "border-gray-500/20 bg-gray-500/10 text-gray-600 dark:text-gray-400",
+    "border-type-other/20 bg-type-other/10 text-type-other",
 };
 
 const STAGGER_SPRING = { type: "spring", stiffness: 400, damping: 28 } as const;
@@ -542,15 +542,15 @@ function GithubTab({
                       <span
                         className={cn(
                           "h-2 w-2 rounded-full",
-                          isOpen ? "bg-emerald-500" : "bg-purple-500"
+                          isOpen ? "bg-signal-positive" : "bg-signal-closed"
                         )}
                       />
                       <span
                         className={cn(
                           "text-[10px] font-medium",
                           isOpen
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-purple-600 dark:text-purple-400"
+                            ? "text-signal-positive"
+                            : "text-signal-closed"
                         )}
                       >
                         {isOpen ? "Open" : "Closed"}

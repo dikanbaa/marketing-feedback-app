@@ -26,10 +26,10 @@ const EXPIRY_THRESHOLD_MS = 15 * 60 * 1000; // 15 minutes
 
 const STATUS_DOT: Record<string, string> = {
   pending: "bg-muted-foreground/60",
-  running: "bg-blue-500 animate-pulse",
-  completed: "bg-emerald-500",
-  failed: "bg-red-500",
-  cancelled: "bg-amber-500",
+  running: "bg-task-running animate-pulse",
+  completed: "bg-task-completed",
+  failed: "bg-task-failed",
+  cancelled: "bg-task-cancelled",
 };
 
 // ─── Component ──────────────────────────────────────────────
@@ -203,7 +203,7 @@ export function BuildWithSubstrate({
               type="button"
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card/50 px-2 py-1 text-xs text-muted-foreground shadow-sm transition-all hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                latestTask?.status === "running" && "border-blue-500/30"
+                latestTask?.status === "running" && "border-task-running/30"
               )}
             >
               {latestTask && (

@@ -75,7 +75,7 @@ export default function HomeClient() {
   return (
     <div className="relative min-h-[calc(100vh-8rem)] overflow-hidden">
       {/* Background decorations */}
-      <div className="pointer-events-none absolute inset-0 -z-10">
+      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         {/* Gradient orbs */}
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
@@ -113,7 +113,7 @@ export default function HomeClient() {
               Make product feedback
             </span>
             <br />
-            <span className="bg-gradient-to-r from-primary via-chart-1 to-primary bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient">
+            <span className="text-primary">
               easy to act on
             </span>
           </h1>
@@ -134,6 +134,7 @@ export default function HomeClient() {
         </motion.div>
 
         {/* Features Grid */}
+        <section aria-label="Key features">
         <motion.div
           variants={containerVariants}
           className="grid gap-4 pt-8 sm:grid-cols-2 lg:grid-cols-4"
@@ -146,7 +147,7 @@ export default function HomeClient() {
               className="group relative overflow-hidden rounded-xl border bg-card/50 p-6 backdrop-blur-sm transition-colors hover:border-primary/30 hover:bg-card"
             >
               {/* Subtle gradient on hover */}
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
               <div className="relative z-10 space-y-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <feature.icon className="h-5 w-5" />
@@ -159,6 +160,7 @@ export default function HomeClient() {
             </motion.div>
           ))}
         </motion.div>
+        </section>
       </motion.div>
     </div>
   );

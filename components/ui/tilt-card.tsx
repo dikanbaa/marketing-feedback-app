@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
@@ -25,14 +25,17 @@ export function TiltCard({
   ...props
 }: TiltCardProps) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [tilt, -tilt]), {
+  const effectiveTilt = prefersReducedMotion ? 0 : tilt;
+
+  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [effectiveTilt, -effectiveTilt]), {
     stiffness: 200,
     damping: 20,
   });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-tilt, tilt]), {
+  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-effectiveTilt, effectiveTilt]), {
     stiffness: 200,
     damping: 20,
   });
@@ -44,6 +47,7 @@ export function TiltCard({
 
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
+      if (prefersReducedMotion) return;
       const rect = ref.current?.getBoundingClientRect();
       if (!rect) return;
       const px = (event.clientX - rect.left) / rect.width - 0.5;
@@ -52,7 +56,7 @@ export function TiltCard({
       y.set(py);
       onPointerMove?.(event);
     },
-    [onPointerMove, x, y]
+    [onPointerMove, prefersReducedMotion, x, y]
   );
 
   const handlePointerLeave = React.useCallback(
@@ -82,9 +86,9 @@ export function TiltCard({
       {...props}
     >
       <motion.div
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-        whileHover={{ scale, y: hoverLift }}
-        whileTap={{ scale: Math.max(0.98, scale - 0.02) }}
+        style={prefersReducedMotion ? undefined : { rotateX, rotateY, transformStyle: "preserve-3d" }}
+        whileHover={prefersReducedMotion ? undefined : { scale, y: hoverLift }}
+        whileTap={prefersReducedMotion ? undefined : { scale: Math.max(0.98, scale - 0.02) }}
         transition={{ type: "spring", stiffness: 260, damping: 20 }}
         className="relative will-change-transform"
       >

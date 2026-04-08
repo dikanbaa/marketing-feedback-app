@@ -20,6 +20,7 @@ type MentionsTextareaProps = {
   required?: boolean;
   disabled?: boolean;
   ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
   minHeight?: number;
   onChange?: (value: string, mentions: MentionUser[]) => void;
 };
@@ -68,6 +69,7 @@ export function MentionsTextarea({
   required,
   disabled,
   ariaInvalid,
+  ariaDescribedBy,
   minHeight = 160,
   onChange,
 }: MentionsTextareaProps) {
@@ -173,6 +175,7 @@ export function MentionsTextarea({
             required={required}
             disabled={disabled}
             aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
             style={{ minHeight }}
             className="min-h-[60px] resize-none"
           />

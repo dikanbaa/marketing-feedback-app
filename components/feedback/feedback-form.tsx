@@ -200,6 +200,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
             value={title}
             maxLength={MAX_TITLE_LENGTH}
             aria-invalid={(showValidation && titleMissing) || !!fieldErrors.title}
+            aria-describedby={(showValidation && titleMissing) || fieldErrors.title ? "title-error" : undefined}
             onChange={(e) => {
               const next = e.target.value;
               dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, next, description)));
@@ -212,10 +213,10 @@ export function FeedbackForm(props: FeedbackFormProps) {
         </CharacterCountField>
         {fieldErrors.title ? (
           fieldErrors.title.map((msg) => (
-            <div key={msg} className="text-xs text-destructive">{msg}</div>
+            <div key={msg} id="title-error" role="alert" className="text-xs text-destructive">{msg}</div>
           ))
         ) : showValidation && titleMissing ? (
-          <div className="text-xs text-destructive">Required</div>
+          <div id="title-error" role="alert" className="text-xs text-destructive">Required</div>
         ) : null}
       </FadeIn>
 
@@ -293,6 +294,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
             value={description}
             maxLength={MAX_DESCRIPTION_LENGTH}
             ariaInvalid={(showValidation && descriptionMissing) || !!fieldErrors.description}
+            ariaDescribedBy={(showValidation && descriptionMissing) || fieldErrors.description ? "description-error" : undefined}
             onChange={(next) => {
               dispatch(invalidateAnalysis(buildAnalysisKey(platformSlug, title, next)));
               dispatch(setDescription(next));
@@ -304,10 +306,10 @@ export function FeedbackForm(props: FeedbackFormProps) {
         </CharacterCountField>
         {fieldErrors.description ? (
           fieldErrors.description.map((msg) => (
-            <div key={msg} className="text-xs text-destructive">{msg}</div>
+            <div key={msg} id="description-error" role="alert" className="text-xs text-destructive">{msg}</div>
           ))
         ) : showValidation && descriptionMissing ? (
-          <div className="text-xs text-destructive">Required</div>
+          <div id="description-error" role="alert" className="text-xs text-destructive">Required</div>
         ) : null}
       </FadeIn>
 
@@ -318,6 +320,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
       )}
 
       {aiEnabled && (
+        <div role="status" aria-live="polite" aria-atomic="true">
         <AnimatePresence mode="wait">
           {analysisState === "analyzing" && (
             <motion.div
@@ -388,15 +391,16 @@ export function FeedbackForm(props: FeedbackFormProps) {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       )}
 
       {aiEnabled && (
         <AnimatePresence mode="wait">
           {isChecked && duplicates.length > 0 && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
             >
               <Card className="border-status-review/30 bg-status-review/5">
@@ -467,9 +471,9 @@ export function FeedbackForm(props: FeedbackFormProps) {
         <AnimatePresence mode="wait">
           {isChecked && questions.length > 0 && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
             >
               <Card className="border-border/50 bg-muted/30">

@@ -178,7 +178,7 @@ function FeedbackCard({
 
   if (variant === "success") {
     return (
-      <motion.div variants={itemVariants}>
+      <motion.article variants={itemVariants} aria-label={feedback.title}>
         <Card
           className={cn(
             "group relative cursor-pointer overflow-hidden border-type-success/20 bg-gradient-to-br from-type-success/10 via-card to-card py-5 shadow-sm transition-all duration-200 hover:border-type-success/40 hover:shadow-lg hover:shadow-primary/10 card-glow"
@@ -265,12 +265,12 @@ function FeedbackCard({
             </div>
           </CardContent>
         </Card>
-      </motion.div>
+      </motion.article>
     );
   }
 
   return (
-    <motion.div variants={itemVariants}>
+    <motion.article variants={itemVariants} aria-label={feedback.title}>
       <div className="group relative">
         <div
           className={cn(
@@ -375,6 +375,6 @@ function FeedbackCard({
           </div>
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }

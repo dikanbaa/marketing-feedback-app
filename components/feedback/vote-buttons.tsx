@@ -88,7 +88,7 @@ export function VoteButtons(props: {
         </Button>
       </motion.div>
 
-      <div className="relative w-10 text-center">
+      <div className="relative w-10 text-center" aria-live="polite" aria-atomic="true">
         <AnimatePresence mode="popLayout">
           <motion.span
             key={score}
@@ -116,6 +116,7 @@ export function VoteButtons(props: {
             {score}
           </motion.span>
         </AnimatePresence>
+        <span className="sr-only">{score === 1 ? "1 vote" : `${score} votes`}</span>
       </div>
     </div>
   );

@@ -370,7 +370,6 @@ function MetricHint({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           className="inline-flex cursor-help text-muted-foreground/40 transition-colors hover:text-muted-foreground"
-          tabIndex={-1}
         >
           <span className="sr-only">More info</span>
           <svg

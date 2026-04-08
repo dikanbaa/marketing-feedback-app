@@ -35,12 +35,12 @@ export function PlatformFormFields({
   return (
     <>
       <div className="space-y-2">
-        <label className="text-sm font-medium">Name</label>
-        <Input name="name" defaultValue={defaults?.name ?? ""} placeholder="Customer Portal" required />
+        <label htmlFor="platform-name" className="text-sm font-medium">Name</label>
+        <Input id="platform-name" name="name" defaultValue={defaults?.name ?? ""} placeholder="Customer Portal" required />
       </div>
       <div className="space-y-2">
-        <label className="text-sm font-medium">Slug</label>
-        <Input name="slug" defaultValue={defaults?.slug ?? ""} placeholder="customer-portal" required />
+        <label htmlFor="platform-slug" className="text-sm font-medium">Slug</label>
+        <Input id="platform-slug" name="slug" defaultValue={defaults?.slug ?? ""} placeholder="customer-portal" required />
         {showSlugHelp ? (
           <p className="text-xs text-muted-foreground">
             Used in URLs. Must be kebab-case.
@@ -52,8 +52,9 @@ export function PlatformFormFields({
          placeholder="Internal portal for support and customer success."
        />
        <div className="space-y-2">
-         <label className="text-sm font-medium">User guide URL (optional)</label>
+         <label htmlFor="platform-user-guide-url" className="text-sm font-medium">User guide URL (optional)</label>
          <Input
+           id="platform-user-guide-url"
            name="userGuideUrl"
            type="url"
            defaultValue={defaults?.userGuideUrl ?? ""}
@@ -64,9 +65,9 @@ export function PlatformFormFields({
          </p>
        </div>
        <div className="space-y-2">
-         <label className="text-sm font-medium">Service status</label>
+         <label id="platform-service-status-label" className="text-sm font-medium">Service status</label>
          <Select name="serviceStatus" defaultValue={serviceStatusValue}>
-           <SelectTrigger className="w-full">
+           <SelectTrigger className="w-full" aria-labelledby="platform-service-status-label">
              <SelectValue placeholder="Select status" />
            </SelectTrigger>
            <SelectContent>
@@ -82,8 +83,9 @@ export function PlatformFormFields({
          </p>
        </div>
        <div className="space-y-2">
-         <label className="text-sm font-medium">Status title (optional)</label>
+         <label htmlFor="platform-service-status-title" className="text-sm font-medium">Status title (optional)</label>
          <Input
+           id="platform-service-status-title"
            name="serviceStatusTitle"
            defaultValue={defaults?.serviceStatusTitle ?? ""}
            placeholder="Investigating login errors"
@@ -102,8 +104,8 @@ export function PlatformFormFields({
          previewClassName="prose-a:text-primary prose-p:leading-relaxed"
        />
        <div className="space-y-2">
-         <label className="text-sm font-medium">Color (optional)</label>
-         <Input name="color" defaultValue={defaults?.color ?? ""} placeholder="#22c55e" />
+         <label htmlFor="platform-color" className="text-sm font-medium">Color (optional)</label>
+         <Input id="platform-color" name="color" defaultValue={defaults?.color ?? ""} placeholder="#22c55e" />
          {showColorHelp ? (
            <p className="text-xs text-muted-foreground">
              Hex color for small accent dot.

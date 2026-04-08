@@ -351,7 +351,7 @@ export function LeaderboardClient({
                 </div>
               ) : (
                 <div className="rounded-2xl border border-muted/60 bg-background/40 backdrop-blur">
-                  <section className="max-h-[480px] overflow-auto" aria-label="Leaderboard rankings" tabIndex={0}>
+                  <section className="max-h-[480px] overflow-auto" aria-label="Leaderboard rankings">
                     <table className="w-full text-[12px]">
                       <caption className="sr-only">All-time contributor leaderboard</caption>
                       <thead className="sticky top-0 z-10 bg-card/80 text-[10px] uppercase tracking-[0.2em] text-muted-foreground backdrop-blur">

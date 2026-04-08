@@ -40,6 +40,9 @@ export default function RootLayout({
             <main className="mx-auto w-full max-w-5xl px-6 py-10">
               {children}
             </main>
+            <footer className="mx-auto w-full max-w-5xl px-6 pb-8 pt-4 text-center text-xs text-muted-foreground">
+              <p>&copy; {new Date().getFullYear()} Feedback Center</p>
+            </footer>
           </MobileMenuShell>
           <Toaster />
         </NextAuthProvider>

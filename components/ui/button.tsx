@@ -14,7 +14,7 @@ const buttonVariants = cva(
         elegant:
           "border border-border/80 bg-primary/5 text-foreground shadow-sm hover:bg-primary/10 hover:border-primary/30 hover:shadow-md",
         destructive:
-          "bg-destructive text-white shadow-sm hover:bg-destructive/90 hover:shadow-md hover:shadow-destructive/20",
+           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 hover:shadow-md hover:shadow-destructive/20",
         outline:
           "border border-border bg-background shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-primary/30",
         secondary:

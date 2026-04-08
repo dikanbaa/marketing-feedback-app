@@ -81,7 +81,7 @@ export function VoteButtons(props: {
                 initial={{ scale: 0, opacity: 0.5 }}
                 animate={{ scale: 2, opacity: 0 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 rounded-md bg-white"
+                className="absolute inset-0 rounded-md bg-background"
               />
             )}
           </AnimatePresence>

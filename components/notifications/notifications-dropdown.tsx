@@ -182,7 +182,7 @@ export function NotificationsDropdown() {
       <DropdownMenuContent
         align="end"
         sideOffset={12}
-        className={cn(overlayPanelClassName, "w-[360px] sm:w-[420px]")}
+        className={cn(overlayPanelClassName, "w-[360px] max-w-[calc(100vw-2rem)] sm:w-[420px]")}
       >
         <div className="border-b border-border/70">
           <div className="flex items-center justify-between px-4 py-3">

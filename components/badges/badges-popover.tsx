@@ -344,7 +344,8 @@ const BadgeTile = React.memo(function BadgeTile({ badge }: { badge: BadgeProgres
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted/70">
               <motion.div
                 initial={false}
-                animate={{ width: `${progress * 100}%` }}
+                animate={{ scaleX: progress }}
+                style={{ transformOrigin: "left" }}
                 transition={{ duration: 0.35 }}
                 className={cn(
                   "h-full rounded-full",

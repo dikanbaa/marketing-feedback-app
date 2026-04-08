@@ -55,8 +55,9 @@ function ProgressBar({
               ? "bg-[var(--roadmap-published)]"
               : "bg-primary/80"
           )}
-          initial={{ width: 0 }}
-          animate={{ width: `${percentage}%` }}
+          style={{ transformOrigin: "left" }}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: percentage / 100 }}
           transition={{
             duration: 0.8,
             delay: 0.3,

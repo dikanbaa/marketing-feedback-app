@@ -24,6 +24,7 @@ export function CommentScreenshotGallery({
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: index * 0.04 }}
             onClick={() => setLightbox(screenshot.id)}
+            aria-label={`View screenshot: ${screenshot.filename}`}
             className="group relative aspect-video overflow-hidden rounded-lg border bg-muted transition-all hover:ring-2 hover:ring-primary/60 hover:ring-offset-2"
           >
             <Image
@@ -45,6 +46,12 @@ export function CommentScreenshotGallery({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLightbox(null)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setLightbox(null);
+            }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Screenshot preview"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
           >
             <motion.button
@@ -52,6 +59,7 @@ export function CommentScreenshotGallery({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               onClick={() => setLightbox(null)}
+              aria-label="Close preview"
               className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
             >
               <X className="h-5 w-5" />
@@ -61,7 +69,7 @@ export function CommentScreenshotGallery({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               src={`/api/screenshots/${lightbox}`}
-              alt="Screenshot"
+              alt="Full size view of uploaded screenshot"
               onClick={(e) => e.stopPropagation()}
               className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
             />

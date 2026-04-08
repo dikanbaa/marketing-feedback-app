@@ -279,8 +279,11 @@ function FeedbackCard({
           )}
         >
           <div className="flex">
-            <div
+            <button
+              type="button"
               onClick={handleVote}
+              disabled={!canVote || isPending}
+              aria-label={userVote === 1 ? "Remove vote" : "Upvote"}
               className={cn(
                 "relative z-10 flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-r py-4 transition-all duration-200",
                 canVote && !isOwner && "cursor-pointer hover:bg-primary/5",
@@ -315,7 +318,7 @@ function FeedbackCard({
                   {score}
                 </motion.span>
               </AnimatePresence>
-            </div>
+            </button>
 
             <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-3">

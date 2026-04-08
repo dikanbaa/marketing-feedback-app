@@ -51,9 +51,9 @@ export default async function PlatformLabelsPage(props: {
           <h1 className="text-2xl font-semibold tracking-tight">
             Labels for {platform.name}
           </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Add and manage labels to categorize feedback.
-          </p>
+           <p className="text-sm text-muted-foreground">
+             Add and manage labels to categorize feedback.
+           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="secondary">
@@ -67,11 +67,11 @@ export default async function PlatformLabelsPage(props: {
         </div>
       </div>
 
-      {errorMessage ? (
-        <div className="rounded-md border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
-          {errorMessage}
-        </div>
-      ) : null}
+       {errorMessage ? (
+         <div className="rounded-md border border-border bg-background p-4 text-sm text-foreground">
+            {errorMessage}
+          </div>
+       ) : null}
 
       <Card>
         <CardHeader>
@@ -112,11 +112,11 @@ export default async function PlatformLabelsPage(props: {
         </CardContent>
       </Card>
 
-      {labels.length === 0 ? (
-        <div className="rounded-md border border-zinc-200 bg-white p-6 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
-          No labels yet. Add the first one above.
-        </div>
-      ) : (
+       {labels.length === 0 ? (
+         <div className="rounded-md border border-border bg-background p-6 text-sm text-foreground">
+           No labels yet. Add the first one above.
+         </div>
+       ) : (
         <div className="space-y-2">
           {labels.map((label) => {
             const deleteAction = deleteLabel.bind(
@@ -126,21 +126,21 @@ export default async function PlatformLabelsPage(props: {
             )
 
             return (
-              <div
-                key={label.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950"
-              >
+               <div
+                 key={label.id}
+                 className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background px-4 py-3"
+               >
                 <div className="flex items-center gap-3">
                   <span
                     className="h-4 w-4 rounded-full"
                     style={{ backgroundColor: label.color }}
                   />
                   <div>
-                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    <p className="text-sm font-medium text-foreground">
                       {label.name}
                     </p>
                     {label.description ? (
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="text-xs text-muted-foreground">
                         {label.description}
                       </p>
                     ) : null}

@@ -64,6 +64,13 @@
   /* Vote colors */
   --color-vote-up: var(--vote-up);
   --color-vote-down: var(--vote-down);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-rank-gold: var(--rank-gold);
+  --color-rank-gold-text: var(--rank-gold-text);
+  --color-rank-silver: var(--rank-silver);
+  --color-rank-silver-text: var(--rank-silver-text);
+  --color-rank-bronze: var(--rank-bronze);
+  --color-rank-bronze-text: var(--rank-bronze-text);
 }
 
 :root {
@@ -120,6 +127,15 @@
   /* Vote colors */
   --vote-up: oklch(0.55 0.18 145);
   --vote-down: oklch(0.55 0.18 25);
+  /* Destructive foreground */
+  --destructive-foreground: oklch(0.99 0 0);
+  /* Rank colors – leaderboard podium tiers */
+  --rank-gold: oklch(0.75 0.16 85);
+  --rank-gold-text: oklch(0.35 0.10 85);
+  --rank-silver: oklch(0.70 0.03 260);
+  --rank-silver-text: oklch(0.30 0.03 260);
+  --rank-bronze: oklch(0.68 0.12 55);
+  --rank-bronze-text: oklch(0.35 0.08 55);
 }
 
 /* Roadmap-specific design tokens */
@@ -203,6 +219,15 @@
   /* Vote colors */
   --vote-up: oklch(0.70 0.18 145);
   --vote-down: oklch(0.70 0.18 25);
+  /* Destructive foreground */
+  --destructive-foreground: oklch(0.99 0 0);
+  /* Rank colors */
+  --rank-gold: oklch(0.80 0.14 85);
+  --rank-gold-text: oklch(0.92 0.06 85);
+  --rank-silver: oklch(0.75 0.03 260);
+  --rank-silver-text: oklch(0.92 0.02 260);
+  --rank-bronze: oklch(0.74 0.10 55);
+  --rank-bronze-text: oklch(0.92 0.05 55);
 
   /* Roadmap-specific design tokens */
   --roadmap-draft: oklch(0.45 0.08 260);
@@ -610,5 +635,16 @@ button:active:not(:disabled),
   }
   .mobile-menu-content--open {
     transform: translate3d(58%, 0, 0) scale3d(0.88, 0.88, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

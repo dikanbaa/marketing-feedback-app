@@ -27,6 +27,7 @@ export function VisibilityIndicator({
           ? "text-muted-foreground/50 hover:bg-foreground/5 hover:text-foreground"
           : "text-amber-500/70 hover:bg-amber-500/10 hover:text-amber-500"
       )}
+      aria-label={isVisible ? "Item is visible" : "Item is hidden"}
       title={isVisible ? "Hide from public roadmap" : "Show on public roadmap"}
     >
       {isVisible ? (

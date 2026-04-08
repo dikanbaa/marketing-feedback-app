@@ -219,10 +219,10 @@ export function FeedbackForm(props: FeedbackFormProps) {
         ) : null}
       </FadeIn>
 
-      {showTypeOptions && (
-        <FadeIn delay={0.15} className="space-y-2">
-          <label className="text-sm font-medium">Type</label>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+       {showTypeOptions && (
+         <FadeIn delay={0.15} className="space-y-2">
+           <label id="feedback-type-label" className="text-sm font-medium">Type</label>
+           <div role="radiogroup" aria-labelledby="feedback-type-label" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {feedbackTypes.map((t) => {
               const isSelected = type === t.value;
               const Icon = t.icon;
@@ -498,13 +498,15 @@ export function FeedbackForm(props: FeedbackFormProps) {
                     >
                       <label className="text-sm font-medium">{q.question}</label>
                       {q.type === "choice" && q.choices && q.choices.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
+                        <div role="radiogroup" aria-label={q.question} className="flex flex-wrap gap-2">
                           {q.choices.map((choice) => {
                             const isSelected = answers[q.question] === choice;
                             return (
                               <button
                                 key={choice}
                                 type="button"
+                                role="radio"
+                                aria-checked={isSelected}
                                 onClick={() =>
                                   dispatch(
                                     toggleChoice({

@@ -598,7 +598,7 @@ export function AddItemPopover({
       <PopoverContent
         align="start"
         sideOffset={8}
-        className="w-[400px] p-0"
+        className="w-[400px] max-w-[calc(100vw-2rem)] p-0"
         style={{
           backgroundColor: "var(--roadmap-glass-bg)",
           borderColor: "var(--roadmap-glass-border)",

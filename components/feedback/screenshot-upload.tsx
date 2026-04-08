@@ -93,13 +93,22 @@ export function ScreenshotUpload({
 
   return (
     <div className="space-y-3">
-      <label className="text-sm font-medium">Screenshots (optional)</label>
+      <label htmlFor="screenshot-upload-input" className="text-sm font-medium">Screenshots (optional)</label>
 
       <div
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label="Upload screenshots by clicking or dragging"
         className={`relative cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-all duration-200 ${
           isDragging
             ? "border-primary bg-primary/5 scale-[1.01]"
@@ -108,6 +117,7 @@ export function ScreenshotUpload({
       >
         <input
           ref={inputRef}
+          id="screenshot-upload-input"
           type="file"
           accept={ACCEPTED_TYPES.join(",")}
           multiple
@@ -167,7 +177,7 @@ export function ScreenshotUpload({
               >
                 <Image
                   src={screenshot.preview}
-                  alt={screenshot.file.name}
+                  alt="Uploaded screenshot"
                   fill
                   sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
                   className="object-cover"
@@ -176,6 +186,7 @@ export function ScreenshotUpload({
                 <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/40" />
                 <button
                   type="button"
+                  aria-label="Remove screenshot"
                   onClick={(e) => {
                     e.stopPropagation();
                     removeScreenshot(screenshot.id);

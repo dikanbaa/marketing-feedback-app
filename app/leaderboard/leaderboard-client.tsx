@@ -83,19 +83,16 @@ type LeaderboardClientProps = {
 
 const RANK_STYLES = [
   {
-    row: "bg-gradient-to-r from-amber-400/25 via-rose-400/10 to-transparent",
-    badge:
-      "bg-gradient-to-r from-amber-400/30 to-rose-400/20 text-amber-800 dark:text-amber-100",
+    row: "bg-rank-gold/20",
+    badge: "bg-rank-gold/30 text-rank-gold-text",
   },
   {
-    row: "bg-gradient-to-r from-slate-400/25 via-sky-400/10 to-transparent",
-    badge:
-      "bg-gradient-to-r from-slate-400/30 to-sky-400/20 text-slate-800 dark:text-slate-100",
+    row: "bg-rank-silver/20",
+    badge: "bg-rank-silver/30 text-rank-silver-text",
   },
   {
-    row: "bg-gradient-to-r from-orange-400/25 via-pink-400/10 to-transparent",
-    badge:
-      "bg-gradient-to-r from-orange-400/30 to-pink-400/20 text-orange-800 dark:text-orange-100",
+    row: "bg-rank-bronze/20",
+    badge: "bg-rank-bronze/30 text-rank-bronze-text",
   },
 ];
 
@@ -203,7 +200,6 @@ export function LeaderboardClient({
       const query = params.toString();
       const nextUrl = query ? `/leaderboard?${query}` : "/leaderboard";
       router.replace(nextUrl);
-      window.location.assign(nextUrl);
     },
     [isAdmin, router, searchParams]
   );
@@ -236,7 +232,7 @@ export function LeaderboardClient({
           </h1>
           <Badge
             variant="outline"
-            className="animate-float border-white/10 bg-gradient-to-r from-fuchsia-500/25 via-indigo-500/20 to-cyan-500/20 text-[10px] uppercase tracking-[0.2em] text-foreground/80"
+            className="animate-float border-primary/20 bg-primary/10 text-[10px] uppercase tracking-[0.2em] text-foreground/80"
           >
             All-time
           </Badge>
@@ -247,12 +243,12 @@ export function LeaderboardClient({
               size="sm"
               aria-pressed={includeAdmins}
               onClick={() => updateIncludeAdmins(!includeAdmins)}
-              className={cn(
-                "h-7 rounded-full px-3 text-[10px] uppercase tracking-[0.2em]",
-                includeAdmins
-                  ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-700 dark:text-emerald-200"
-                  : "border-white/10 bg-muted/40 text-muted-foreground"
-              )}
+               className={cn(
+                 "h-7 rounded-full px-3 text-[10px] uppercase tracking-[0.2em]",
+                 includeAdmins
+                   ? "border-status-completed/40 bg-status-completed/20 text-status-completed"
+                   : "border-white/10 bg-muted/40 text-muted-foreground"
+               )}
             >
               {includeAdmins ? "Admins visible" : "Admins hidden"}
             </Button>
@@ -269,8 +265,8 @@ export function LeaderboardClient({
       >
         <motion.div variants={itemVariants}>
           <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-fuchsia-500/50 to-sky-500/50" />
-            <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-fuchsia-500/25 to-sky-500/15 blur-3xl" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" />
+            <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" />
             <CardHeader className="space-y-2 px-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -281,7 +277,7 @@ export function LeaderboardClient({
                 </div>
                 <Badge
                   variant="outline"
-                  className="border-white/10 bg-gradient-to-r from-fuchsia-500/15 via-indigo-500/10 to-sky-500/15 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
+                  className="border-primary/15 bg-primary/8 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
                 >
                   Updated live
                 </Badge>
@@ -437,8 +433,8 @@ export function LeaderboardClient({
             id="your-badges"
             className="relative gap-4 scroll-mt-24 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60"
           >
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-cyan-500/50" />
-            <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-emerald-500/25 to-cyan-500/15 blur-3xl" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" />
+            <div className="pointer-events-none absolute -top-24 left-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" />
             <CardHeader className="space-y-2 px-5">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle>Your badges</CardTitle>
@@ -587,8 +583,8 @@ export function LeaderboardClient({
 
       <motion.div variants={itemVariants}>
         <Card className="relative gap-4 overflow-hidden border-muted/60 bg-card/80 py-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur dark:bg-card/60">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-fuchsia-500/50" />
-          <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-indigo-500/20 to-fuchsia-500/15 blur-3xl" />
+           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-chart-2/40" />
+           <div className="pointer-events-none absolute -top-24 right-0 h-40 w-40 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl" />
           <CardHeader className="space-y-1 px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -600,7 +596,7 @@ export function LeaderboardClient({
               </div>
               <Badge
                 variant="outline"
-                className="border-white/10 bg-gradient-to-r from-indigo-500/15 via-fuchsia-500/10 to-purple-500/15 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
+                className="border-primary/15 bg-primary/8 text-[10px] uppercase tracking-[0.2em] text-foreground/70"
               >
                 Trophy cases
               </Badge>

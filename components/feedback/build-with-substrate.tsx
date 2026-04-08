@@ -224,7 +224,7 @@ export function BuildWithSubstrate({
           <PopoverContent
             align="start"
             sideOffset={8}
-            className="w-[300px] rounded-xl border-border/70 bg-popover/95 p-0 shadow-2xl backdrop-blur"
+            className="w-[300px] max-w-[calc(100vw-2rem)] rounded-xl border-border/70 bg-popover/95 p-0 shadow-2xl backdrop-blur"
           >
             {/* ── Header ── */}
             <div className="flex items-center justify-between border-b border-border/60 px-3 py-2.5">

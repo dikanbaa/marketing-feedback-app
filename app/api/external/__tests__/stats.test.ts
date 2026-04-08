@@ -88,7 +88,7 @@ describe("GET /api/external/stats", () => {
       { error: "API key required" },
       { status: 401 }
     );
-    mockRequireApiKey.mockReturnValue(errorResponse as any);
+    mockRequireApiKey.mockReturnValue(errorResponse as unknown as ReturnType<typeof requireApiKey>);
 
     const req = new Request("http://localhost/api/external/stats");
     const res = await GET(req);
@@ -100,11 +100,11 @@ describe("GET /api/external/stats", () => {
 
   it("returns all stat sections", async () => {
     mockCount.mockResolvedValueOnce(100); // totalFeedback
-    mockGroupBy.mockResolvedValueOnce(MOCK_BY_TYPE as any);
-    mockGroupBy.mockResolvedValueOnce(MOCK_BY_STATUS as any);
-    mockPlatformFindMany.mockResolvedValue(MOCK_PLATFORMS_WITH_COUNTS as any);
+    mockGroupBy.mockResolvedValueOnce(MOCK_BY_TYPE as unknown as Awaited<ReturnType<typeof mockGroupBy>>);
+    mockGroupBy.mockResolvedValueOnce(MOCK_BY_STATUS as unknown as Awaited<ReturnType<typeof mockGroupBy>>);
+    mockPlatformFindMany.mockResolvedValue(MOCK_PLATFORMS_WITH_COUNTS as unknown as Awaited<ReturnType<typeof mockPlatformFindMany>>);
     mockCount.mockResolvedValueOnce(15); // recentActivityCount
-    mockFeedbackFindMany.mockResolvedValue(MOCK_TOP_BY_VOTES as any);
+    mockFeedbackFindMany.mockResolvedValue(MOCK_TOP_BY_VOTES as unknown as Awaited<ReturnType<typeof mockFeedbackFindMany>>);
 
     const req = new Request("http://localhost/api/external/stats");
     const res = await GET(req);
@@ -270,10 +270,10 @@ describe("GET /api/external/stats", () => {
     mockCount.mockResolvedValue(100);
     mockGroupBy.mockResolvedValueOnce([
       { type: "BUG", _count: { _all: 10 } },
-    ] as any);
+    ] as unknown as Awaited<ReturnType<typeof mockGroupBy>>);
     mockGroupBy.mockResolvedValueOnce([
       { status: "NEW", _count: { _all: 5 } },
-    ] as any);
+    ] as unknown as Awaited<ReturnType<typeof mockGroupBy>>);
     mockPlatformFindMany.mockResolvedValue([]);
     mockCount.mockResolvedValueOnce(0);
     mockFeedbackFindMany.mockResolvedValue([]);
@@ -298,7 +298,7 @@ describe("GET /api/external/stats", () => {
         _count: { feedback: 20 },
         feedback: [{ id: "1" }, { id: "2" }, { id: "3" }],
       },
-    ] as any);
+    ] as unknown as Awaited<ReturnType<typeof mockPlatformFindMany>>);
     mockCount.mockResolvedValueOnce(0);
     mockFeedbackFindMany.mockResolvedValue([]);
 

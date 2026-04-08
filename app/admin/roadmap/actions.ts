@@ -94,7 +94,7 @@ const updateReleaseAction = createServerAction({
   }),
   onInvalidRedirect: (releaseId: string) =>
     `/admin/roadmap?releaseId=${releaseId}&error=invalid`,
-  handler: async ({ input }, _releaseId: string) => {
+  handler: async ({ input }, _releaseId) => {
     const { releaseId, name, description, targetDate, status } = input;
 
     const updateData: {

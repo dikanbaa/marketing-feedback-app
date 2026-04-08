@@ -84,7 +84,7 @@ describe("GET /api/external/feedback", () => {
       { error: "API key required" },
       { status: 401 }
     );
-    mockRequireApiKey.mockReturnValue(errorResponse as any);
+    mockRequireApiKey.mockReturnValue(errorResponse as unknown as ReturnType<typeof requireApiKey>);
 
     const req = new Request("http://localhost/api/external/feedback");
     const res = await GET(req);
@@ -95,7 +95,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("returns paginated feedback with valid key", async () => {
-    mockFindMany.mockResolvedValue([MOCK_FEEDBACK] as any);
+    mockFindMany.mockResolvedValue([MOCK_FEEDBACK] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(1);
 
     const req = new Request("http://localhost/api/external/feedback");
@@ -116,7 +116,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("respects limit parameter with max 100", async () => {
-    mockFindMany.mockResolvedValue([] as any);
+    mockFindMany.mockResolvedValue([] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(0);
 
     const req = new Request("http://localhost/api/external/feedback?limit=200");
@@ -130,7 +130,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("respects page parameter", async () => {
-    mockFindMany.mockResolvedValue([] as any);
+    mockFindMany.mockResolvedValue([] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(100);
 
     const req = new Request("http://localhost/api/external/feedback?page=3&limit=20");
@@ -145,7 +145,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("filters by platform slug", async () => {
-    mockFindMany.mockResolvedValue([] as any);
+    mockFindMany.mockResolvedValue([] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(0);
 
     const req = new Request(
@@ -165,7 +165,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("filters by type", async () => {
-    mockFindMany.mockResolvedValue([] as any);
+    mockFindMany.mockResolvedValue([] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(0);
 
     const req = new Request("http://localhost/api/external/feedback?type=BUG");
@@ -181,7 +181,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("filters by status", async () => {
-    mockFindMany.mockResolvedValue([] as any);
+    mockFindMany.mockResolvedValue([] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(0);
 
     const req = new Request("http://localhost/api/external/feedback?status=PLANNED");
@@ -197,7 +197,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("filters by since date", async () => {
-    mockFindMany.mockResolvedValue([] as any);
+    mockFindMany.mockResolvedValue([] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(0);
 
     const sinceDate = "2026-01-01T00:00:00Z";
@@ -220,7 +220,7 @@ describe("GET /api/external/feedback", () => {
   });
 
   it("searches in title and description", async () => {
-    mockFindMany.mockResolvedValue([] as any);
+    mockFindMany.mockResolvedValue([] as unknown as Awaited<ReturnType<typeof mockFindMany>>);
     mockCount.mockResolvedValue(0);
 
     const req = new Request(
@@ -260,7 +260,7 @@ describe("GET /api/external/feedback/[id]", () => {
       { error: "API key required" },
       { status: 401 }
     );
-    mockRequireApiKey.mockReturnValue(errorResponse as any);
+    mockRequireApiKey.mockReturnValue(errorResponse as unknown as ReturnType<typeof requireApiKey>);
 
     const req = new Request("http://localhost/api/external/feedback/fb-1");
     const res = await GET_DETAIL(req, {
@@ -284,7 +284,7 @@ describe("GET /api/external/feedback/[id]", () => {
   });
 
   it("returns detail with comments for valid ID", async () => {
-    mockFindUnique.mockResolvedValue(MOCK_DETAIL as any);
+    mockFindUnique.mockResolvedValue(MOCK_DETAIL as unknown as Awaited<ReturnType<typeof mockFindUnique>>);
 
     const req = new Request("http://localhost/api/external/feedback/fb-1");
     const res = await GET_DETAIL(req, {
@@ -303,7 +303,7 @@ describe("GET /api/external/feedback/[id]", () => {
   });
 
   it("excludes email from response", async () => {
-    mockFindUnique.mockResolvedValue(MOCK_DETAIL as any);
+    mockFindUnique.mockResolvedValue(MOCK_DETAIL as unknown as Awaited<ReturnType<typeof mockFindUnique>>);
 
     const req = new Request("http://localhost/api/external/feedback/fb-1");
     const res = await GET_DETAIL(req, {
@@ -330,7 +330,7 @@ describe("GET /api/external/feedback/[id]", () => {
         title: "Original feedback",
       },
     };
-    mockFindUnique.mockResolvedValue(duplicateFeedback as any);
+    mockFindUnique.mockResolvedValue(duplicateFeedback as unknown as Awaited<ReturnType<typeof mockFindUnique>>);
 
     const req = new Request("http://localhost/api/external/feedback/fb-1");
     const res = await GET_DETAIL(req, {

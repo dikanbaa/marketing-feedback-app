@@ -113,31 +113,36 @@ export function computeLastActivityAt(feedback: {
  * Maps a Prisma feedback result to an ExternalFeedbackItem.
  * Strips PII (email addresses) and formats dates as ISO strings.
  */
-export function toExternalFeedback(feedback: any): ExternalFeedbackItem {
+export function toExternalFeedback(feedback: Record<string, unknown>): ExternalFeedbackItem {
   const lastActivityAt = computeLastActivityAt({
-    updatedAt: feedback.updatedAt,
-    comments: feedback.comments || [],
-    votes: feedback.votes || [],
+    updatedAt: feedback.updatedAt as Date,
+    comments: (feedback.comments || []) as { createdAt: Date }[],
+    votes: (feedback.votes || []) as { createdAt: Date }[],
   });
 
-  const labels = (feedback.feedbackLabels || []).map(
-    (fl: any) => fl.label.name
+  const feedbackLabels = (feedback.feedbackLabels || []) as { label: { name: string } }[];
+  const labels = feedbackLabels.map(
+    (fl) => fl.label.name
   );
 
+  const platform = feedback.platform as { slug: string; name: string };
+  const author = feedback.author as { name: string | null };
+  const comments = feedback.comments as unknown[] | undefined;
+
   return {
-    id: feedback.id,
-    title: feedback.title,
-    description: feedback.description,
-    type: feedback.type,
-    status: feedback.status,
-    voteScore: feedback.voteScore,
-    platformSlug: feedback.platform.slug,
-    platformName: feedback.platform.name,
-    authorName: feedback.author.name || "Anonymous",
+    id: feedback.id as string,
+    title: feedback.title as string,
+    description: feedback.description as string,
+    type: feedback.type as string,
+    status: feedback.status as string,
+    voteScore: feedback.voteScore as number,
+    platformSlug: platform.slug,
+    platformName: platform.name,
+    authorName: author.name || "Anonymous",
     labels,
-    commentCount: feedback.comments?.length || 0,
-    createdAt: feedback.createdAt.toISOString(),
-    updatedAt: feedback.updatedAt.toISOString(),
+    commentCount: comments?.length || 0,
+    createdAt: (feedback.createdAt as Date).toISOString(),
+    updatedAt: (feedback.updatedAt as Date).toISOString(),
     lastActivityAt: lastActivityAt.toISOString(),
   };
 }
@@ -146,12 +151,13 @@ export function toExternalFeedback(feedback: any): ExternalFeedbackItem {
  * Maps a Prisma comment result to an ExternalComment.
  * Strips PII (email addresses) and formats dates as ISO strings.
  */
-export function toExternalComment(comment: any): ExternalComment {
+export function toExternalComment(comment: Record<string, unknown>): ExternalComment {
+  const user = comment.user as { name: string | null };
   return {
-    id: comment.id,
-    content: comment.content,
-    authorName: comment.user.name || "Anonymous",
-    isOfficial: comment.isOfficial,
-    createdAt: comment.createdAt.toISOString(),
+    id: comment.id as string,
+    content: comment.content as string,
+    authorName: user.name || "Anonymous",
+    isOfficial: comment.isOfficial as boolean,
+    createdAt: (comment.createdAt as Date).toISOString(),
   };
 }

@@ -54,7 +54,6 @@ export function EditReleaseDialog({
   release,
   open,
   onOpenChange,
-  platformId: _platformId,
 }: EditReleaseDialogProps) {
   const [name, setName] = React.useState(release.name);
   const [description, setDescription] = React.useState(

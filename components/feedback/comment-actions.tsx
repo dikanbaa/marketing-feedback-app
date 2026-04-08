@@ -47,8 +47,9 @@ export function CommentActions({
 }: CommentActionsProps) {
   const router = useRouter()
   const [deleteOpen, setDeleteOpen] = React.useState(false)
+  const [now] = React.useState(() => Date.now())
 
-  const withinEditWindow = Date.now() - new Date(createdAt).getTime() < EDIT_WINDOW_MS
+  const withinEditWindow = now - new Date(createdAt).getTime() < EDIT_WINDOW_MS
   const canEdit = isAuthor && withinEditWindow
   const canDelete = isAuthor || isAdmin
 

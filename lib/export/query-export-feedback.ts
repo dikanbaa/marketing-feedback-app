@@ -57,11 +57,11 @@ export async function queryExportFeedback(
   }
 
   if (filters.dateFrom) {
-    where.createdAt = { ...(where.createdAt as any), gte: new Date(filters.dateFrom) };
+    where.createdAt = { ...(where.createdAt as Record<string, Date>), gte: new Date(filters.dateFrom) };
   }
 
   if (filters.dateTo) {
-    where.createdAt = { ...(where.createdAt as any), lte: new Date(filters.dateTo) };
+    where.createdAt = { ...(where.createdAt as Record<string, Date>), lte: new Date(filters.dateTo) };
   }
 
   if (filters.search) {

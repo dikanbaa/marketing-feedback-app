@@ -66,7 +66,7 @@ describe("GET /api/external/platforms", () => {
       { error: "API key required" },
       { status: 401 }
     );
-    mockRequireApiKey.mockReturnValue(errorResponse as any);
+    mockRequireApiKey.mockReturnValue(errorResponse as unknown as ReturnType<typeof requireApiKey>);
 
     const req = new Request("http://localhost/api/external/platforms");
     const res = await GET(req);
@@ -77,7 +77,7 @@ describe("GET /api/external/platforms", () => {
   });
 
   it("returns array of platforms with counts", async () => {
-    mockFindMany.mockResolvedValue(MOCK_PLATFORMS as any);
+    mockFindMany.mockResolvedValue(MOCK_PLATFORMS as unknown as Awaited<ReturnType<typeof mockFindMany>>);
 
     const req = new Request("http://localhost/api/external/platforms");
     const res = await GET(req);
@@ -105,7 +105,7 @@ describe("GET /api/external/platforms", () => {
   });
 
   it("includes serviceStatus for each platform", async () => {
-    mockFindMany.mockResolvedValue(MOCK_PLATFORMS as any);
+    mockFindMany.mockResolvedValue(MOCK_PLATFORMS as unknown as Awaited<ReturnType<typeof mockFindMany>>);
 
     const req = new Request("http://localhost/api/external/platforms");
     const res = await GET(req);

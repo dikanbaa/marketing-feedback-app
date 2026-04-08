@@ -40,7 +40,7 @@ describe("exportFeedback", () => {
     // Default: admin is authenticated
     mockRequireAdmin.mockResolvedValue({
       user: { id: "user-1", role: "ADMIN" },
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof requireAdmin>>);
   });
 
   it("requires admin authentication", async () => {

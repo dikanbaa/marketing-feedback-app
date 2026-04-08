@@ -13,7 +13,7 @@ export function escapeMarkdown(text: string): string {
 export function formatFeedbackMarkdown(
   items: FeedbackExportItem[],
   metadata: ExportMetadata,
-  filters: ExportFilters
+  _filters: ExportFilters
 ): string {
   const sections: string[] = [
     buildHeader(metadata),

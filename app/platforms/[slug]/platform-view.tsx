@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Map, Plus, Trophy } from "lucide-react";
 
-import type { PlatformServiceStatus } from "@prisma/client";
+import type { PlatformServiceStatus, FeedbackStatus } from "@prisma/client";
 
 import { PLATFORM_SERVICE_STATUS_DESCRIPTIONS } from "@/lib/platform-service-status";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,7 @@ type PlatformViewProps = {
   userGuideHref?: string;
   platformLabels?: { name: string; color: string }[];
   activeLabel?: string;
+  activeStatus?: FeedbackStatus;
   hasPublishedRoadmap?: boolean;
 };
 
@@ -88,6 +89,7 @@ export function PlatformView({
   userGuideHref,
   platformLabels,
   activeLabel,
+  activeStatus,
   hasPublishedRoadmap,
 }: PlatformViewProps) {
   const router = useRouter();
@@ -231,6 +233,7 @@ export function PlatformView({
         onValueChange={handleTabChange}
         platformLabels={platformLabels ?? []}
         activeLabel={activeLabel ?? ""}
+        activeStatus={activeStatus}
       />
     </div>
   );

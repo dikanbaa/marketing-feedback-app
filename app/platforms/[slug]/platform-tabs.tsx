@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   ArrowUp,
   ChevronDown,
+  CircleDot,
   Clock,
   Flame,
   Loader2,
@@ -127,6 +128,24 @@ const SORT_OPTIONS: Array<{
     Icon: Clock,
   },
 ]
+
+const STATUS_LABELS: Record<FeedbackStatus, string> = {
+  NEW: "New",
+  UNDER_REVIEW: "Under review",
+  PLANNED: "Planned",
+  IN_PROGRESS: "In progress",
+  COMPLETED: "Completed",
+  FIXED: "Fixed",
+  SHIPPED: "Shipped",
+  DECLINED: "Will Not Implement",
+  NOT_A_BUG: "Expected Behavior",
+}
+
+const STATUS_OPTIONS_BY_VIEW: Record<FeedbackView, FeedbackStatus[]> = {
+  active: ["NEW", "UNDER_REVIEW", "PLANNED", "IN_PROGRESS"],
+  completed: ["COMPLETED", "FIXED", "SHIPPED"],
+  closed: ["DECLINED", "NOT_A_BUG"],
+}
 
 function formatReleaseDate(value?: string | null) {
   if (!value) return null
@@ -381,6 +400,7 @@ export function PlatformTabs({
   onValueChange,
   platformLabels,
   activeLabel,
+  activeStatus,
   platformName,
 }: {
   standardItems: FeedbackItem[]
@@ -410,6 +430,7 @@ export function PlatformTabs({
   onValueChange?: (value: PlatformTabValue) => void
   platformLabels?: { name: string; color: string }[]
   activeLabel?: string
+  activeStatus?: FeedbackStatus
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -512,6 +533,7 @@ export function PlatformTabs({
         params.set("view", nextView)
       }
       params.delete("page")
+      params.delete("status")
       const queryString = params.toString()
       router.replace(queryString ? `${pathname}?${queryString}` : pathname)
     })
@@ -549,6 +571,22 @@ export function PlatformTabs({
         params.set("label", value)
       } else {
         params.delete("label")
+      }
+      params.delete("page")
+      const queryString = params.toString()
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+    })
+  }
+
+  const [isStatusPending, startStatusTransition] = React.useTransition()
+
+  const handleStatusSelect = (value: string) => {
+    startStatusTransition(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (value) {
+        params.set("status", value)
+      } else {
+        params.delete("status")
       }
       params.delete("page")
       const queryString = params.toString()
@@ -606,7 +644,7 @@ export function PlatformTabs({
                 </Badge>
               </Button>
             </div>
-            {isViewLoading || isViewPending || isSortLoading || isSortPending ? (
+            {isViewLoading || isViewPending || isSortLoading || isSortPending || isStatusPending ? (
               <span className="inline-flex items-center text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span className="sr-only">Updating</span>
@@ -673,6 +711,25 @@ export function PlatformTabs({
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" size="sm" variant="outline" className="gap-2" disabled={isStatusPending}>
+                    <CircleDot className="h-4 w-4" />
+                    {activeStatus ? STATUS_LABELS[activeStatus] : "All statuses"}
+                    <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuRadioGroup value={activeStatus ?? ""} onValueChange={handleStatusSelect}>
+                    <DropdownMenuRadioItem value="">All statuses</DropdownMenuRadioItem>
+                    {STATUS_OPTIONS_BY_VIEW[selectedView].map((status) => (
+                      <DropdownMenuRadioItem key={status} value={status}>
+                        {STATUS_LABELS[status]}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
               {isAdmin && platformId && platformName && (
                 <ExportFeedbackDialog
                   mode="platform"
@@ -691,7 +748,7 @@ export function PlatformTabs({
             </div>
           </div>
 
-          {loadingTab === "feedback" || isViewLoading || isSortLoading ? (
+          {loadingTab === "feedback" || isViewLoading || isSortLoading || isStatusPending ? (
             <FeedbackListSkeleton />
           ) : standardItems.length === 0 ? (
             searchQuery ? (
@@ -782,7 +839,7 @@ export function PlatformTabs({
           ) : (
             <div className="space-y-4">
               <FeedbackList
-                key={`feedback-${feedbackView}-${feedbackSort}-${standardPagination.page}-${searchQuery}`}
+                key={`feedback-${feedbackView}-${feedbackSort}-${standardPagination.page}-${searchQuery}-${activeStatus ?? ""}`}
                 items={standardItems}
                 canVote={canVote}
                 detailHrefBase={feedbackDetailBase}

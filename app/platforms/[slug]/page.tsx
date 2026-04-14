@@ -21,6 +21,18 @@ const COMPLETED_FEEDBACK_STATUSES: FeedbackStatus[] = [
 ];
 const CLOSED_FEEDBACK_STATUSES: FeedbackStatus[] = ["DECLINED", "NOT_A_BUG"];
 
+const VALID_FEEDBACK_STATUSES = new Set<FeedbackStatus>([
+  "NEW",
+  "UNDER_REVIEW",
+  "PLANNED",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "DECLINED",
+  "FIXED",
+  "SHIPPED",
+  "NOT_A_BUG",
+]);
+
 export default async function PlatformPage(props: {
   params: Promise<{ slug: string }>;
   searchParams?: Promise<{
@@ -30,6 +42,7 @@ export default async function PlatformPage(props: {
     sort?: string | string[];
     q?: string | string[];
     label?: string | string[];
+    status?: string | string[];
   }>;
 }) {
   const { slug } = await props.params;
@@ -54,6 +67,13 @@ export default async function PlatformPage(props: {
     ? resolvedSearchParams?.label[0]
     : resolvedSearchParams?.label;
   const activeLabelFilter = typeof labelParam === "string" ? labelParam.trim() : "";
+  const statusParam = Array.isArray(resolvedSearchParams?.status)
+    ? resolvedSearchParams?.status[0]
+    : resolvedSearchParams?.status;
+  const activeStatusFilter: FeedbackStatus | undefined =
+    typeof statusParam === "string" && VALID_FEEDBACK_STATUSES.has(statusParam as FeedbackStatus)
+      ? (statusParam as FeedbackStatus)
+      : undefined;
   const activeTab: PlatformTabValue =
     tabParam === "feedback" ||
     tabParam === "success" ||
@@ -158,23 +178,35 @@ export default async function PlatformPage(props: {
     where: { platformId: platform.id, status: "PUBLISHED" },
   }) > 0;
 
+  const statusFilteredWhere: Prisma.FeedbackWhereInput | null =
+    activeStatusFilter && activeTab !== "success"
+      ? { ...standardBaseWhere, status: activeStatusFilter }
+      : null;
+  const statusFilteredCount = statusFilteredWhere
+    ? await prisma.feedback.count({ where: statusFilteredWhere })
+    : -1;
+
   const feedbackTotal =
-    feedbackView === "completed"
-      ? completedCount
-      : feedbackView === "closed"
-        ? closedCount
-        : activeCount;
+    statusFilteredCount >= 0
+      ? statusFilteredCount
+      : feedbackView === "completed"
+        ? completedCount
+        : feedbackView === "closed"
+          ? closedCount
+          : activeCount;
   const activeTotal = activeTab === "success" ? successCount : feedbackTotal;
   const pageCount = Math.max(1, Math.ceil(activeTotal / pageSize));
   const page = Math.min(requestedPage, pageCount);
   const feedbackWhere: Prisma.FeedbackWhereInput =
     activeTab === "success"
       ? { platformId: platform.id, type: "SUCCESS", ...searchCondition }
-      : feedbackView === "completed"
-        ? completedFeedbackWhere
-        : feedbackView === "closed"
-          ? closedFeedbackWhere
-          : activeFeedbackWhere;
+      : statusFilteredWhere
+        ? statusFilteredWhere
+        : feedbackView === "completed"
+          ? completedFeedbackWhere
+          : feedbackView === "closed"
+            ? closedFeedbackWhere
+            : activeFeedbackWhere;
 
   const orderBy: Prisma.FeedbackOrderByWithRelationInput[] =
     feedbackSort === "new"
@@ -312,6 +344,7 @@ export default async function PlatformPage(props: {
       }
       platformLabels={platformLabels}
       activeLabel={activeLabelFilter}
+      activeStatus={activeStatusFilter}
       hasPublishedRoadmap={hasPublishedRoadmap}
     />
   );

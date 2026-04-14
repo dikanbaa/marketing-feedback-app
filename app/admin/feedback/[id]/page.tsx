@@ -4,10 +4,13 @@ import {
   addAdminComment,
   addLabelToFeedback,
   clearDuplicate,
+  createLabelForPlatform,
+  deletePlatformLabel,
   mergeDuplicate,
   moveFeedbackToPlatform,
   removeLabelFromFeedback,
   updateFeedbackStatus,
+  updatePlatformLabel,
 } from "@/app/admin/feedback/actions";
 import { requireAdmin } from "@/lib/authz";
 import { prisma } from "@/lib/db";
@@ -49,7 +52,7 @@ export default async function AdminFeedbackDetailPage(props: {
     prisma.label.findMany({
       where: { platformId: feedback.platformId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, color: true },
+      select: { id: true, name: true, color: true, description: true },
     }),
     prisma.reopenRequest.findMany({
       where: { feedbackId: feedback.id },
@@ -78,6 +81,9 @@ export default async function AdminFeedbackDetailPage(props: {
       availableLabels={availableLabels}
       addLabelAction={addLabelToFeedback}
       removeLabelAction={removeLabelFromFeedback}
+      createLabelAction={createLabelForPlatform}
+      updateLabelAction={updatePlatformLabel}
+      deleteLabelAction={deletePlatformLabel}
       reopenRequests={reopenRequests}
     />
   );

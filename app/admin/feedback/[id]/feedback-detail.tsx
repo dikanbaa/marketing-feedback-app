@@ -20,7 +20,6 @@ import {
   MessageCircle,
   RotateCcw,
   Save,
-  Tag,
   ThumbsUp,
   User,
   X,
@@ -32,6 +31,7 @@ import type { FeedbackStatus, FeedbackType } from "@prisma/client";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { LabelBadge } from "@/components/feedback/label-badge";
+import { LabelManager } from "@/components/feedback/label-manager";
 import { CommentActions, CommentEditForm } from "@/components/feedback/comment-actions";
 import { CommentComposer } from "@/components/feedback/comment-composer";
 import { CommentScreenshotGallery } from "@/components/feedback/comment-screenshot-gallery";
@@ -165,6 +165,9 @@ export function FeedbackDetail({
   availableLabels,
   addLabelAction,
   removeLabelAction,
+  createLabelAction,
+  updateLabelAction,
+  deleteLabelAction,
   reopenRequests,
 }: {
   feedback: FeedbackData;
@@ -188,9 +191,12 @@ export function FeedbackDetail({
   }) => Promise<void>;
   addCommentAction: (formData: FormData) => Promise<void>;
   labels?: { id: string; name: string; color: string }[];
-  availableLabels?: { id: string; name: string; color: string }[];
+  availableLabels?: { id: string; name: string; color: string; description?: string | null }[];
   addLabelAction?: (input: { feedbackId: string; labelId: string }) => Promise<void>;
   removeLabelAction?: (input: { feedbackId: string; labelId: string }) => Promise<void>;
+  createLabelAction?: (input: { feedbackId: string; name: string; color: string; description?: string; assignToFeedback?: boolean }) => Promise<void>;
+  updateLabelAction?: (input: { feedbackId: string; labelId: string; name: string; color: string; description?: string }) => Promise<void>;
+  deleteLabelAction?: (input: { feedbackId: string; labelId: string }) => Promise<void>;
   reopenRequests?: ReopenRequestData[];
 }) {
   const [localComments, setLocalComments] = React.useState(comments);
@@ -681,106 +687,19 @@ export function FeedbackDetail({
 
 
       {/* Labels card */}
-      {addLabelAction && removeLabelAction && availableLabels && (
-        <motion.div
-          variants={itemVariants}
-          className="rounded-xl border bg-card p-6"
-        >
-          <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            <Tag className="h-4 w-4" />
-            Labels
-          </h2>
-          <div className="space-y-4">
-            {labels && labels.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {labels.map((label) => (
-                  <form
-                    key={label.id}
-                    action={removeLabelAction.bind(null, {
-                      feedbackId: feedback.id,
-                      labelId: label.id,
-                    })}
-                  >
-                    <button
-                      type="submit"
-                      className="group inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors hover:border-destructive/40"
-                      style={{
-                        borderColor: `${label.color}40`,
-                        backgroundColor: `${label.color}15`,
-                        color: label.color,
-                      }}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: label.color }}
-                      />
-                      {label.name}
-                      <X className="h-3 w-3 opacity-60 group-hover:opacity-100" />
-                    </button>
-                  </form>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No labels assigned.</p>
-            )}
-            {(() => {
-              const assignedIds = new Set(labels?.map((l) => l.id) ?? []);
-              const unassigned = availableLabels.filter((l) => !assignedIds.has(l.id));
-              if (unassigned.length === 0) {
-                if (availableLabels.length === 0) {
-                  return (
-                    <p className="text-sm text-muted-foreground">
-                      No labels exist for this platform yet.{" "}
-                      <Link
-                        href={`/admin/platforms/${feedback.platformId}/labels`}
-                        className="text-primary underline-offset-2 hover:underline"
-                      >
-                        Create labels
-                      </Link>
-                    </p>
-                  );
-                }
-                return null;
-              }
-              return (
-                <form
-                  action={async (formData) => {
-                    const labelId = String(formData.get("labelId") ?? "");
-                    await addLabelAction({
-                      feedbackId: feedback.id,
-                      labelId,
-                    });
-                  }}
-                  className="flex flex-wrap items-end gap-3"
-                >
-                  <div className="min-w-[180px] space-y-2">
-                    <label
-                      htmlFor="labelId"
-                      className="text-sm font-medium text-foreground"
-                    >
-                      Add label
-                    </label>
-                    <select
-                      id="labelId"
-                      name="labelId"
-                      defaultValue={unassigned[0].id}
-                      className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    >
-                      {unassigned.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <Button type="submit" size="sm" className="gap-2">
-                    <Tag className="h-4 w-4" />
-                    Add
-                  </Button>
-                </form>
-              );
-            })()}
-          </div>
+      {addLabelAction && removeLabelAction && createLabelAction && updateLabelAction && deleteLabelAction && availableLabels && (
+        <motion.div variants={itemVariants}>
+          <LabelManager
+            feedbackId={feedback.id}
+            platformId={feedback.platformId}
+            labels={labels ?? []}
+            availableLabels={availableLabels}
+            addLabelAction={addLabelAction}
+            removeLabelAction={removeLabelAction}
+            createLabelAction={createLabelAction}
+            updateLabelAction={updateLabelAction}
+            deleteLabelAction={deleteLabelAction}
+          />
         </motion.div>
       )}
       {/* Status card */}

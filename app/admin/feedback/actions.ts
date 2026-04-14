@@ -436,6 +436,143 @@ export const addAdminComment = createServerAction({
   },
 });
 
+const labelNameSchema = z.string().trim().min(2).max(50);
+const labelColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Enter a valid hex color")
+  .default("#6b7280");
+const labelDescriptionSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .optional()
+  .or(z.literal(""));
+
+const createLabelForPlatformSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  name: labelNameSchema,
+  color: labelColorSchema,
+  description: labelDescriptionSchema,
+  assignToFeedback: z.boolean().optional(),
+});
+
+export const createLabelForPlatform = createServerAction({
+  auth: "admin",
+  schema: createLabelForPlatformSchema,
+  onInvalidRedirect: (input: z.infer<typeof createLabelForPlatformSchema>) =>
+    `/admin/feedback/${input.feedbackId}?error=invalid`,
+  handler: async ({ input }) => {
+    const feedback = await prisma.feedback.findUnique({
+      where: { id: input.feedbackId },
+      select: { platformId: true },
+    });
+    if (!feedback) {
+      return { redirectTo: `/admin/feedback/${input.feedbackId}?error=invalid` };
+    }
+
+    const label = await prisma.label.create({
+      data: {
+        platformId: feedback.platformId,
+        name: input.name,
+        color: input.color,
+        description: input.description || null,
+      },
+    });
+
+    if (input.assignToFeedback) {
+      await prisma.feedbackLabel.create({
+        data: { feedbackId: input.feedbackId, labelId: label.id },
+      });
+    }
+
+    return {
+      revalidatePaths: [
+        `/admin/feedback/${input.feedbackId}`,
+        `/feedback/${input.feedbackId}`,
+        `/admin/platforms/${feedback.platformId}/labels`,
+      ],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
+
+const updatePlatformLabelSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  labelId: z.string().min(1),
+  name: labelNameSchema,
+  color: labelColorSchema,
+  description: labelDescriptionSchema,
+});
+
+export const updatePlatformLabel = createServerAction({
+  auth: "admin",
+  schema: updatePlatformLabelSchema,
+  onInvalidRedirect: (input: z.infer<typeof updatePlatformLabelSchema>) =>
+    `/admin/feedback/${input.feedbackId}?error=invalid`,
+  handler: async ({ input }) => {
+    const [feedback, label] = await Promise.all([
+      prisma.feedback.findUnique({ where: { id: input.feedbackId }, select: { platformId: true } }),
+      prisma.label.findUnique({ where: { id: input.labelId }, select: { platformId: true } }),
+    ]);
+    if (!feedback || !label || feedback.platformId !== label.platformId) {
+      return { redirectTo: `/admin/feedback/${input.feedbackId}?error=invalid` };
+    }
+
+    await prisma.label.update({
+      where: { id: input.labelId },
+      data: {
+        name: input.name,
+        color: input.color,
+        description: input.description || null,
+      },
+    });
+
+    return {
+      revalidatePaths: [
+        `/admin/feedback/${input.feedbackId}`,
+        `/feedback/${input.feedbackId}`,
+        `/admin/platforms/${feedback.platformId}/labels`,
+      ],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
+
+const deletePlatformLabelSchema = z.object({
+  feedbackId: feedbackIdSchema,
+  labelId: z.string().min(1),
+});
+
+export const deletePlatformLabel = createServerAction({
+  auth: "admin",
+  schema: deletePlatformLabelSchema,
+  onInvalidRedirect: (input: z.infer<typeof deletePlatformLabelSchema>) =>
+    `/admin/feedback/${input.feedbackId}?error=invalid`,
+  handler: async ({ input }) => {
+    const [feedback, label] = await Promise.all([
+      prisma.feedback.findUnique({ where: { id: input.feedbackId }, select: { platformId: true } }),
+      prisma.label.findUnique({ where: { id: input.labelId }, select: { platformId: true } }),
+    ]);
+    if (!feedback || !label || feedback.platformId !== label.platformId) {
+      return { redirectTo: `/admin/feedback/${input.feedbackId}?error=invalid` };
+    }
+
+    await prisma.label.deleteMany({
+      where: { id: input.labelId, platformId: feedback.platformId },
+    });
+
+    return {
+      revalidatePaths: [
+        `/admin/feedback/${input.feedbackId}`,
+        `/feedback/${input.feedbackId}`,
+        `/admin/platforms/${feedback.platformId}/labels`,
+      ],
+      redirectTo: `/admin/feedback/${input.feedbackId}`,
+    };
+  },
+});
+
 const addLabelSchema = z.object({
   feedbackId: feedbackIdSchema,
   labelId: z.string().min(1),

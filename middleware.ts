@@ -15,7 +15,7 @@ export default auth((req) => {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/external|login|logout|sign-in|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api/auth|api/external|api/mcp|login|logout|sign-in|_next/static|_next/image|favicon.ico).*)",
   ],
 };
 

@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`pulse_get_feedback handler > matches the formatted Markdown snapshot for the canonical fixture 1`] = `
+"### [Dashboard charts flicker on first load in dark mode](https://pulse.example.com/feedback/fbk_a1b2c3)
+🔵 In Progress  ·  🐛 Bug  ·  ▲ 42
+**Risk Calc** · by Priya S. · just now
+\`dark-mode\` \`regression\` \`P1\`
+
+> Chart panels flash white for ~200ms before settling.
+> Reproducible on Chrome 124+.
+
+💬 3 comments — latest by Owen R. just now"
+`;

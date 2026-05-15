@@ -136,6 +136,22 @@ export function mcpError(
 }
 
 /**
+ * Throwable wrapper around an `McpErrorPayload`.
+ *
+ * Tool handlers throw this to signal an in-band tool error (e.g. not_found,
+ * already_voted). The route layer's `withAudit` + try/catch unwraps the
+ * payload via `err.payload` and serializes it consistently. Wrapping in a
+ * real `Error` keeps stack traces correct for unexpected throws while
+ * preserving the structured payload for catchers that opt in.
+ */
+export class McpToolError extends Error {
+  constructor(public readonly payload: McpErrorPayload) {
+    super(payload.message);
+    this.name = "McpToolError";
+  }
+}
+
+/**
  * Wrap an arbitrary thrown value as a `downstream_error` payload, scrubbing
  * any stack trace, raw Error object, or cause chain. Use this at the outer
  * boundary of any tool handler that catches an unexpected exception.

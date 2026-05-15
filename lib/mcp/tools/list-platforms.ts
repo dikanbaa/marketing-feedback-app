@@ -1,10 +1,10 @@
 /**
- * MCP tool: `pulse_list_platforms`
+ * MCP tool: `feedback_center_list_platforms`
  *
- * Lists every platform (product) registered in Pulse with its service status,
+ * Lists every platform (product) registered in Feedback Center with its service status,
  * total feedback count, and count of "open" (non-terminal) feedback items.
  *
- * This tool is the canonical entry point for "what's in Pulse?" — it's
+ * This tool is the canonical entry point for "what's in Feedback Center?" — it's
  * parameterless and read-only, so it's the most likely first call for a new
  * user, and the slugs it returns feed every other tool's `platform` filter.
  *
@@ -31,7 +31,7 @@ export type Input = z.infer<typeof inputSchema>;
 
 /**
  * Per-call context injected by the route handler. `baseUrl` is the public
- * origin of the Pulse deployment (e.g. `https://pulse.example`), used by
+ * origin of the Feedback Center deployment (e.g. `https://pulse.example`), used by
  * formatters to build absolute links into Markdown.
  */
 export interface ToolContext {
@@ -43,12 +43,12 @@ export interface ToolResult {
   structuredContent: { platforms: ExternalPlatform[] };
 }
 
-export const name = "pulse_list_platforms" as const;
+export const name = "feedback_center_list_platforms" as const;
 
 export const description =
-  "List all platforms (products) in Pulse with their service status, " +
+  "List all platforms (products) in Feedback Center with their service status, " +
   "feedback counts, and slugs. Use when the user asks 'what platforms are " +
-  "in Pulse', needs a slug to filter other tools by, or wants an overview " +
+  "in Feedback Center', needs a slug to filter other tools by, or wants an overview " +
   "of which products are tracked.";
 
 /** Statuses considered terminal — feedback in these states is NOT "open". */

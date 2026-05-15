@@ -1,6 +1,6 @@
 /**
- * MCP tool: `pulse_get_my_activity` — surface the calling user's footprint
- * in Pulse: feedback they authored, voted on, are watching, or commented on,
+ * MCP tool: `feedback_center_get_my_activity` — surface the calling user's footprint
+ * in Feedback Center: feedback they authored, voted on, are watching, or commented on,
  * plus their gamification stats and badges.
  *
  * Security contract:
@@ -32,11 +32,11 @@ import type { ExternalFeedbackItem } from "@/lib/external/types";
 import { formatMyActivity } from "@/lib/mcp/formatters";
 
 /** Public name used in `tools/list` and `tools/call`. */
-export const TOOL_NAME = "pulse_get_my_activity";
+export const TOOL_NAME = "feedback_center_get_my_activity";
 
 /** Public description shown to LLM clients. */
 export const TOOL_DESCRIPTION =
-  "Show feedback the calling user has authored, voted on, watched, or commented on, with totals and recent items. Use when the user asks 'what have I submitted', 'what am I watching', 'what did I vote on', or 'what's my Pulse stats'.";
+  "Show feedback the calling user has authored, voted on, watched, or commented on, with totals and recent items. Use when the user asks 'what have I submitted', 'what am I watching', 'what did I vote on', or 'what's my Feedback Center stats'.";
 
 /**
  * Input schema. `.strict()` rejects unknown keys so an LLM that tries to

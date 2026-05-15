@@ -66,14 +66,14 @@ export function EmptyState(props: EmptyStateProps) {
           variants={itemVariants}
           className="text-balance text-2xl font-semibold tracking-tight"
         >
-          Connect Pulse to your AI assistant
+          Connect Feedback Center to your AI assistant
         </motion.h2>
 
         <motion.p
           variants={itemVariants}
           className="text-pretty text-muted-foreground"
         >
-          Generate a Personal Access Token and use Pulse from Claude Desktop,
+          Generate a Personal Access Token and use Feedback Center from Claude Desktop,
           Cursor, or Claude Code. Search feedback, vote on ideas, and submit
           bugs — all from your AI.
         </motion.p>

@@ -94,7 +94,7 @@ function detectOS(): OS {
 function buildConfig(baseUrl: string, token: string) {
   return {
     mcpServers: {
-      pulse: {
+      "feedback-center": {
         command: "npx",
         args: [
           "-y",
@@ -163,7 +163,7 @@ export function SetupGuide({
                 </span>
               </>
             ) : (
-              <>Use Pulse from Claude Desktop in 5 steps</>
+              <>Use Feedback Center from Claude Desktop in 5 steps</>
             )}
           </h3>
         </div>
@@ -297,7 +297,7 @@ export function SetupGuide({
           title="Reopen Claude Desktop"
         >
           <p className="text-sm text-muted-foreground">
-            First start may take 5–10 seconds while it pulls Pulse tools.
+            First start may take 5–10 seconds while it pulls Feedback Center tools.
           </p>
         </Step>
 
@@ -313,14 +313,14 @@ export function SetupGuide({
             </span>{" "}
             indicator. Click it — you should see{" "}
             <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[11px]">
-              pulse
+              feedback-center
             </code>{" "}
             with a green dot.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">Or just ask Claude:</p>
           <SnippetBlock
             label="Test prompt"
-            body="What Pulse tools do you have?"
+            body="What Feedback Center tools do you have?"
             mono={false}
             testId="setup-snippet-prompt"
           />

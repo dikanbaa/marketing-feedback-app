@@ -207,7 +207,7 @@ beforeEach(() => {
   feedbackStore.length = 0;
 });
 
-describe("pulse_search_feedback — handler", () => {
+describe("feedback_center_search_feedback — handler", () => {
   it("returns shape { content, structuredContent.items/total/hasMore }", async () => {
     seed([
       { id: "a", title: "First", platform: { slug: "p1", name: "P1" } },
@@ -565,7 +565,7 @@ describe("pulse_search_feedback — handler", () => {
   });
 });
 
-describe("pulse_search_feedback — input schema", () => {
+describe("feedback_center_search_feedback — input schema", () => {
   it("rejects limit > 50", () => {
     expect(() => parse({ limit: 51 })).toThrow();
     expect(() => parse({ limit: 99999 })).toThrow();

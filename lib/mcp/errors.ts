@@ -68,7 +68,7 @@ const CATALOG: Record<McpErrorCode, { message: string; next_action: string }> = 
   },
   not_found: {
     message: "The requested feedback, platform, or user was not found.",
-    next_action: "Verify the id with `pulse_search_feedback` first.",
+    next_action: "Verify the id with `feedback_center_search_feedback` first.",
   },
   self_vote_not_allowed: {
     message: "You authored this feedback, so you cannot vote on it.",
@@ -76,15 +76,15 @@ const CATALOG: Record<McpErrorCode, { message: string; next_action: string }> = 
   },
   already_voted: {
     message: "Vote is already cast on this feedback.",
-    next_action: "Call `pulse_unvote` to remove your vote.",
+    next_action: "Call `feedback_center_unvote` to remove your vote.",
   },
   already_watching: {
     message: "You are already watching this feedback.",
-    next_action: "Call `pulse_unwatch` to stop watching.",
+    next_action: "Call `feedback_center_unwatch` to stop watching.",
   },
   not_watching: {
     message: "You are not currently watching this feedback.",
-    next_action: "Call `pulse_watch` to start watching.",
+    next_action: "Call `feedback_center_watch` to start watching.",
   },
   comment_too_long: {
     message: "Comment exceeds the maximum length.",
@@ -95,13 +95,13 @@ const CATALOG: Record<McpErrorCode, { message: string; next_action: string }> = 
     next_action: "Remove mentions to fit under the cap and retry.",
   },
   admin_required: {
-    message: "This tool requires the ADMIN role on your Pulse account.",
-    next_action: "Ask a Pulse admin to perform this action.",
+    message: "This tool requires the ADMIN role on your Feedback Center account.",
+    next_action: "Ask a Feedback Center admin to perform this action.",
   },
   downstream_error: {
     message: "An unexpected error occurred.",
     next_action:
-      "Try again in a minute. If it persists, contact Pulse support with the requestId in details.",
+      "Try again in a minute. If it persists, contact Feedback Center support with the requestId in details.",
   },
 };
 

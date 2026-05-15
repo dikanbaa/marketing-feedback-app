@@ -2,7 +2,7 @@
  * Core feedback-creation logic — caller-agnostic.
  *
  * Extracted from `app/platforms/[slug]/submit/actions.ts` so both the web-UI
- * server action and the MCP `pulse_create_feedback` tool share a single
+ * server action and the MCP `feedback_center_create_feedback` tool share a single
  * source of truth for:
  *   - Prisma transaction (feedback row + mention notifications + auto-watch
  *     + gamification)

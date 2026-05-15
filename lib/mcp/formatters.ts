@@ -389,7 +389,7 @@ export const formatMyActivity = (
 ): string => {
   const sections: string[] = [];
 
-  sections.push("# Your Pulse");
+  sections.push("# Your Feedback Center");
 
   if (data.stats) {
     const rankPart =

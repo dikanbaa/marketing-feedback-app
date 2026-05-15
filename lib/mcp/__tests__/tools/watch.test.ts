@@ -122,10 +122,10 @@ afterEach(() => {
 
 describe("watch tool metadata", () => {
   it("exports canonical names", () => {
-    expect(watchName).toBe("pulse_watch");
-    expect(unwatchName).toBe("pulse_unwatch");
-    expect(watch.name).toBe("pulse_watch");
-    expect(unwatch.name).toBe("pulse_unwatch");
+    expect(watchName).toBe("feedback_center_watch");
+    expect(unwatchName).toBe("feedback_center_unwatch");
+    expect(watch.name).toBe("feedback_center_watch");
+    expect(unwatch.name).toBe("feedback_center_unwatch");
   });
 
   it("describes idempotent behaviour in both descriptions", () => {
@@ -145,7 +145,7 @@ describe("watch tool metadata", () => {
   });
 });
 
-describe("pulse_watch handler", () => {
+describe("feedback_center_watch handler", () => {
   it("creates a watcher row and reports isNew=true on first watch", async () => {
     const result = await watchHandler({ feedbackId: FEEDBACK_ID }, ctx);
 
@@ -199,7 +199,7 @@ describe("pulse_watch handler", () => {
   });
 });
 
-describe("pulse_unwatch handler", () => {
+describe("feedback_center_unwatch handler", () => {
   it("removes an existing watcher and reports wasWatching=true", async () => {
     await watchHandler({ feedbackId: FEEDBACK_ID }, ctx);
     expect(watcherStore).toHaveLength(1);

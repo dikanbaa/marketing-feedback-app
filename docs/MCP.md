@@ -57,7 +57,7 @@ Pulse shows you a copy-paste config for the client you're using. Drop it into th
 
 > "Show me the top 5 open feature requests across all platforms in Pulse."
 
-The assistant calls `pulse_search_feedback`, gets a Markdown summary back, and answers in plain English.
+The assistant calls `feedback_center_search_feedback`, gets a Markdown summary back, and answers in plain English.
 
 That's it.
 
@@ -152,30 +152,30 @@ All 14 tools, grouped by scope.
 
 | Tool | Description | Sample prompt |
 |---|---|---|
-| `pulse_search_feedback` | Search and filter feedback across all platforms. Returns title, status, type, vote score, platform. | "Show me top 5 open feature requests for Origination." |
-| `pulse_get_feedback` | Full details for one feedback item, including comments, votes, and reopen history. | "Read feedback `cm123abc` and summarize the discussion." |
-| `pulse_list_platforms` | List every platform with its slug, description, and stats. | "What platforms can I file feedback against?" |
-| `pulse_get_my_activity` | Recent feedback you authored, voted on, or commented on. | "What did I do in Pulse this week?" |
-| `pulse_get_roadmap` | Public roadmap for one platform, grouped by status column. | "What's planned for Origination next quarter?" |
+| `feedback_center_search_feedback` | Search and filter feedback across all platforms. Returns title, status, type, vote score, platform. | "Show me top 5 open feature requests for Origination." |
+| `feedback_center_get_feedback` | Full details for one feedback item, including comments, votes, and reopen history. | "Read feedback `cm123abc` and summarize the discussion." |
+| `feedback_center_list_platforms` | List every platform with its slug, description, and stats. | "What platforms can I file feedback against?" |
+| `feedback_center_get_my_activity` | Recent feedback you authored, voted on, or commented on. | "What did I do in Pulse this week?" |
+| `feedback_center_get_roadmap` | Public roadmap for one platform, grouped by status column. | "What's planned for Origination next quarter?" |
 
 ### Write tools (`feedback:write`)
 
 | Tool | Description | Sample prompt |
 |---|---|---|
-| `pulse_create_feedback` | File a new bug, feature request, improvement, or success story. Pulse warns about likely duplicates. | "File a bug in Origination: the export button is greyed out for read-only users." |
-| `pulse_vote` | Upvote a feedback item. | "Upvote `cm123abc` for me." |
-| `pulse_unvote` | Remove your upvote. | "Take my vote off `cm123abc`." |
-| `pulse_comment` | Add a comment, optionally with @mentions. | "Comment on `cm123abc` saying I'm hitting this too on Safari." |
-| `pulse_watch` | Watch a feedback item to get notified on updates. | "Watch `cm123abc` for me." |
-| `pulse_unwatch` | Stop watching. | "Unwatch `cm123abc`." |
-| `pulse_request_reopen` | Ask a Pulse admin to reopen a closed item, with a reason. | "Request reopen on `cm123abc` because the bug came back in 4.2.1." |
+| `feedback_center_create_feedback` | File a new bug, feature request, improvement, or success story. Pulse warns about likely duplicates. | "File a bug in Origination: the export button is greyed out for read-only users." |
+| `feedback_center_vote` | Upvote a feedback item. | "Upvote `cm123abc` for me." |
+| `feedback_center_unvote` | Remove your upvote. | "Take my vote off `cm123abc`." |
+| `feedback_center_comment` | Add a comment, optionally with @mentions. | "Comment on `cm123abc` saying I'm hitting this too on Safari." |
+| `feedback_center_watch` | Watch a feedback item to get notified on updates. | "Watch `cm123abc` for me." |
+| `feedback_center_unwatch` | Stop watching. | "Unwatch `cm123abc`." |
+| `feedback_center_request_reopen` | Ask a Pulse admin to reopen a closed item, with a reason. | "Request reopen on `cm123abc` because the bug came back in 4.2.1." |
 
 ### Admin tools (`feedback:admin` + Admin role)
 
 | Tool | Description | Sample prompt |
 |---|---|---|
-| `pulse_update_status` | Move a feedback item to a new status. Notifies author and watchers. | "Mark `cm123abc` as IN_PROGRESS with a note." |
-| `pulse_merge_duplicates` | Merge feedback B into A. Migrates votes (deduped). NOT REVERSIBLE. | "Merge `cm999xyz` into `cm123abc`." |
+| `feedback_center_update_status` | Move a feedback item to a new status. Notifies author and watchers. | "Mark `cm123abc` as IN_PROGRESS with a note." |
+| `feedback_center_merge_duplicates` | Merge feedback B into A. Migrates votes (deduped). NOT REVERSIBLE. | "Merge `cm999xyz` into `cm123abc`." |
 
 ---
 
@@ -185,7 +185,7 @@ Resources are read-only Markdown views your client can fetch by URI. All resourc
 
 | URI | Description |
 |---|---|
-| `pulse://feedback/{id}` | One feedback item rendered as Markdown, including comments. Equivalent to `pulse_get_feedback` but cacheable by the client. |
+| `pulse://feedback/{id}` | One feedback item rendered as Markdown, including comments. Equivalent to `feedback_center_get_feedback` but cacheable by the client. |
 | `pulse://platforms/{slug}` | A platform's overview, FAQs, and status banner. |
 | `pulse://me` | Your own profile, recent activity, and badges, all as Markdown. |
 
@@ -267,7 +267,7 @@ Wait the `Retry-After` and try again. If this happens often, look at what your c
 
 ### "Tool not found"
 
-Tool names are case-sensitive and live in the catalog above. If you typed `pulse_search_feedbacks` (extra `s`), it won't resolve. Check spelling against [Tool Catalog](#tool-catalog).
+Tool names are case-sensitive and live in the catalog above. If you typed `feedback_center_search_feedbacks` (extra `s`), it won't resolve. Check spelling against [Tool Catalog](#tool-catalog).
 
 ### "Connection refused / 401 on every call"
 
@@ -286,7 +286,7 @@ No. One token per device per person. Sharing makes audit useless and breaks Puls
 Yes. Most users have at least two: one for desktop, one for terminal. Mint as many as you need; revoke the ones you stop using.
 
 **Does an admin token work for read-only tools too?**
-No. Scopes are explicit. An admin-only token can call `pulse_update_status` but not `pulse_search_feedback`. Mint with `feedback:read,feedback:write,feedback:admin` for full access.
+No. Scopes are explicit. An admin-only token can call `feedback_center_update_status` but not `feedback_center_search_feedback`. Mint with `feedback:read,feedback:write,feedback:admin` for full access.
 
 **Why no OAuth?**
 OAuth flows are clunky inside MCP clients today. Personal access tokens with explicit scopes and short expiries give us the same security properties with a simpler UX. OAuth is on the roadmap for v2.

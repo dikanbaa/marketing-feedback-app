@@ -1,5 +1,5 @@
 /**
- * MCP tool: `pulse_request_reopen` — submit a request to reopen a closed
+ * MCP tool: `feedback_center_request_reopen` — submit a request to reopen a closed
  * feedback item. Admins review and approve or reject.
  *
  * Defers all business logic to `createReopenRequestCore`, which is shared
@@ -23,7 +23,7 @@ import {
   reopenRequestReasonSchema,
 } from "@/lib/validations/schemas";
 
-export const name = "pulse_request_reopen";
+export const name = "feedback_center_request_reopen";
 
 export const description =
   "Submit a request to reopen a closed feedback item (status: DECLINED, " +

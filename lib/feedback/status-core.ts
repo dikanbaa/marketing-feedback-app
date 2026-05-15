@@ -1,7 +1,7 @@
 /**
  * Admin status-update core — pure business logic shared by the web action
  * (`app/admin/feedback/actions.ts:updateFeedbackStatus`) and the MCP tool
- * (`lib/mcp/tools/admin-update-status.ts:pulse_update_status`).
+ * (`lib/mcp/tools/admin-update-status.ts:feedback_center_update_status`).
  *
  * Contract:
  *   - **No FormData, no redirect, no Next-specific concerns.** Caller is

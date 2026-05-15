@@ -1,5 +1,5 @@
 /**
- * MCP tool: `pulse_get_roadmap`
+ * MCP tool: `feedback_center_get_roadmap`
  *
  * Surfaces the public roadmap — published (and optionally archived) releases
  * with their items grouped by platform. Items can come from three sources:
@@ -23,7 +23,7 @@ import { prisma } from "@/lib/db";
 import { formatRoadmap } from "@/lib/mcp/formatters";
 import { platformSlugSchema } from "@/lib/validations/schemas";
 
-export const TOOL_NAME = "pulse_get_roadmap" as const;
+export const TOOL_NAME = "feedback_center_get_roadmap" as const;
 
 export const description =
   "Show the public roadmap for one or all platforms — releases " +

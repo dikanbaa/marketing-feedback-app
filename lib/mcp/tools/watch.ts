@@ -1,15 +1,15 @@
 /**
- * MCP tools: `pulse_watch` and `pulse_unwatch` — subscribe / unsubscribe the
+ * MCP tools: `feedback_center_watch` and `feedback_center_unwatch` — subscribe / unsubscribe the
  * authenticated PAT holder to updates on a feedback item.
  *
  * Both tools are **idempotent** by design:
  *
- *   - `pulse_watch` issues an upsert on `(userId, feedbackId)`. If a watcher
+ *   - `feedback_center_watch` issues an upsert on `(userId, feedbackId)`. If a watcher
  *     row already exists, the upsert is a no-op; the handler returns a
  *     friendly "already watching" message instead of an error. This matches
  *     the spec ("safe to call when already watching").
  *
- *   - `pulse_unwatch` issues a `deleteMany` filtered on the same composite
+ *   - `feedback_center_unwatch` issues a `deleteMany` filtered on the same composite
  *     key. `deleteMany` returns `{ count }` and never throws when zero rows
  *     match, so the handler returns a "not currently watching" message
  *     instead of an error. This matches the spec ("safe to call when not
@@ -76,10 +76,10 @@ async function loadFeedbackTitle(feedbackId: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// pulse_watch
+// feedback_center_watch
 // ---------------------------------------------------------------------------
 
-export const watchName = "pulse_watch";
+export const watchName = "feedback_center_watch";
 
 export const watchDescription =
   "Subscribe to updates on a feedback item — you'll get notifications when " +
@@ -134,10 +134,10 @@ export const watch = {
 } as const;
 
 // ---------------------------------------------------------------------------
-// pulse_unwatch
+// feedback_center_unwatch
 // ---------------------------------------------------------------------------
 
-export const unwatchName = "pulse_unwatch";
+export const unwatchName = "feedback_center_unwatch";
 
 export const unwatchDescription =
   "Stop receiving updates on a feedback item. Idempotent: safe to call when " +

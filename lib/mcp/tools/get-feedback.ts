@@ -10,12 +10,12 @@ import { McpToolError, mcpError } from "@/lib/mcp/errors";
 import { formatFeedbackCard } from "@/lib/mcp/formatters";
 import { feedbackIdSchema } from "@/lib/validations/schemas";
 
-export const name = "pulse_get_feedback";
+export const name = "feedback_center_get_feedback";
 
 export const description =
   "Fetch full details for a single feedback item by id, including all " +
   "comments, vote count, status, type, platform, and any reopen-request " +
-  "history. Use after `pulse_search_feedback` finds a candidate, or when " +
+  "history. Use after `feedback_center_search_feedback` finds a candidate, or when " +
   "the user references a specific feedback id or URL.";
 
 export const inputSchema = z.object({ feedbackId: feedbackIdSchema });

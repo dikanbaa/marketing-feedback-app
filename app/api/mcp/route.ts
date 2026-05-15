@@ -61,7 +61,7 @@ const mcpHandler = createMcpHandler(
   },
   {
     serverInfo: {
-      name: "pulse",
+      name: "feedback-center",
       version: packageJson.version,
     },
     capabilities: {

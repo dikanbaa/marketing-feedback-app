@@ -3,7 +3,7 @@
  *
  * Resources are read-only, citable artefacts an MCP client can request by
  * URI. Unlike tools, they require no arguments beyond what is encoded in
- * the URI itself. Pulse exposes three:
+ * the URI itself. Feedback Center exposes three:
  *
  *   - `pulse://feedback/{id}`    Single feedback item as a Markdown card.
  *   - `pulse://platforms/{slug}` Platform overview + 5 most recent items.
@@ -551,7 +551,7 @@ function formatMeOverview(
 const meResource: ResourceDefinition<MeParams> = {
   name: "me",
   description:
-    "Your Pulse profile: name, role, points, badges, and recent " +
+    "Your Feedback Center profile: name, role, points, badges, and recent " +
     "counts of authored / voted / watching / commented items. Use to " +
     "ground responses in the current user's footprint.",
   uriTemplate: "pulse://me",

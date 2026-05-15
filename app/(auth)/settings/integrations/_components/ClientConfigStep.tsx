@@ -53,7 +53,7 @@ const CLIENTS: ClientMeta[] = [
     id: "claude-desktop",
     label: "Claude Desktop",
     blurb:
-      "Anthropic's desktop app. Stdio-only, so we bridge it to Pulse with the official mcp-remote helper.",
+      "Anthropic's desktop app. Stdio-only, so we bridge it to Feedback Center with the official mcp-remote helper.",
     pathHints: [
       {
         os: "macOS",
@@ -95,7 +95,7 @@ function buildSnippets(client: ClientId, baseUrl: string, fullToken: string): Sn
     case "claude-desktop": {
       const config = {
         mcpServers: {
-          pulse: {
+          "feedback-center": {
             command: "npx",
             args: [
               "-y",
@@ -118,7 +118,7 @@ function buildSnippets(client: ClientId, baseUrl: string, fullToken: string): Sn
     case "cursor": {
       const config = {
         mcpServers: {
-          pulse: {
+          "feedback-center": {
             url,
             headers: { Authorization: `Bearer ${fullToken}` },
           },
@@ -133,10 +133,10 @@ function buildSnippets(client: ClientId, baseUrl: string, fullToken: string): Sn
       ];
     }
     case "claude-code": {
-      const cli = `claude mcp add pulse ${url} --header "Authorization: Bearer ${fullToken}"`;
+      const cli = `claude mcp add feedback-center ${url} --header "Authorization: Bearer ${fullToken}"`;
       const config = {
         mcpServers: {
-          pulse: {
+          "feedback-center": {
             url,
             headers: { Authorization: `Bearer ${fullToken}` },
           },
@@ -207,8 +207,8 @@ export function ClientConfigStep({
           status: "error",
           message:
             res.status === 401
-              ? "Pulse rejected the token — try minting a fresh one."
-              : `Pulse responded ${res.status}. Make sure your dev server is running.`,
+              ? "Feedback Center rejected the token — try minting a fresh one."
+              : `Feedback Center responded ${res.status}. Make sure your dev server is running.`,
         });
         return;
       }
@@ -221,7 +221,7 @@ export function ClientConfigStep({
         setConnection({
           status: "error",
           message:
-            "Pulse responded, but the payload looked wrong. Restart the dev server and retry.",
+            "Feedback Center responded, but the payload looked wrong. Restart the dev server and retry.",
         });
         return;
       }
@@ -254,7 +254,7 @@ export function ClientConfigStep({
         </DialogTitle>
         <DialogDescription>
           <span className="font-medium text-foreground">{tokenName}</span> is ready.
-          Pick your client and paste the snippet — Pulse handles the rest.
+          Pick your client and paste the snippet — Feedback Center handles the rest.
         </DialogDescription>
       </DialogHeader>
 
@@ -486,7 +486,7 @@ function ConnectionStatusBanner({ state }: { state: ConnectionState }) {
         className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"
       >
         <Loader2 className="size-3.5 animate-spin" aria-hidden />
-        Reaching Pulse…
+        Reaching Feedback Center…
       </p>
     );
   }
@@ -545,7 +545,7 @@ function ClaudeCodeWalkthrough() {
         repo so teammates inherit the config.
       </li>
       <li>
-        Verify with <code>claude mcp list</code> — Pulse should show as{" "}
+        Verify with <code>claude mcp list</code> — Feedback Center should show as{" "}
         <strong>connected</strong>.
       </li>
     </ol>

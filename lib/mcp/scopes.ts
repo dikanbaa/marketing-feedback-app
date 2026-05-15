@@ -54,20 +54,20 @@ export function describeScopes(granted: Scope[]): string {
 }
 
 export const TOOL_SCOPES: Record<string, Scope> = {
-  pulse_search_feedback: "feedback:read",
-  pulse_get_feedback: "feedback:read",
-  pulse_list_platforms: "feedback:read",
-  pulse_get_my_activity: "feedback:read",
-  pulse_get_roadmap: "feedback:read",
+  feedback_center_search_feedback: "feedback:read",
+  feedback_center_get_feedback: "feedback:read",
+  feedback_center_list_platforms: "feedback:read",
+  feedback_center_get_my_activity: "feedback:read",
+  feedback_center_get_roadmap: "feedback:read",
 
-  pulse_create_feedback: "feedback:write",
-  pulse_vote: "feedback:write",
-  pulse_unvote: "feedback:write",
-  pulse_comment: "feedback:write",
-  pulse_watch: "feedback:write",
-  pulse_unwatch: "feedback:write",
-  pulse_request_reopen: "feedback:write",
+  feedback_center_create_feedback: "feedback:write",
+  feedback_center_vote: "feedback:write",
+  feedback_center_unvote: "feedback:write",
+  feedback_center_comment: "feedback:write",
+  feedback_center_watch: "feedback:write",
+  feedback_center_unwatch: "feedback:write",
+  feedback_center_request_reopen: "feedback:write",
 
-  pulse_update_status: "feedback:admin",
-  pulse_merge_duplicates: "feedback:admin",
+  feedback_center_update_status: "feedback:admin",
+  feedback_center_merge_duplicates: "feedback:admin",
 };

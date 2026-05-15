@@ -62,14 +62,14 @@ beforeEach(() => {
   mockedCore.mockReset();
 });
 
-describe("pulse_create_feedback metadata", () => {
+describe("feedback_center_create_feedback metadata", () => {
   it("exports the canonical name", () => {
-    expect(name).toBe("pulse_create_feedback");
+    expect(name).toBe("feedback_center_create_feedback");
   });
 
   it("describes when to use the tool, mentions list_platforms, and explains forceCreate", () => {
     expect(description.length).toBeGreaterThan(60);
-    expect(description).toMatch(/pulse_list_platforms/);
+    expect(description).toMatch(/feedback_center_list_platforms/);
     expect(description).toMatch(/forceCreate/);
     expect(description.toLowerCase()).toMatch(/duplicate/);
   });
@@ -163,7 +163,7 @@ describe("pulse_create_feedback metadata", () => {
   });
 });
 
-describe("pulse_create_feedback handler — happy path", () => {
+describe("feedback_center_create_feedback handler — happy path", () => {
   it("returns kind=created with the feedback projection on success", async () => {
     mockedCore.mockResolvedValue({
       kind: "created",
@@ -284,7 +284,7 @@ describe("pulse_create_feedback handler — happy path", () => {
   });
 });
 
-describe("pulse_create_feedback handler — duplicate detection", () => {
+describe("feedback_center_create_feedback handler — duplicate detection", () => {
   it("returns kind=duplicate with the existing item when the core flags one", async () => {
     mockedCore.mockResolvedValue({
       kind: "duplicate",
@@ -342,7 +342,7 @@ describe("pulse_create_feedback handler — duplicate detection", () => {
   });
 });
 
-describe("pulse_create_feedback handler — error mapping", () => {
+describe("feedback_center_create_feedback handler — error mapping", () => {
   it("translates platform_not_found into McpToolError(not_found)", async () => {
     mockedCore.mockRejectedValue(
       new CreateFeedbackCoreError("platform_not_found"),
@@ -395,7 +395,7 @@ describe("pulse_create_feedback handler — error mapping", () => {
   });
 });
 
-describe("pulse_create_feedback — userId hardening", () => {
+describe("feedback_center_create_feedback — userId hardening", () => {
   it("only takes userId from the context, never from input", async () => {
     mockedCore.mockResolvedValue({
       kind: "created",

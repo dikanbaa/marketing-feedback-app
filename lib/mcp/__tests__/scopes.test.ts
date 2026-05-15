@@ -14,20 +14,20 @@ const WRITE: Scope = "feedback:write";
 const ADMIN: Scope = "feedback:admin";
 
 const EXPECTED_TOOLS = [
-  "pulse_search_feedback",
-  "pulse_get_feedback",
-  "pulse_list_platforms",
-  "pulse_get_my_activity",
-  "pulse_get_roadmap",
-  "pulse_create_feedback",
-  "pulse_vote",
-  "pulse_unvote",
-  "pulse_comment",
-  "pulse_watch",
-  "pulse_unwatch",
-  "pulse_request_reopen",
-  "pulse_update_status",
-  "pulse_merge_duplicates",
+  "feedback_center_search_feedback",
+  "feedback_center_get_feedback",
+  "feedback_center_list_platforms",
+  "feedback_center_get_my_activity",
+  "feedback_center_get_roadmap",
+  "feedback_center_create_feedback",
+  "feedback_center_vote",
+  "feedback_center_unvote",
+  "feedback_center_comment",
+  "feedback_center_watch",
+  "feedback_center_unwatch",
+  "feedback_center_request_reopen",
+  "feedback_center_update_status",
+  "feedback_center_merge_duplicates",
 ];
 
 describe("SCOPES catalog", () => {
@@ -178,8 +178,8 @@ describe("TOOL_SCOPES coverage", () => {
       .map(([t]) => t)
       .sort();
     expect(adminTools).toEqual([
-      "pulse_merge_duplicates",
-      "pulse_update_status",
+      "feedback_center_merge_duplicates",
+      "feedback_center_update_status",
     ]);
   });
 });

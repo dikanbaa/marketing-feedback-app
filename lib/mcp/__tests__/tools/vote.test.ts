@@ -273,19 +273,19 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("pulse_vote / pulse_unvote metadata", () => {
+describe("feedback_center_vote / feedback_center_unvote metadata", () => {
   it("exports canonical names and definitions", () => {
-    expect(voteName).toBe("pulse_vote");
-    expect(unvoteName).toBe("pulse_unvote");
-    expect(voteDefinition.name).toBe("pulse_vote");
-    expect(unvoteDefinition.name).toBe("pulse_unvote");
+    expect(voteName).toBe("feedback_center_vote");
+    expect(unvoteName).toBe("feedback_center_unvote");
+    expect(voteDefinition.name).toBe("feedback_center_vote");
+    expect(unvoteDefinition.name).toBe("feedback_center_unvote");
   });
 
   it("descriptions explain when to use each tool and reference the sibling", () => {
     expect(voteDescription.length).toBeGreaterThan(40);
-    expect(voteDescription).toMatch(/pulse_unvote/);
+    expect(voteDescription).toMatch(/feedback_center_unvote/);
     expect(unvoteDescription.length).toBeGreaterThan(40);
-    expect(unvoteDescription).toMatch(/pulse_unvote|unvote/i);
+    expect(unvoteDescription).toMatch(/feedback_center_unvote|unvote/i);
     expect(unvoteDescription).toMatch(/idempotent/i);
   });
 
@@ -302,7 +302,7 @@ describe("pulse_vote / pulse_unvote metadata", () => {
   });
 });
 
-describe("pulse_vote handler", () => {
+describe("feedback_center_vote handler", () => {
   it("creates a vote on someone else's feedback and increments voteScore", async () => {
     seedFeedback({ authorId: BOB, title: "Add dark mode" });
 
@@ -343,7 +343,7 @@ describe("pulse_vote handler", () => {
     ).rejects.toMatchObject({
       payload: {
         code: "not_found",
-        next_action: expect.stringMatching(/pulse_search_feedback/),
+        next_action: expect.stringMatching(/feedback_center_search_feedback/),
       },
     });
   });
@@ -376,7 +376,7 @@ describe("pulse_vote handler", () => {
   });
 });
 
-describe("pulse_unvote handler", () => {
+describe("feedback_center_unvote handler", () => {
   it("returns no_op when not currently voting (idempotent, no state change)", async () => {
     seedFeedback({ authorId: BOB, title: "Add dark mode", voteScore: 0 });
 

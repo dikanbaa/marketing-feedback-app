@@ -19,7 +19,7 @@
  *   - Per-user:  200/min across all tokens       → { limit: 200, windowMs: 60_000 }
  *
  * ── Multi-instance migration: Redis swap-out ─────────────────────────────
- * This module is single-instance only (in-memory state). When Pulse moves to
+ * This module is single-instance only (in-memory state). When Feedback Center moves to
  * multi-instance, swap in a Redis-backed limiter that satisfies the same
  * `RateLimiter` interface. Per-key check using a sorted set:
  *

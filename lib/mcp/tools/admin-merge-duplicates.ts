@@ -1,5 +1,5 @@
 /**
- * MCP tool: `pulse_merge_duplicates` — admin-only. Mark feedback B as a
+ * MCP tool: `feedback_center_merge_duplicates` — admin-only. Mark feedback B as a
  * duplicate of feedback A.
  *
  * Defers all transactional work to `mergeDuplicateFeedbackCore`. The tool's
@@ -27,7 +27,7 @@ import { mergeDuplicateFeedbackCore } from "@/lib/feedback/merge-core";
 import { McpToolError, mcpError } from "@/lib/mcp/errors";
 import { feedbackIdSchema } from "@/lib/validations/schemas";
 
-export const name = "pulse_merge_duplicates";
+export const name = "feedback_center_merge_duplicates";
 
 export const description =
   "**[Admin only]** Mark feedback B as a duplicate of feedback A. " +

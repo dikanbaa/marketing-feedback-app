@@ -2,7 +2,7 @@
  * Core voting logic — caller-agnostic.
  *
  * Extracted from `app/actions/vote.ts` so both the web-UI server action and
- * the MCP `pulse_vote` / `pulse_unvote` tools share a single source of truth
+ * the MCP `feedback_center_vote` / `feedback_center_unvote` tools share a single source of truth
  * for the vote/unvote toggle, point delta, and gamification side-effect.
  *
  * Contract:

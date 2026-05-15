@@ -280,10 +280,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("pulse_merge_duplicates metadata", () => {
+describe("feedback_center_merge_duplicates metadata", () => {
   it("exports the canonical name", () => {
-    expect(name).toBe("pulse_merge_duplicates");
-    expect(definition.name).toBe("pulse_merge_duplicates");
+    expect(name).toBe("feedback_center_merge_duplicates");
+    expect(definition.name).toBe("feedback_center_merge_duplicates");
   });
 
   it("description names the admin gate, non-destructive guarantee, and irreversibility", () => {
@@ -294,7 +294,7 @@ describe("pulse_merge_duplicates metadata", () => {
   });
 });
 
-describe("pulse_merge_duplicates input schema", () => {
+describe("feedback_center_merge_duplicates input schema", () => {
   it("accepts a minimal valid payload", () => {
     expect(
       inputSchema.parse({ primaryId: A_ID, duplicateId: B_ID }),
@@ -346,7 +346,7 @@ describe("pulse_merge_duplicates input schema", () => {
   });
 });
 
-describe("pulse_merge_duplicates handler — happy path", () => {
+describe("feedback_center_merge_duplicates handler — happy path", () => {
   it("dedupes votes, recomputes A's score, declines B, and notifies B's author", async () => {
     seedAdmin();
     seedFeedback(A_ID, {
@@ -483,7 +483,7 @@ describe("pulse_merge_duplicates handler — happy path", () => {
   });
 });
 
-describe("pulse_merge_duplicates handler — rejections", () => {
+describe("feedback_center_merge_duplicates handler — rejections", () => {
   it("returns admin_required when caller's live role is USER", async () => {
     seedNonAdmin(ADMIN_ID);
     seedFeedback(A_ID);
@@ -563,7 +563,7 @@ describe("pulse_merge_duplicates handler — rejections", () => {
   });
 });
 
-describe("pulse_merge_duplicates handler — atomicity", () => {
+describe("feedback_center_merge_duplicates handler — atomicity", () => {
   it("rolls back vote migration when the B status update throws mid-transaction", async () => {
     seedAdmin();
     seedFeedback(A_ID, { authorId: A_AUTHOR_ID, voteScore: 1 });
@@ -600,7 +600,7 @@ describe("pulse_merge_duplicates handler — atomicity", () => {
   });
 });
 
-describe("pulse_merge_duplicates handler — text formatting", () => {
+describe("feedback_center_merge_duplicates handler — text formatting", () => {
   it("singular vs plural vote counts", async () => {
     seedAdmin();
     seedFeedback(A_ID, { title: A_TITLE, authorId: A_AUTHOR_ID });

@@ -125,7 +125,7 @@ describe("recordCall", () => {
   const baseArgs: AuditCallArgs = {
     tokenId: "tok_abc123",
     userId: "user_1",
-    toolName: "pulse_search_feedback",
+    toolName: "feedback_center_search_feedback",
     scope: "feedback:read",
     outcome: "SUCCESS",
     latencyMs: 42,
@@ -140,7 +140,7 @@ describe("recordCall", () => {
     const call = createMock.mock.calls[0]?.[0] as { data: Record<string, unknown> };
     expect(call.data.tokenId).toBe("tok_abc123");
     expect(call.data.userId).toBe("user_1");
-    expect(call.data.toolName).toBe("pulse_search_feedback");
+    expect(call.data.toolName).toBe("feedback_center_search_feedback");
     expect(call.data.scope).toBe("feedback:read");
     expect(call.data.outcome).toBe("SUCCESS");
     expect(call.data.latencyMs).toBe(42);
@@ -167,7 +167,7 @@ describe("recordCall", () => {
     await recordCall({
       tokenId: null,
       userId: "user_1",
-      toolName: "pulse_get_feedback",
+      toolName: "feedback_center_get_feedback",
       scope: "feedback:read",
       outcome: "SUCCESS",
       latencyMs: 10,
@@ -195,7 +195,7 @@ describe("recordCall", () => {
     expect(payload).toMatchObject({
       tokenId: "tok_abc123",
       userId: "user_1",
-      toolName: "pulse_search_feedback",
+      toolName: "feedback_center_search_feedback",
       error: "DB down",
     });
     const serialized = JSON.stringify(callArgs);
@@ -210,7 +210,7 @@ describe("withAudit", () => {
   const baseArgs = {
     tokenId: "tok_abc123",
     userId: "user_1",
-    toolName: "pulse_vote",
+    toolName: "feedback_center_vote",
     scope: "feedback:write" as const,
     ip: "10.20.30.40",
     userAgent: "Cursor/1.0",
@@ -243,7 +243,7 @@ describe("withAudit", () => {
     expect(typeof call.data.latencyMs).toBe("number");
     expect(call.data.latencyMs).toBeGreaterThanOrEqual(0);
     expect(call.data.errorCode).toBe(null);
-    expect(call.data.toolName).toBe("pulse_vote");
+    expect(call.data.toolName).toBe("feedback_center_vote");
     expect(call.data.ipPrefix).toBe("10.20.30.0");
     expect(call.data.userAgentPrefix).toBe("Cursor/1.0");
   });

@@ -7,7 +7,7 @@ import type { ExternalFeedbackItem } from "@/lib/external/types";
 import { formatFeedbackList } from "@/lib/mcp/formatters";
 
 /**
- * pulse_search_feedback — read tool, scope feedback:read.
+ * feedback_center_search_feedback — read tool, scope feedback:read.
  *
  * Auth/scope is enforced at the route layer (T24). The handler trusts
  * `ctx.userId` and does NOT re-check.
@@ -16,15 +16,15 @@ import { formatFeedbackList } from "@/lib/mcp/formatters";
  * ExternalFeedbackItem — never email, never internal user ids.
  */
 
-export const SEARCH_FEEDBACK_TOOL_NAME = "pulse_search_feedback" as const;
+export const SEARCH_FEEDBACK_TOOL_NAME = "feedback_center_search_feedback" as const;
 
 export const description =
-  "Search and filter feedback items across all platforms in Pulse. " +
+  "Search and filter feedback items across all platforms in Feedback Center. " +
   "Returns a list with title, status, type, vote score, and platform. " +
   "Use this when the user asks about open bugs, popular feature requests, " +
   "recent activity, or feedback in a specific platform/product. " +
   "For full details on a single item including comments, follow up with " +
-  "`pulse_get_feedback`.";
+  "`feedback_center_get_feedback`.";
 
 export const inputSchema = z.object({
   platform: z

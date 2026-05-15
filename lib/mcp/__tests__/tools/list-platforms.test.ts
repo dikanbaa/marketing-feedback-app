@@ -57,10 +57,10 @@ beforeEach(() => {
   findManyMock.mockReset();
 });
 
-describe("pulse_list_platforms tool definition", () => {
+describe("feedback_center_list_platforms tool definition", () => {
   it("uses the canonical service_action name", () => {
-    expect(name).toBe("pulse_list_platforms");
-    expect(definition.name).toBe("pulse_list_platforms");
+    expect(name).toBe("feedback_center_list_platforms");
+    expect(definition.name).toBe("feedback_center_list_platforms");
   });
 
   it("ships an actionable description", () => {
@@ -74,7 +74,7 @@ describe("pulse_list_platforms tool definition", () => {
   });
 });
 
-describe("pulse_list_platforms handler", () => {
+describe("feedback_center_list_platforms handler", () => {
   it("returns Markdown content + structured platforms array on the happy path", async () => {
     findManyMock.mockResolvedValue([
       platformRow({

@@ -126,10 +126,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("pulse_update_status metadata", () => {
+describe("feedback_center_update_status metadata", () => {
   it("exports the canonical name", () => {
-    expect(name).toBe("pulse_update_status");
-    expect(definition.name).toBe("pulse_update_status");
+    expect(name).toBe("feedback_center_update_status");
+    expect(definition.name).toBe("feedback_center_update_status");
   });
 
   it("description flags admin-only and references all 9 statuses", () => {
@@ -147,7 +147,7 @@ describe("pulse_update_status metadata", () => {
   });
 });
 
-describe("pulse_update_status input schema", () => {
+describe("feedback_center_update_status input schema", () => {
   it("accepts a minimal valid payload", () => {
     expect(
       inputSchema.parse({ feedbackId: FEEDBACK_ID, status: "PLANNED" }),
@@ -197,7 +197,7 @@ describe("pulse_update_status input schema", () => {
   });
 });
 
-describe("pulse_update_status handler — happy path", () => {
+describe("feedback_center_update_status handler — happy path", () => {
   it("updates NEW → IN_PROGRESS, fires STATUS_CHANGE notifications, returns formatted card", async () => {
     seedHappyPath({
       initialStatus: "NEW",
@@ -290,7 +290,7 @@ describe("pulse_update_status handler — happy path", () => {
   });
 });
 
-describe("pulse_update_status handler — note path", () => {
+describe("feedback_center_update_status handler — note path", () => {
   it("posts an official admin comment via addCommentCore when note is provided", async () => {
     seedHappyPath({ watchers: [WATCHER_ID] });
 
@@ -336,7 +336,7 @@ describe("pulse_update_status handler — note path", () => {
   });
 });
 
-describe("pulse_update_status handler — admin gate (defense in depth)", () => {
+describe("feedback_center_update_status handler — admin gate (defense in depth)", () => {
   it("rejects non-admin caller with admin_required even after schema passes", async () => {
     seedHappyPath({ role: "USER" });
 
@@ -382,7 +382,7 @@ describe("pulse_update_status handler — admin gate (defense in depth)", () => 
   });
 });
 
-describe("pulse_update_status handler — error translation", () => {
+describe("feedback_center_update_status handler — error translation", () => {
   it("translates feedback_not_found from the core into not_found", async () => {
     mocks.userFindUnique.mockResolvedValue({ role: "ADMIN" });
     mocks.feedbackFindUnique.mockResolvedValue(null);

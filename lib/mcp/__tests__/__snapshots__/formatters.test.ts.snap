@@ -224,7 +224,7 @@ exports[`formatters > formatFeedbackList > renders compact card for a single res
 exports[`formatters > formatFeedbackList > renders friendly empty state for 0 results 1`] = `"No matching feedback yet. Try broadening the filters or check back soon."`;
 
 exports[`formatters > formatMyActivity > renders empty-state activity overview 1`] = `
-"# Your Pulse
+"# Your Feedback Center
 
 ⚡ No points yet — submit feedback, vote, or comment to start earning.
 
@@ -242,7 +242,7 @@ _No comments yet._"
 `;
 
 exports[`formatters > formatMyActivity > renders full activity overview 1`] = `
-"# Your Pulse
+"# Your Feedback Center
 
 ⚡ **1,240 points**  ·  🏆 Rank #7
 

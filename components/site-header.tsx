@@ -99,7 +99,7 @@ export function SiteHeader() {
           <Link
             href="/"
             className="group flex shrink-0 items-center gap-3"
-            aria-label="Pulse home"
+            aria-label="Feedback Center home"
           >
             <motion.div
               className="relative flex w-[140px] items-center"
@@ -124,7 +124,7 @@ export function SiteHeader() {
                 priority
               />
             </motion.div>
-            <span className="sr-only">Pulse</span>
+            <span className="sr-only">Feedback Center</span>
           </Link>
 
           <nav className="hidden items-center gap-1 text-sm md:flex">

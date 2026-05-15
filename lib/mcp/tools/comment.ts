@@ -1,5 +1,5 @@
 /**
- * MCP tool: `pulse_comment` — post a comment on a feedback item, with
+ * MCP tool: `feedback_center_comment` — post a comment on a feedback item, with
  * optional `@mentions` and an optional admin-only `isOfficial` marker.
  *
  * Security contract:
@@ -31,7 +31,7 @@ import {
   feedbackIdSchema,
 } from "@/lib/validations/schemas";
 
-export const name = "pulse_comment";
+export const name = "feedback_center_comment";
 
 export const description =
   "Add a comment to a feedback item, optionally with @mentions. Notifies " +

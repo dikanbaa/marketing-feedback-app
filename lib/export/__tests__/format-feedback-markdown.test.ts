@@ -72,7 +72,7 @@ describe("formatFeedbackMarkdown", () => {
 
     const result = formatFeedbackMarkdown(items, metadata, filters);
 
-    expect(result).toContain("# Pulse Feedback Export");
+    expect(result).toContain("# Feedback Export");
     expect(result).toContain("No feedback items match");
   });
 
@@ -83,7 +83,7 @@ describe("formatFeedbackMarkdown", () => {
 
     const result = formatFeedbackMarkdown(items, metadata, filters);
 
-    expect(result).toContain("# Pulse Feedback Export");
+    expect(result).toContain("# Feedback Export");
     expect(result).toContain("## Summary");
     expect(result).toContain("### 1. Test Feedback");
     expect(result).toContain("## Suggested Prompts");

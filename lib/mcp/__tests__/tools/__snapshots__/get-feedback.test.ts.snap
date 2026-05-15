@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`pulse_get_feedback handler > matches the formatted Markdown snapshot for the canonical fixture 1`] = `
+exports[`feedback_center_get_feedback handler > matches the formatted Markdown snapshot for the canonical fixture 1`] = `
 "### [Dashboard charts flicker on first load in dark mode](https://pulse.example.com/feedback/fbk_a1b2c3)
 🔵 In Progress  ·  🐛 Bug  ·  ▲ 42
 **Risk Calc** · by Priya S. · just now

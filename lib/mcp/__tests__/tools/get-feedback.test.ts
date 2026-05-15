@@ -82,14 +82,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("pulse_get_feedback metadata", () => {
+describe("feedback_center_get_feedback metadata", () => {
   it("exports the canonical name", () => {
-    expect(name).toBe("pulse_get_feedback");
+    expect(name).toBe("feedback_center_get_feedback");
   });
 
   it("describes when to use the tool and references search", () => {
     expect(description.length).toBeGreaterThan(40);
-    expect(description).toMatch(/pulse_search_feedback/);
+    expect(description).toMatch(/feedback_center_search_feedback/);
   });
 
   it("validates the feedbackId input", () => {
@@ -99,7 +99,7 @@ describe("pulse_get_feedback metadata", () => {
   });
 });
 
-describe("pulse_get_feedback handler", () => {
+describe("feedback_center_get_feedback handler", () => {
   it("returns full ExternalFeedbackDetail for an existing item", async () => {
     findUnique.mockResolvedValue(sampleRow);
 
@@ -161,7 +161,7 @@ describe("pulse_get_feedback handler", () => {
     await expect(handler({ feedbackId: "nope" }, ctx)).rejects.toMatchObject({
       payload: {
         code: "not_found",
-        next_action: expect.stringMatching(/pulse_search_feedback/),
+        next_action: expect.stringMatching(/feedback_center_search_feedback/),
       },
     });
 

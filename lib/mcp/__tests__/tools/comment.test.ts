@@ -145,10 +145,10 @@ beforeEach(() => {
   resetMocks();
 });
 
-describe("pulse_comment metadata", () => {
+describe("feedback_center_comment metadata", () => {
   it("exports the canonical name", () => {
-    expect(name).toBe("pulse_comment");
-    expect(comment.name).toBe("pulse_comment");
+    expect(name).toBe("feedback_center_comment");
+    expect(comment.name).toBe("feedback_center_comment");
   });
 
   it("description references the 4000 char cap, mention cap, and admin gate", () => {
@@ -159,7 +159,7 @@ describe("pulse_comment metadata", () => {
   });
 });
 
-describe("pulse_comment input schema", () => {
+describe("feedback_center_comment input schema", () => {
   it("accepts a minimal valid payload", () => {
     expect(
       inputSchema.parse({ feedbackId: FEEDBACK_ID, content: "ok" }),
@@ -203,7 +203,7 @@ describe("pulse_comment input schema", () => {
   });
 });
 
-describe("pulse_comment handler — happy path", () => {
+describe("feedback_center_comment handler — happy path", () => {
   it("creates a comment, fetches role, and returns success markdown + structured", async () => {
     seedHappyPath({ role: "USER" });
 
@@ -255,7 +255,7 @@ describe("pulse_comment handler — happy path", () => {
   });
 });
 
-describe("pulse_comment handler — mention resolution", () => {
+describe("feedback_center_comment handler — mention resolution", () => {
   it("resolves usernames to user ids via name OR email", async () => {
     seedHappyPath({ role: "USER" });
     userFindMany.mockResolvedValue([{ id: "usr_a" }, { id: "usr_b" }]);
@@ -335,7 +335,7 @@ describe("pulse_comment handler — mention resolution", () => {
   });
 });
 
-describe("pulse_comment handler — isOfficial admin gate", () => {
+describe("feedback_center_comment handler — isOfficial admin gate", () => {
   it("silently downgrades isOfficial=true for non-admin (DB row stored as false)", async () => {
     seedHappyPath({ role: "USER" });
 
@@ -381,7 +381,7 @@ describe("pulse_comment handler — isOfficial admin gate", () => {
   });
 });
 
-describe("pulse_comment handler — error mapping", () => {
+describe("feedback_center_comment handler — error mapping", () => {
   it("translates feedback_not_found into McpToolError(not_found)", async () => {
     userFindUnique.mockResolvedValue({ role: "USER" });
     feedbackFindUnique.mockResolvedValue(null);
@@ -401,7 +401,7 @@ describe("pulse_comment handler — error mapping", () => {
     ).rejects.toMatchObject({
       payload: {
         code: "not_found",
-        next_action: expect.stringMatching(/pulse_search_feedback/),
+        next_action: expect.stringMatching(/feedback_center_search_feedback/),
       },
     });
   });
@@ -418,7 +418,7 @@ describe("pulse_comment handler — error mapping", () => {
   });
 });
 
-describe("pulse_comment handler — security perimeter", () => {
+describe("feedback_center_comment handler — security perimeter", () => {
   it("ignores any caller-supplied userId (strict schema)", async () => {
     seedHappyPath({ role: "USER" });
 

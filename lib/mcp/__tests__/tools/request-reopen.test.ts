@@ -160,10 +160,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("pulse_request_reopen metadata", () => {
+describe("feedback_center_request_reopen metadata", () => {
   it("exports canonical name", () => {
-    expect(name).toBe("pulse_request_reopen");
-    expect(definition.name).toBe("pulse_request_reopen");
+    expect(name).toBe("feedback_center_request_reopen");
+    expect(definition.name).toBe("feedback_center_request_reopen");
   });
 
   it("description names the four closed statuses", () => {
@@ -200,7 +200,7 @@ describe("pulse_request_reopen metadata", () => {
   });
 });
 
-describe("pulse_request_reopen handler — happy path", () => {
+describe("feedback_center_request_reopen handler — happy path", () => {
   it("creates a PENDING ReopenRequest on a closed feedback and notifies admins", async () => {
     seedFeedback("DECLINED");
     mocks.adminStore.push({ id: ADMIN_ID, role: "ADMIN" });
@@ -283,7 +283,7 @@ describe("pulse_request_reopen handler — happy path", () => {
   });
 });
 
-describe("pulse_request_reopen handler — errors", () => {
+describe("feedback_center_request_reopen handler — errors", () => {
   it("rejects when feedback does not exist (not_found)", async () => {
     let caught: McpToolError | null = null;
     try {

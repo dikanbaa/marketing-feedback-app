@@ -32,7 +32,7 @@ function buildHeader(metadata: ExportMetadata): string {
     : "";
 
   return [
-    `# Pulse Feedback Export — ${platformList}`,
+    `# Feedback Export — ${platformList}`,
     `> Generated: ${metadata.generatedAt} | Items: ${metadata.totalCount}${limitNote}`,
     `> Filters: ${metadata.filterDescription}`,
   ].join("\n");

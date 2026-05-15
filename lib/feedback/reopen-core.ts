@@ -2,7 +2,7 @@
  * Reopen-request creation core — caller-agnostic.
  *
  * Extracted from `app/api/feedback/[id]/reopen-request/route.ts` so both the
- * web-UI route and the MCP `pulse_request_reopen` tool share a single source
+ * web-UI route and the MCP `feedback_center_request_reopen` tool share a single source
  * of truth for the closed-state check, duplicate-pending guard, transactional
  * creation, and admin notification fan-out.
  *

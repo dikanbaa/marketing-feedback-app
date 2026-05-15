@@ -1,5 +1,5 @@
 /**
- * MCP tool: `pulse_update_status` — admin-only feedback status transition
+ * MCP tool: `feedback_center_update_status` — admin-only feedback status transition
  * with full STATUS_CHANGE fan-out and an optional official admin note.
  *
  * Defers all business logic to `updateFeedbackStatusCore`, which is shared
@@ -31,14 +31,14 @@ import { McpToolError, mcpError } from "@/lib/mcp/errors";
 import { STATUS_PRESENTATION, formatFeedbackCard } from "@/lib/mcp/formatters";
 import { feedbackIdSchema } from "@/lib/validations/schemas";
 
-export const name = "pulse_update_status";
+export const name = "feedback_center_update_status";
 
 export const description =
   "**[Admin only]** Move a feedback item to a new status (NEW, " +
   "UNDER_REVIEW, PLANNED, IN_PROGRESS, COMPLETED, FIXED, SHIPPED, " +
   "DECLINED, NOT_A_BUG). Notifies the author and watchers. Optional " +
   "`note` is posted as an official admin comment. Requires " +
-  "`feedback:admin` scope AND ADMIN role on your Pulse account.";
+  "`feedback:admin` scope AND ADMIN role on your Feedback Center account.";
 
 const STATUS_VALUES = [
   "NEW",

@@ -134,9 +134,9 @@ const ORIG_RELEASE = {
   ],
 };
 
-describe("pulse_get_roadmap metadata", () => {
+describe("feedback_center_get_roadmap metadata", () => {
   it("exports the canonical name", () => {
-    expect(TOOL_NAME).toBe("pulse_get_roadmap");
+    expect(TOOL_NAME).toBe("feedback_center_get_roadmap");
   });
 
   it("describes the tool with usage hints", () => {
@@ -160,7 +160,7 @@ describe("pulse_get_roadmap metadata", () => {
   });
 });
 
-describe("pulse_get_roadmap — single platform", () => {
+describe("feedback_center_get_roadmap — single platform", () => {
   it("returns published releases with kind-tagged items", async () => {
     findMany.mockResolvedValueOnce([Q3_RELEASE]);
 
@@ -333,7 +333,7 @@ describe("pulse_get_roadmap — single platform", () => {
   });
 });
 
-describe("pulse_get_roadmap — all platforms (no slug)", () => {
+describe("feedback_center_get_roadmap — all platforms (no slug)", () => {
   it("groups releases by platform slug in structuredContent", async () => {
     findMany.mockResolvedValueOnce([Q3_RELEASE, ORIG_RELEASE]);
 
@@ -397,7 +397,7 @@ describe("pulse_get_roadmap — all platforms (no slug)", () => {
   });
 });
 
-describe("pulse_get_roadmap — privacy invariants (regression suite)", () => {
+describe("feedback_center_get_roadmap — privacy invariants (regression suite)", () => {
   it("the structuredContent shape never includes platformId or other internal fields beyond those declared", async () => {
     findMany.mockResolvedValueOnce([Q3_RELEASE]);
 
@@ -450,7 +450,7 @@ describe("pulse_get_roadmap — privacy invariants (regression suite)", () => {
   });
 });
 
-describe("pulse_get_roadmap — output envelope", () => {
+describe("feedback_center_get_roadmap — output envelope", () => {
   it("returns content array and structuredContent on every call", async () => {
     findMany.mockResolvedValueOnce([Q3_RELEASE]);
 

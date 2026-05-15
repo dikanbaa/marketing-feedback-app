@@ -1,7 +1,7 @@
 /**
  * Duplicate-merge core — caller-agnostic.
  *
- * Used by the MCP `pulse_merge_duplicates` admin tool. The web-UI counterpart
+ * Used by the MCP `feedback_center_merge_duplicates` admin tool. The web-UI counterpart
  * (`app/admin/feedback/actions.ts:mergeDuplicate`) keeps its own destructive
  * legacy semantics and is intentionally NOT consolidated here — they have
  * different contracts:

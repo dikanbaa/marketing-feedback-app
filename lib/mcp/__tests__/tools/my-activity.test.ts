@@ -334,9 +334,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("pulse_get_my_activity — metadata", () => {
+describe("feedback_center_get_my_activity — metadata", () => {
   it("exposes a stable tool name", () => {
-    expect(TOOL_NAME).toBe("pulse_get_my_activity");
+    expect(TOOL_NAME).toBe("feedback_center_get_my_activity");
   });
 
   it("documents discovery triggers in description", () => {
@@ -345,7 +345,7 @@ describe("pulse_get_my_activity — metadata", () => {
   });
 });
 
-describe("pulse_get_my_activity — input schema", () => {
+describe("feedback_center_get_my_activity — input schema", () => {
   it("defaults kind to 'all' and limit to 10", () => {
     const parsed = inputSchema.parse({});
     expect(parsed.kind).toBe("all");
@@ -373,7 +373,7 @@ describe("pulse_get_my_activity — input schema", () => {
   });
 });
 
-describe("pulse_get_my_activity — kind branches", () => {
+describe("feedback_center_get_my_activity — kind branches", () => {
   it("authored: only the caller's authored feedback", async () => {
     const data = await getMyActivityData(
       { kind: "authored", limit: 10 },
@@ -423,7 +423,7 @@ describe("pulse_get_my_activity — kind branches", () => {
   });
 });
 
-describe("pulse_get_my_activity — all mode budget split", () => {
+describe("feedback_center_get_my_activity — all mode budget split", () => {
   it("limit=10 splits to ceil(10/4)=3 per kind", async () => {
     const data = await getMyActivityData(
       { kind: "all", limit: 10 },
@@ -458,7 +458,7 @@ describe("pulse_get_my_activity — all mode budget split", () => {
   });
 });
 
-describe("pulse_get_my_activity — stats and badges", () => {
+describe("feedback_center_get_my_activity — stats and badges", () => {
   it("computes rank as 1 + count of users with strictly more points", async () => {
     const data = await getMyActivityData(
       { kind: "all", limit: 10 },
@@ -494,7 +494,7 @@ describe("pulse_get_my_activity — stats and badges", () => {
   });
 });
 
-describe("pulse_get_my_activity — empty state", () => {
+describe("feedback_center_get_my_activity — empty state", () => {
   const NEW_USER = "user_empty";
 
   beforeEach(() => {
@@ -518,13 +518,13 @@ describe("pulse_get_my_activity — empty state", () => {
     const result = await handleMyActivity({}, ctxFor(NEW_USER));
     expect(result.content[0].type).toBe("text");
     const md = result.content[0].text;
-    expect(md).toMatch(/# Your Pulse/);
+    expect(md).toMatch(/# Your Feedback Center/);
     expect(md).toMatch(/No points yet/);
     expect(md).toMatch(/haven't filed any feedback/);
   });
 });
 
-describe("pulse_get_my_activity — handler envelope", () => {
+describe("feedback_center_get_my_activity — handler envelope", () => {
   it("returns content[] + structuredContent shape", async () => {
     const result = await handleMyActivity({ kind: "all" }, ctxFor(USER_A));
     expect(Array.isArray(result.content)).toBe(true);
@@ -575,7 +575,7 @@ describe("pulse_get_my_activity — handler envelope", () => {
   });
 });
 
-describe("pulse_get_my_activity — userId injection defense", () => {
+describe("feedback_center_get_my_activity — userId injection defense", () => {
   it("schema rejects userId in the LLM-supplied arguments", () => {
     expect(() =>
       inputSchema.parse({ kind: "voted", userId: USER_B } as unknown),

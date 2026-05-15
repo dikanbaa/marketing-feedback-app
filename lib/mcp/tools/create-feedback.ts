@@ -11,13 +11,13 @@ import { McpToolError, mcpError } from "@/lib/mcp/errors";
 import { formatFeedbackCard } from "@/lib/mcp/formatters";
 import { platformSlugSchema } from "@/lib/validations/schemas";
 
-export const name = "pulse_create_feedback";
+export const name = "feedback_center_create_feedback";
 
 export const description =
   "Submit a new feedback item — bug, feature request, improvement, or " +
   "success story. Use this when the user describes something they want " +
-  "filed in Pulse. Always confirm the platform slug first via " +
-  "`pulse_list_platforms`. If Pulse spots a likely duplicate, you'll get " +
+  "filed in Feedback Center. Always confirm the platform slug first via " +
+  "`feedback_center_list_platforms`. If Feedback Center spots a likely duplicate, you'll get " +
   "a friendly suggestion to comment on the existing item; pass " +
   "`forceCreate: true` only if the user truly wants a separate entry.";
 
@@ -83,7 +83,7 @@ function formatDuplicateMarkdown(
   }
   lines.push("");
   lines.push(
-    "Comment on the existing item with `pulse_comment` so the conversation stays in one place. " +
+    "Comment on the existing item with `feedback_center_comment` so the conversation stays in one place. " +
       "If this really is a separate report, retry with `forceCreate: true`.",
   );
   return lines.join("\n");

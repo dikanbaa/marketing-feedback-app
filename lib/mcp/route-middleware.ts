@@ -42,12 +42,9 @@ const PER_TOKEN_LIMIT = { limit: 120, windowMs: 60_000 };
 const PER_USER_LIMIT = { limit: 200, windowMs: 60_000 };
 
 let limiterSingleton: RateLimiter | null = null;
-let limiterCreatedAt: number | null = null;
 function getRateLimiter(): RateLimiter {
   if (!limiterSingleton) {
     limiterSingleton = createInMemoryRateLimiter();
-    limiterCreatedAt = Date.now();
-    console.info("[mcp-debug] rate limiter created at", limiterCreatedAt);
   }
   return limiterSingleton;
 }
@@ -219,12 +216,6 @@ export async function invokeToolWithMiddleware(
     { key: `token:${authExtra.tokenId}`, opts: PER_TOKEN_LIMIT },
     { key: `user:${authExtra.userId}`, opts: PER_USER_LIMIT },
   )(limiter);
-  console.info("[mcp-debug] tool rate check", {
-    tool: toolName,
-    tokenId: authExtra.tokenId,
-    allowed: rate.allowed,
-    remaining: rate.remaining,
-  });
   if (!rate.allowed) {
     const payload = mcpError("rate_limited", {
       retry_after_ms: Math.max(1, rate.resetMs),

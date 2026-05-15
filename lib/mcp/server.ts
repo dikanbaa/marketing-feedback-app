@@ -256,8 +256,4 @@ export function registerAllToolsAndResources(server: McpServer): void {
       );
     }
   }
-
-  console.info(
-    `[mcp] registered ${tools.length} tools, ${resources.length} resources`,
-  );
 }

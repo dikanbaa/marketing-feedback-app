@@ -91,6 +91,15 @@ enum RoadmapItemType {
   GITHUB_ISSUE
 }
 
+enum McpAuditOutcome {
+  SUCCESS
+  DENIED_AUTH
+  DENIED_SCOPE
+  DENIED_RATE
+  INVALID_INPUT
+  DOWNSTREAM_ERROR
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -114,6 +123,9 @@ model User {
   releaseReads ReleaseRead[]
   reopenRequests ReopenRequest[] @relation("ReopenRequester")
   reopenReviews  ReopenRequest[] @relation("ReopenReviewer")
+
+  tokens        PersonalAccessToken[]
+  mcpAuditLogs  McpAuditLog[]
 }
 
 model Account {
@@ -525,4 +537,49 @@ model ReopenRequest {
   @@index([feedbackId, status])
   @@index([requesterId, createdAt])
   @@index([status, createdAt])
+}
+
+model PersonalAccessToken {
+  id                String    @id @default(cuid())
+  userId            String
+  tokenHash         String    @unique
+  prefix            String
+  last4             String
+  name              String
+  scopes            String[]
+  lastUsedAt        DateTime?
+  lastUsedIp        String?
+  lastUsedUserAgent String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  auditLogs McpAuditLog[]
+
+  @@index([userId])
+  @@index([prefix])
+  @@index([revokedAt, expiresAt])
+}
+
+model McpAuditLog {
+  id              String          @id @default(cuid())
+  tokenId         String?
+  userId          String
+  toolName        String
+  scope           String
+  outcome         McpAuditOutcome
+  errorCode       String?
+  latencyMs       Int
+  ipPrefix        String
+  userAgentPrefix String
+  createdAt       DateTime        @default(now())
+
+  token PersonalAccessToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  user  User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([tokenId, createdAt])
+  @@index([toolName, outcome, createdAt])
 }

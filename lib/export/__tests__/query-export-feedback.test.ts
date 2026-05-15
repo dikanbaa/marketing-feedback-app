@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { FeedbackStatus, FeedbackType } from "@prisma/client";
 
 // Mock modules BEFORE importing functions
 vi.mock("@/lib/db", () => ({
@@ -34,12 +35,16 @@ function makeMockFeedback(overrides = {}) {
     id: "fb-1",
     title: "Test Feedback",
     description: "Test description",
-    type: "FEATURE",
-    status: "NEW",
+    type: FeedbackType.FEATURE,
+    successSubtype: null,
+    status: FeedbackStatus.NEW,
     voteScore: 5,
     createdAt: new Date("2026-03-01"),
     updatedAt: new Date("2026-03-01"),
     resolvedAt: null,
+    platformId: "platform-1",
+    authorId: "user-1",
+    duplicateOfId: null,
     author: { name: "Test User" },
     platform: { name: "Test Platform", slug: "test-platform" },
     feedbackLabels: [],

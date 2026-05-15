@@ -213,9 +213,13 @@ describe("GET /api/external/stats", () => {
     });
 
     // Verify the date is approximately 7 days ago
-    const dateThreshold = recentActivityCall[0].where.OR[0].createdAt.gte;
+    const callArg = recentActivityCall[0] as {
+      where: { OR: Array<{ createdAt?: { gte: Date } }> };
+    };
+    const dateThreshold = callArg.where.OR[0]?.createdAt?.gte;
+    expect(dateThreshold).toBeInstanceOf(Date);
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    expect(dateThreshold.getTime()).toBeCloseTo(sevenDaysAgo, -4); // Within 10 seconds
+    expect(dateThreshold!.getTime()).toBeCloseTo(sevenDaysAgo, -4); // Within 10 seconds
   });
 
   it("limits top votes to 5 items", async () => {

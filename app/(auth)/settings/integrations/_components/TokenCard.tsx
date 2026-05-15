@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { RevokeConfirmDialog } from "./RevokeConfirmDialog";
+import { AuditPeek } from "./AuditPeek";
 
 export type SerializedToken = {
   id: string;
@@ -285,6 +286,8 @@ export function TokenCard({ token }: { token: SerializedToken }) {
           </Button>
         )}
       </footer>
+
+      <AuditPeek tokenId={token.id} />
 
       <RevokeConfirmDialog
         open={revokeOpen}

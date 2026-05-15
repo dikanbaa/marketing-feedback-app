@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { ShieldX } from "lucide-react";
 import { toast } from "sonner";
 
@@ -14,25 +15,35 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
+import { revokeTokenAction } from "../_actions";
+
 export function RevokeConfirmDialog({
   open,
   onOpenChange,
   tokenId,
   tokenName,
+  onRevoked,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tokenId: string;
   tokenName: string;
+  onRevoked?: () => void;
 }) {
+  const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
 
   const handleConfirm = () => {
     startTransition(async () => {
-      // TODO(T27): replace this stub with the revokeTokenAction server action.
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      toast.message(`Revoke flow lands in T27 (token: ${tokenId})`);
+      const result = await revokeTokenAction({ tokenId });
+      if (!result.success) {
+        toast.error("Couldn’t revoke this token. Please try again.");
+        return;
+      }
+      toast.success("Token revoked. It will stop working immediately.");
       onOpenChange(false);
+      onRevoked?.();
+      router.refresh();
     });
   };
 

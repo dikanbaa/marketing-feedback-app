@@ -1,0 +1,315 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`formatters > STATUS_PRESENTATION > covers every FeedbackStatus enum value with emoji + label 1`] = `
+{
+  "COMPLETED": {
+    "emoji": "✅",
+    "label": "Completed",
+  },
+  "DECLINED": {
+    "emoji": "🔴",
+    "label": "Declined",
+  },
+  "FIXED": {
+    "emoji": "🛠️",
+    "label": "Fixed",
+  },
+  "IN_PROGRESS": {
+    "emoji": "🔵",
+    "label": "In Progress",
+  },
+  "NEW": {
+    "emoji": "⚪",
+    "label": "New",
+  },
+  "NOT_A_BUG": {
+    "emoji": "ℹ️",
+    "label": "Not a Bug",
+  },
+  "PLANNED": {
+    "emoji": "🟡",
+    "label": "Planned",
+  },
+  "SHIPPED": {
+    "emoji": "🚀",
+    "label": "Shipped",
+  },
+  "UNDER_REVIEW": {
+    "emoji": "🔍",
+    "label": "Under Review",
+  },
+}
+`;
+
+exports[`formatters > TYPE_PRESENTATION > covers every FeedbackType enum value with emoji + label 1`] = `
+{
+  "BUG": {
+    "emoji": "🐛",
+    "label": "Bug",
+  },
+  "FEATURE": {
+    "emoji": "✨",
+    "label": "Feature",
+  },
+  "IMPROVEMENT": {
+    "emoji": "📈",
+    "label": "Improvement",
+  },
+  "OTHER": {
+    "emoji": "💭",
+    "label": "Other",
+  },
+  "SUCCESS": {
+    "emoji": "🎉",
+    "label": "Success",
+  },
+}
+`;
+
+exports[`formatters > formatFeedbackCard > renders card with exactly one comment (singular grammar) 1`] = `
+"### [Tooltip text wraps awkwardly on long metric names](https://pulse.example/feedback/fbk_q4w5e6)
+🔍 Under Review  ·  📈 Improvement  ·  ▲ 7
+**Risk Calc** · by Tomás L. · 1h ago
+\`dark-mode\` \`regression\` \`P1\`
+
+> Metrics like *Liquidity Coverage Ratio (Stressed)* overflow the
+> tooltip box and clip the close button.
+
+💬 1 comment — latest by Marcus T. 1h ago"
+`;
+
+exports[`formatters > formatFeedbackCard > renders card with no comments 1`] = `
+"### [Add CSV export to portfolio summary table](https://pulse.example/feedback/fbk_z9y8x7)
+🟡 Planned  ·  ✨ Feature  ·  ▲ 18
+**Risk Calc** · by Alice K. · 5m ago
+\`dark-mode\` \`regression\` \`P1\`
+
+> Power users want to pull weekly snapshots into Excel.
+
+💬 No comments yet — be the first to weigh in."
+`;
+
+exports[`formatters > formatFeedbackCard > renders rich card with many comments 1`] = `
+"### [Dashboard charts flicker on first load in dark mode](https://pulse.example/feedback/fbk_a1b2c3)
+🔵 In Progress  ·  🐛 Bug  ·  ▲ 42
+**Risk Calc** · by Priya S. · just now
+\`dark-mode\` \`regression\` \`P1\`
+
+> When opening the Risk Calc dashboard with the dark theme active, the
+> chart panels flash white for ~200ms before settling. Happens on every
+> fresh navigation. Reproducible on Chrome 124+ and Safari 17.
+
+💬 5 comments — latest by Owen R. just now"
+`;
+
+exports[`formatters > formatFeedbackList > renders Markdown table for 50 results 1`] = `
+"| Title | Type | Status | Votes | Platform | Last Activity |
+| --- | --- | --- | --- | --- | --- |
+| [Sample feedback 1: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_001) | 🐛 Bug | ⚪ New | ▲ 1 | Risk Calc | just now |
+| [Sample feedback 2: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_002) | ✨ Feature | 🔍 Under Review | ▲ 8 | Portfolio Analyzer | 5m ago |
+| [Sample feedback 3: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_003) | 📈 Improvement | 🟡 Planned | ▲ 15 | Onboarding Hub | 3h ago |
+| [Sample feedback 4: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_004) | 🎉 Success | 🔵 In Progress | ▲ 22 | Risk Calc | 2 days ago |
+| [Sample feedback 5: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_005) | 💭 Other | ✅ Completed | ▲ 29 | Portfolio Analyzer | Mar 12 |
+| [Sample feedback 6: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_006) | 🐛 Bug | 🛠️ Fixed | ▲ 36 | Onboarding Hub | just now |
+| [Sample feedback 7: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_007) | ✨ Feature | 🚀 Shipped | ▲ 43 | Risk Calc | 5m ago |
+| [Sample feedback 8: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_008) | 📈 Improvement | 🔴 Declined | ▲ 50 | Portfolio Analyzer | 3h ago |
+| [Sample feedback 9: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_009) | 🎉 Success | ℹ️ Not a Bug | ▲ 57 | Onboarding Hub | 2 days ago |
+| [Sample feedback 10: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_010) | 💭 Other | ⚪ New | ▲ 64 | Risk Calc | Mar 12 |
+| [Sample feedback 11: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_011) | 🐛 Bug | 🔍 Under Review | ▲ 71 | Portfolio Analyzer | just now |
+| [Sample feedback 12: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_012) | ✨ Feature | 🟡 Planned | ▲ 78 | Onboarding Hub | 5m ago |
+| [Sample feedback 13: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_013) | 📈 Improvement | 🔵 In Progress | ▲ 85 | Risk Calc | 3h ago |
+| [Sample feedback 14: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_014) | 🎉 Success | ✅ Completed | ▲ 92 | Portfolio Analyzer | 2 days ago |
+| [Sample feedback 15: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_015) | 💭 Other | 🛠️ Fixed | ▲ 99 | Onboarding Hub | Mar 12 |
+| [Sample feedback 16: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_016) | 🐛 Bug | 🚀 Shipped | ▲ 7 | Risk Calc | just now |
+| [Sample feedback 17: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_017) | ✨ Feature | 🔴 Declined | ▲ 14 | Portfolio Analyzer | 5m ago |
+| [Sample feedback 18: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_018) | 📈 Improvement | ℹ️ Not a Bug | ▲ 21 | Onboarding Hub | 3h ago |
+| [Sample feedback 19: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_019) | 🎉 Success | ⚪ New | ▲ 28 | Risk Calc | 2 days ago |
+| [Sample feedback 20: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_020) | 💭 Other | 🔍 Under Review | ▲ 35 | Portfolio Analyzer | Mar 12 |
+| [Sample feedback 21: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_021) | 🐛 Bug | 🟡 Planned | ▲ 42 | Onboarding Hub | just now |
+| [Sample feedback 22: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_022) | ✨ Feature | 🔵 In Progress | ▲ 49 | Risk Calc | 5m ago |
+| [Sample feedback 23: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_023) | 📈 Improvement | ✅ Completed | ▲ 56 | Portfolio Analyzer | 3h ago |
+| [Sample feedback 24: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_024) | 🎉 Success | 🛠️ Fixed | ▲ 63 | Onboarding Hub | 2 days ago |
+| [Sample feedback 25: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_025) | 💭 Other | 🚀 Shipped | ▲ 70 | Risk Calc | Mar 12 |
+| [Sample feedback 26: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_026) | 🐛 Bug | 🔴 Declined | ▲ 77 | Portfolio Analyzer | just now |
+| [Sample feedback 27: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_027) | ✨ Feature | ℹ️ Not a Bug | ▲ 84 | Onboarding Hub | 5m ago |
+| [Sample feedback 28: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_028) | 📈 Improvement | ⚪ New | ▲ 91 | Risk Calc | 3h ago |
+| [Sample feedback 29: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_029) | 🎉 Success | 🔍 Under Review | ▲ 98 | Portfolio Analyzer | 2 days ago |
+| [Sample feedback 30: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_030) | 💭 Other | 🟡 Planned | ▲ 6 | Onboarding Hub | Mar 12 |
+| [Sample feedback 31: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_031) | 🐛 Bug | 🔵 In Progress | ▲ 13 | Risk Calc | just now |
+| [Sample feedback 32: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_032) | ✨ Feature | ✅ Completed | ▲ 20 | Portfolio Analyzer | 5m ago |
+| [Sample feedback 33: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_033) | 📈 Improvement | 🛠️ Fixed | ▲ 27 | Onboarding Hub | 3h ago |
+| [Sample feedback 34: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_034) | 🎉 Success | 🚀 Shipped | ▲ 34 | Risk Calc | 2 days ago |
+| [Sample feedback 35: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_035) | 💭 Other | 🔴 Declined | ▲ 41 | Portfolio Analyzer | Mar 12 |
+| [Sample feedback 36: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_036) | 🐛 Bug | ℹ️ Not a Bug | ▲ 48 | Onboarding Hub | just now |
+| [Sample feedback 37: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_037) | ✨ Feature | ⚪ New | ▲ 55 | Risk Calc | 5m ago |
+| [Sample feedback 38: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_038) | 📈 Improvement | 🔍 Under Review | ▲ 62 | Portfolio Analyzer | 3h ago |
+| [Sample feedback 39: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_039) | 🎉 Success | 🟡 Planned | ▲ 69 | Onboarding Hub | 2 days ago |
+| [Sample feedback 40: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_040) | 💭 Other | 🔵 In Progress | ▲ 76 | Risk Calc | Mar 12 |
+| [Sample feedback 41: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_041) | 🐛 Bug | ✅ Completed | ▲ 83 | Portfolio Analyzer | just now |
+| [Sample feedback 42: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_042) | ✨ Feature | 🛠️ Fixed | ▲ 90 | Onboarding Hub | 5m ago |
+| [Sample feedback 43: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_043) | 📈 Improvement | 🚀 Shipped | ▲ 97 | Risk Calc | 3h ago |
+| [Sample feedback 44: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_044) | 🎉 Success | 🔴 Declined | ▲ 5 | Portfolio Analyzer | 2 days ago |
+| [Sample feedback 45: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_045) | 💭 Other | ℹ️ Not a Bug | ▲ 12 | Onboarding Hub | Mar 12 |
+| [Sample feedback 46: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_046) | 🐛 Bug | ⚪ New | ▲ 19 | Risk Calc | just now |
+| [Sample feedback 47: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_047) | ✨ Feature | 🔍 Under Review | ▲ 26 | Portfolio Analyzer | 5m ago |
+| [Sample feedback 48: refine onboarding hub workflow](https://pulse.example/feedback/fbk_l50_048) | 📈 Improvement | 🟡 Planned | ▲ 33 | Onboarding Hub | 3h ago |
+| [Sample feedback 49: refine risk calc workflow](https://pulse.example/feedback/fbk_l50_049) | 🎉 Success | 🔵 In Progress | ▲ 40 | Risk Calc | 2 days ago |
+| [Sample feedback 50: refine portfolio analyzer workflow](https://pulse.example/feedback/fbk_l50_050) | 💭 Other | ✅ Completed | ▲ 47 | Portfolio Analyzer | Mar 12 |"
+`;
+
+exports[`formatters > formatFeedbackList > renders all 5 types across cards 1`] = `
+"### [Type example: BUG](https://pulse.example/feedback/fbk_type_bug)
+⚪ New  ·  🐛 Bug  ·  ▲ 20
+**Risk Calc** · by Priya S. · 5m ago
+
+### [Type example: FEATURE](https://pulse.example/feedback/fbk_type_feature)
+⚪ New  ·  ✨ Feature  ·  ▲ 21
+**Risk Calc** · by Marcus T. · 5m ago
+
+### [Type example: IMPROVEMENT](https://pulse.example/feedback/fbk_type_improvement)
+⚪ New  ·  📈 Improvement  ·  ▲ 22
+**Risk Calc** · by Diego M. · 5m ago
+
+### [Type example: SUCCESS](https://pulse.example/feedback/fbk_type_success)
+⚪ New  ·  🎉 Success  ·  ▲ 23
+**Risk Calc** · by Alice K. · 5m ago
+
+### [Type example: OTHER](https://pulse.example/feedback/fbk_type_other)
+⚪ New  ·  💭 Other  ·  ▲ 24
+**Risk Calc** · by Owen R. · 5m ago"
+`;
+
+exports[`formatters > formatFeedbackList > renders all 9 statuses across cards 1`] = `
+"| Title | Type | Status | Votes | Platform | Last Activity |
+| --- | --- | --- | --- | --- | --- |
+| [Status example: NEW](https://pulse.example/feedback/fbk_status_new) | 💭 Other | ⚪ New | ▲ 10 | Risk Calc | 5m ago |
+| [Status example: UNDER_REVIEW](https://pulse.example/feedback/fbk_status_under_review) | 💭 Other | 🔍 Under Review | ▲ 11 | Risk Calc | 5m ago |
+| [Status example: PLANNED](https://pulse.example/feedback/fbk_status_planned) | 💭 Other | 🟡 Planned | ▲ 12 | Risk Calc | 5m ago |
+| [Status example: IN_PROGRESS](https://pulse.example/feedback/fbk_status_in_progress) | 💭 Other | 🔵 In Progress | ▲ 13 | Risk Calc | 5m ago |
+| [Status example: COMPLETED](https://pulse.example/feedback/fbk_status_completed) | 💭 Other | ✅ Completed | ▲ 14 | Risk Calc | 5m ago |
+| [Status example: FIXED](https://pulse.example/feedback/fbk_status_fixed) | 💭 Other | 🛠️ Fixed | ▲ 15 | Risk Calc | 5m ago |
+| [Status example: SHIPPED](https://pulse.example/feedback/fbk_status_shipped) | 💭 Other | 🚀 Shipped | ▲ 16 | Risk Calc | 5m ago |
+| [Status example: DECLINED](https://pulse.example/feedback/fbk_status_declined) | 💭 Other | 🔴 Declined | ▲ 17 | Risk Calc | 5m ago |
+| [Status example: NOT_A_BUG](https://pulse.example/feedback/fbk_status_not_a_bug) | 💭 Other | ℹ️ Not a Bug | ▲ 18 | Risk Calc | 5m ago |"
+`;
+
+exports[`formatters > formatFeedbackList > renders cards for 5 results (boundary) 1`] = `
+"### [Saved filters reset after browser refresh](https://pulse.example/feedback/fbk_l5_001)
+🟡 Planned  ·  🐛 Bug  ·  ▲ 28
+**Portfolio Analyzer** · by Marcus T. · 3h ago · 💬 4
+
+### [Bulk-edit risk weights across selected loans](https://pulse.example/feedback/fbk_l5_002)
+🔵 In Progress  ·  ✨ Feature  ·  ▲ 65
+**Risk Calc** · by Diego M. · 5m ago · 💬 12
+
+### [Onboarding tour saved 3 hours during last sprint review](https://pulse.example/feedback/fbk_l5_003)
+🚀 Shipped  ·  🎉 Success  ·  ▲ 19
+**Onboarding Hub** · by Priya S. · 2 days ago · 💬 1
+
+### [Export button alignment off by 2px on Safari](https://pulse.example/feedback/fbk_l5_004)
+🔍 Under Review  ·  📈 Improvement  ·  ▲ 4
+**Portfolio Analyzer** · by Alice K. · 1h ago
+
+### [Keyboard shortcut request: jump to search](https://pulse.example/feedback/fbk_l5_005)
+⚪ New  ·  ✨ Feature  ·  ▲ 11
+**Risk Calc** · by Owen R. · just now · 💬 2"
+`;
+
+exports[`formatters > formatFeedbackList > renders compact card for a single result 1`] = `
+"### [Single result example](https://pulse.example/feedback/fbk_solo01)
+⚪ New  ·  🐛 Bug  ·  ▲ 3
+**Risk Calc** · by Solo User · 5m ago · 💬 2"
+`;
+
+exports[`formatters > formatFeedbackList > renders friendly empty state for 0 results 1`] = `"No matching feedback yet. Try broadening the filters or check back soon."`;
+
+exports[`formatters > formatMyActivity > renders empty-state activity overview 1`] = `
+"# Your Pulse
+
+⚡ No points yet — submit feedback, vote, or comment to start earning.
+
+### Authored
+_You haven't filed any feedback yet._
+
+### Voted
+_No votes cast yet._
+
+### Watching
+_Not watching anything yet._
+
+### Commented
+_No comments yet._"
+`;
+
+exports[`formatters > formatMyActivity > renders full activity overview 1`] = `
+"# Your Pulse
+
+⚡ **1,240 points**  ·  🏆 Rank #7
+
+### Badges
+- 🎖️ \`first-feedback\` — earned Mar 12, 2024
+- 🎖️ \`ten-votes-cast\` — earned Mar 12
+- 🎖️ \`comment-streak-5\` — earned 5m ago
+
+### Authored
+- 🟡 Planned [Saved filters reset after browser refresh](https://pulse.example/feedback/fbk_l5_001) · ▲ 28 · 3h ago
+- 🔵 In Progress [Bulk-edit risk weights across selected loans](https://pulse.example/feedback/fbk_l5_002) · ▲ 65 · 5m ago
+
+### Voted
+- 🚀 Shipped [Onboarding tour saved 3 hours during last sprint review](https://pulse.example/feedback/fbk_l5_003) · ▲ 19 · 2 days ago
+- 🔍 Under Review [Export button alignment off by 2px on Safari](https://pulse.example/feedback/fbk_l5_004) · ▲ 4 · 1h ago
+
+### Watching
+- 🟡 Planned [Saved filters reset after browser refresh](https://pulse.example/feedback/fbk_l5_001) · ▲ 28 · 3h ago
+
+### Commented
+- 🔵 In Progress [Bulk-edit risk weights across selected loans](https://pulse.example/feedback/fbk_l5_002) · ▲ 65 · 5m ago
+- 🚀 Shipped [Onboarding tour saved 3 hours during last sprint review](https://pulse.example/feedback/fbk_l5_003) · ▲ 19 · 2 days ago"
+`;
+
+exports[`formatters > formatPlatformList > renders friendly empty state 1`] = `"No platforms registered yet."`;
+
+exports[`formatters > formatPlatformList > renders multi-platform list 1`] = `
+"### [Risk Calc](https://pulse.example/platforms/risk-calc)
+🟢 Operational  ·  **47** open  ·  184 total
+
+> Credit risk modeling and scenario stress testing.
+
+### [Portfolio Analyzer](https://pulse.example/platforms/portfolio-analyzer)
+🟡 Degraded  ·  **31** open  ·  92 total
+
+> Multi-asset portfolio attribution and drift detection.
+
+### [Onboarding Hub](https://pulse.example/platforms/onboarding-hub)
+🛠️ Maintenance  ·  **6** open  ·  23 total"
+`;
+
+exports[`formatters > formatPlatformList > renders single platform as card 1`] = `
+"### [Risk Calc](https://pulse.example/platforms/risk-calc)
+🟢 Operational  ·  **47** open  ·  184 total
+
+> Credit risk modeling and scenario stress testing."
+`;
+
+exports[`formatters > formatRoadmap > renders friendly empty roadmap state 1`] = `"🗺️ Roadmap is wide open. No releases planned yet — be the first to suggest one."`;
+
+exports[`formatters > formatRoadmap > renders multi-release roadmap with mixed item kinds 1`] = `
+"## May 2026 — Polish & Performance
+📣 Published  ·  🎯 May 30  ·  4 items
+
+- 💡 [Dashboard charts flicker on first load in dark mode](https://pulse.example/feedback/fbk_a1b2c3) — 🔵 In Progress
+- 💡 [Tooltip text wraps awkwardly on long metric names](https://pulse.example/feedback/fbk_q4w5e6) — 🔍 Under Review
+- 🧭 Migrate chart engine to virtualized renderer
+- 🐙 [Reduce bundle size below 220KB gzipped](https://github.com/example/pulse/issues/482)
+
+## June 2026 — Bulk Editing
+📝 Draft  ·  🎯 Jun 27  ·  2 items
+
+- 💡 [Bulk-edit risk weights across selected loans](https://pulse.example/feedback/fbk_l5_002) — 🟡 Planned
+- 🧭 Multi-row selection model with keyboard shortcuts
+
+## Q3 2026 — Exploration
+📝 Draft  ·  🎯 Date TBD  ·  0 items
+
+_No items committed to this release yet._"
+`;

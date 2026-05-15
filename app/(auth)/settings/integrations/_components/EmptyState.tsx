@@ -7,6 +7,10 @@ import { ArrowRight, KeyRound, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+type EmptyStateProps =
+  | { onGenerate: () => void; generateHref?: never }
+  | { onGenerate?: never; generateHref: string };
+
 const containerVariants = {
   hidden: {},
   visible: {
@@ -30,7 +34,7 @@ const itemVariants = {
   },
 };
 
-export function EmptyState({ generateHref }: { generateHref: string }) {
+export function EmptyState(props: EmptyStateProps) {
   return (
     <motion.div
       data-slot="integrations-empty"
@@ -78,11 +82,18 @@ export function EmptyState({ generateHref }: { generateHref: string }) {
           variants={itemVariants}
           className="flex flex-col items-center gap-2 pt-1"
         >
-          <Button asChild size="lg">
-            <Link href={generateHref}>
-              Generate Your First Token
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
+          <Button asChild={!!props.generateHref} size="lg" onClick={props.onGenerate} data-testid="integrations-empty-generate">
+            {props.generateHref ? (
+              <Link href={props.generateHref}>
+                Generate Your First Token
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            ) : (
+              <>
+                Generate Your First Token
+                <ArrowRight className="size-4" aria-hidden />
+              </>
+            )}
           </Button>
           <Link
             href="https://modelcontextprotocol.io/introduction"

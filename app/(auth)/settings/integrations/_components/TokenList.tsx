@@ -3,13 +3,18 @@ import { TokenCard, type SerializedToken } from "./TokenCard";
 
 export function TokenList({
   tokens,
+  onGenerate,
   generateHref,
 }: {
   tokens: SerializedToken[];
-  generateHref: string;
+  onGenerate?: () => void;
+  generateHref?: string;
 }) {
   if (tokens.length === 0) {
-    return <EmptyState generateHref={generateHref} />;
+    if (onGenerate) {
+      return <EmptyState onGenerate={onGenerate} />;
+    }
+    return <EmptyState generateHref={generateHref ?? "/settings/integrations"} />;
   }
 
   return (

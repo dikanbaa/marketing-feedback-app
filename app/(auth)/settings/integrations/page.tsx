@@ -1,12 +1,8 @@
-import Link from "next/link";
-import { Plus } from "lucide-react";
-
 import { requireSession } from "@/lib/authz";
 import * as tokenService from "@/lib/mcp/token-service";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 
-import { TokenList } from "./_components/TokenList";
+import { IntegrationsClient } from "./_components/IntegrationsClient";
 import type { SerializedToken } from "./_components/TokenCard";
 
 export const dynamic = "force-dynamic";
@@ -16,8 +12,6 @@ export const metadata = {
   description:
     "Connect Pulse to Claude Desktop, Cursor, or Claude Code with a Personal Access Token.",
 };
-
-const GENERATE_HREF = "/settings/integrations/new";
 
 export default async function IntegrationsPage() {
   const session = await requireSession();
@@ -46,19 +40,9 @@ export default async function IntegrationsPage() {
         titleClassName="text-3xl font-semibold tracking-tight"
         title={<span id="integrations-heading">Integrations</span>}
         description="Connect Pulse to your AI assistant via Personal Access Tokens."
-        actions={
-          tokens.length > 0 ? (
-            <Button asChild>
-              <Link href={GENERATE_HREF}>
-                <Plus className="size-4" aria-hidden />
-                Generate Token
-              </Link>
-            </Button>
-          ) : null
-        }
       />
 
-      <TokenList tokens={serialized} generateHref={GENERATE_HREF} />
+      <IntegrationsClient tokens={serialized} />
     </section>
   );
 }

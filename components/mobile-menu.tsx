@@ -7,15 +7,18 @@ import { useSession } from "next-auth/react";
 import {
   BarChart3,
   Home,
+  KeyRound,
   Layers,
   LogIn,
   LogOut,
   Map,
   MessageSquare,
+  ShieldCheck,
   Trophy,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isMcpNew } from "@/lib/mcp/launch";
 
 /* ------------------------------------------------------------------ */
 /* Context                                                             */
@@ -49,7 +52,14 @@ const adminMenuItems = [
   { href: "/admin/platforms", label: "Platforms", icon: Layers },
   { href: "/admin/stats", label: "Engagement", icon: BarChart3 },
   { href: "/admin/roadmap", label: "Roadmap", icon: Map },
+  { href: "/admin/mcp-audit", label: "MCP Audit", icon: ShieldCheck },
 ];
+
+const integrationsNavItem = {
+  href: "/settings/integrations",
+  label: "Integrations",
+  icon: KeyRound,
+};
 
 /* ------------------------------------------------------------------ */
 /* MobileMenuShell                                                     */
@@ -212,6 +222,25 @@ function MobileMenuSidebar() {
               >
                 <userNavItem.icon className="h-5 w-5" />
                 {userNavItem.label}
+              </Link>
+            </li>
+          ) : null}
+
+          {session?.user ? (
+            <li className={itemCls} style={delay(idx++)}>
+              <Link
+                href={integrationsNavItem.href}
+                onClick={() => handleNav(integrationsNavItem.href)}
+                tabIndex={isOpen ? 0 : -1}
+                className={linkCls(isActive(integrationsNavItem.href))}
+              >
+                <integrationsNavItem.icon className="h-5 w-5" />
+                <span className="flex-1">{integrationsNavItem.label}</span>
+                {isMcpNew() ? (
+                  <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                    New
+                  </span>
+                ) : null}
               </Link>
             </li>
           ) : null}

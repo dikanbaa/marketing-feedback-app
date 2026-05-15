@@ -47,6 +47,16 @@ Pulse is an internal feedback platform for collecting, organizing, and prioritiz
 - Okta OIDC integration for single sign-on
 - JWT-based sessions with automatic token refresh
 
+## MCP Integration
+
+Pulse exposes a [Model Context Protocol](https://modelcontextprotocol.io) server so AI assistants (Claude Desktop, Cursor, Claude Code) can search feedback, vote, comment, file new items, and watch threads on your behalf.
+
+Authentication is by personal access token, scoped (`feedback:read`, `feedback:write`, `feedback:admin`), short-lived (30-day default, 90-day max), and individually revocable. Every call writes one audit row with truncated IP, no payload bodies, no PII. Per-token rate limits (60/min sustained, 120/min burst) and a per-user ceiling (200/min) keep things polite.
+
+- Mint and manage tokens at **`/settings/integrations`**.
+- Full setup guide, tool catalog, and FAQ: [`docs/MCP.md`](docs/MCP.md).
+- Admin audit viewer at **`/admin/mcp-audit`** with filters, charts, and CSV export.
+
 ## Tech Stack
 
 - **Framework**: Next.js 16.1 with App Router

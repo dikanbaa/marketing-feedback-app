@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSession } from "next-auth/react";
-import { BarChart3, ChevronDown, Layers, LogOut, Map, Menu, RotateCcw } from "lucide-react";
+import { BarChart3, ChevronDown, KeyRound, Layers, LogOut, Map, Menu, RotateCcw, ShieldCheck } from "lucide-react";
 import darkLogo from "@/public/mdy_logo_rgb_white.png";
 import lightLogo from "@/public/mdy_logo_rgb_black.png";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { isMcpNew } from "@/lib/mcp/launch";
 import { useAppDispatch } from "@/lib/store/hooks";
 import { loadUnreadCount } from "@/lib/store/slices/notifications-slice";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -38,6 +39,7 @@ const adminMenuItems = [
   { href: "/admin/stats", label: "Engagement", icon: BarChart3 },
   { href: "/admin/roadmap", label: "Roadmap", icon: Map },
   { href: "/admin/reopen-requests", label: "Reopen Requests", icon: RotateCcw },
+  { href: "/admin/mcp-audit", label: "MCP Audit", icon: ShieldCheck },
 ];
 
 export function SiteHeader() {
@@ -218,6 +220,17 @@ export function SiteHeader() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild className="cursor-pointer">
+                    <Link href="/settings/integrations">
+                      <KeyRound className="h-4 w-4 text-muted-foreground" />
+                      <span className="flex-1">Integrations</span>
+                      {isMcpNew() ? (
+                        <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                          New
+                        </span>
+                      ) : null}
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild className="cursor-pointer">
                     <Link href="/logout">
                       <LogOut className="h-4 w-4 text-muted-foreground" />

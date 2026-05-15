@@ -8,9 +8,9 @@ import type { SerializedToken } from "./_components/TokenCard";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Integrations · Pulse",
+  title: "Integrations · Feedback Center",
   description:
-    "Connect Pulse to Claude Desktop, Cursor, or Claude Code with a Personal Access Token.",
+    "Connect Feedback Center to Claude Desktop, Cursor, or Claude Code with a Personal Access Token.",
 };
 
 export default async function IntegrationsPage() {
@@ -24,7 +24,7 @@ export default async function IntegrationsPage() {
     prefix: t.prefix,
     last4: t.last4,
     scopes: t.scopes,
-    expiresAtIso: t.expiresAt.toISOString(),
+    expiresAtIso: t.expiresAt ? t.expiresAt.toISOString() : null,
     lastUsedAtIso: t.lastUsedAt ? t.lastUsedAt.toISOString() : null,
     createdAtIso: t.createdAt.toISOString(),
     revokedAtIso: t.revokedAt ? t.revokedAt.toISOString() : null,
@@ -40,7 +40,7 @@ export default async function IntegrationsPage() {
         size="lg"
         titleClassName="text-3xl font-semibold tracking-tight"
         title={<span id="integrations-heading">Integrations</span>}
-        description="Connect Pulse to your AI assistant via Personal Access Tokens."
+        description="Connect Feedback Center to your AI assistant via Personal Access Tokens."
       />
 
       <IntegrationsClient tokens={serialized} baseUrl={baseUrl} />

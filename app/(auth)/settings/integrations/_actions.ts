@@ -22,20 +22,24 @@ import * as tokenService from "@/lib/mcp/token-service";
 import { mintToken, type TokenSummary } from "@/lib/mcp/token-service";
 import { SCOPES, type Scope } from "@/lib/mcp/scopes";
 
-const EXPIRY_DAYS_OPTIONS = [7, 30, 60, 90] as const;
+const EXPIRY_DAYS_OPTIONS = [30, 60, 90] as const;
+const NEVER_EXPIRES = "never" as const;
 const DAY_MS = 86_400_000;
 
 const mintSchema = z
   .object({
     name: z.string().min(1).max(64),
     scopes: z.array(z.enum(SCOPES)).min(1),
-    expiresInDays: z
-      .number()
-      .int()
-      .refine(
-        (v) => (EXPIRY_DAYS_OPTIONS as readonly number[]).includes(v),
-        "expiresInDays must be 7, 30, 60, or 90"
-      ),
+    expiresInDays: z.union([
+      z
+        .number()
+        .int()
+        .refine(
+          (v) => (EXPIRY_DAYS_OPTIONS as readonly number[]).includes(v),
+          "expiresInDays must be 30, 60, 90, or 'never'"
+        ),
+      z.literal(NEVER_EXPIRES),
+    ]),
   })
   .strict();
 
@@ -45,7 +49,7 @@ export type SerializedMintedToken = {
   prefix: string;
   last4: string;
   scopes: Scope[];
-  expiresAtIso: string;
+  expiresAtIso: string | null;
   createdAtIso: string;
 };
 
@@ -65,7 +69,7 @@ function serialize(token: TokenSummary): SerializedMintedToken {
     prefix: token.prefix,
     last4: token.last4,
     scopes: token.scopes,
-    expiresAtIso: token.expiresAt.toISOString(),
+    expiresAtIso: token.expiresAt ? token.expiresAt.toISOString() : null,
     createdAtIso: token.createdAt.toISOString(),
   };
 }
@@ -73,7 +77,7 @@ function serialize(token: TokenSummary): SerializedMintedToken {
 export async function mintTokenAction(input: {
   name: string;
   scopes: Scope[];
-  expiresInDays: number;
+  expiresInDays: number | "never";
 }): Promise<MintTokenActionResult> {
   const session = await requireSession();
   if (!session?.user?.id) {
@@ -85,14 +89,17 @@ export async function mintTokenAction(input: {
     return { success: false, error: "invalid_input" };
   }
 
-  const expiresAt = new Date(Date.now() + parsed.data.expiresInDays * DAY_MS);
+  const expiresAtIso =
+    parsed.data.expiresInDays === NEVER_EXPIRES
+      ? null
+      : new Date(Date.now() + parsed.data.expiresInDays * DAY_MS).toISOString();
 
   try {
     const result = await mintToken({
       userId: session.user.id,
       name: parsed.data.name,
       scopes: parsed.data.scopes as Scope[],
-      expiresAtIso: expiresAt.toISOString(),
+      expiresAtIso,
     });
 
     revalidatePath("/settings/integrations");

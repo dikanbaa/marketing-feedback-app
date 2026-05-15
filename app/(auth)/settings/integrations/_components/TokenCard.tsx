@@ -19,7 +19,7 @@ export type SerializedToken = {
   prefix: string;
   last4: string;
   scopes: Scope[];
-  expiresAtIso: string;
+  expiresAtIso: string | null;
   lastUsedAtIso: string | null;
   createdAtIso: string;
   revokedAtIso: string | null;
@@ -70,11 +70,14 @@ function formatPastFromFuture(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
-function formatExpiry(iso: string, revokedAtIso: string | null): {
+function formatExpiry(iso: string | null, revokedAtIso: string | null): {
   label: string;
   isWarn: boolean;
   isExpired: boolean;
 } {
+  if (iso === null) {
+    return { label: "Never expires", isWarn: false, isExpired: false };
+  }
   const expiresMs = new Date(iso).getTime();
   const diffMs = expiresMs - Date.now();
   const diffDays = Math.ceil(diffMs / DAY_MS);

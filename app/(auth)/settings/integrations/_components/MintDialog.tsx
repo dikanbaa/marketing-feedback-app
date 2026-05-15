@@ -35,13 +35,13 @@ import {
 import { ClientConfigStep } from "./ClientConfigStep";
 
 const EXPIRY_OPTIONS = [
-  { days: 7, label: "7 days", subtitle: "Short trial" },
-  { days: 30, label: "30 days", subtitle: "Recommended" },
-  { days: 60, label: "60 days", subtitle: "Extended" },
-  { days: 90, label: "90 days", subtitle: "Maximum" },
+  { value: 30, label: "30 days", subtitle: "Recommended" },
+  { value: 60, label: "60 days", subtitle: "Extended" },
+  { value: 90, label: "90 days", subtitle: "Maximum" },
+  { value: "never", label: "No expiry", subtitle: "Revoke to invalidate" },
 ] as const;
 
-type ExpiryDays = (typeof EXPIRY_OPTIONS)[number]["days"];
+type ExpiryValue = (typeof EXPIRY_OPTIONS)[number]["value"];
 
 const READ_ENFORCEMENT_MS = 3000;
 const COPY_FEEDBACK_MS = 1800;
@@ -88,7 +88,7 @@ export function MintDialog({
     "feedback:read",
     "feedback:write",
   ]);
-  const [expiresInDays, setExpiresInDays] = React.useState<ExpiryDays>(30);
+  const [expiresInDays, setExpiresInDays] = React.useState<ExpiryValue>(30);
   const [submitting, setSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [mintedToken, setMintedToken] =
@@ -180,7 +180,7 @@ export function MintDialog({
       <Dialog open={open && !confirmClose} onOpenChange={handleOpenChange}>
         <DialogContent
           className={cn(
-            "overflow-hidden p-0 sm:max-w-2xl",
+            "flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-2xl",
             step === 2 && "sm:max-w-2xl"
           )}
           showCloseButton={step !== 2}
@@ -204,9 +204,9 @@ export function MintDialog({
             )}
           />
 
-          <StepIndicator step={step} />
+          <StepIndicator step={step} showCloseButton={step !== 2} />
 
-          <div className="relative px-6 pb-6 pt-2 sm:px-8 sm:pb-8">
+          <div className="relative flex-1 overflow-y-auto px-6 pb-6 pt-2 sm:px-8 sm:pb-8">
             <AnimatePresence mode="wait" initial={false}>
               {step === 1 && (
                 <motion.div
@@ -311,11 +311,20 @@ export function MintDialog({
   );
 }
 
-function StepIndicator({ step }: { step: Step }) {
+function StepIndicator({
+  step,
+  showCloseButton,
+}: {
+  step: Step;
+  showCloseButton: boolean;
+}) {
   return (
     <div
       data-slot="mint-step-indicator"
-      className="flex items-center gap-2 border-b border-border/60 px-6 py-3 sm:px-8"
+      className={cn(
+        "flex items-center gap-2 border-b border-border/60 px-6 py-3 sm:px-8",
+        showCloseButton && "pr-12 sm:pr-14"
+      )}
     >
       {[1, 2, 3].map((n) => {
         const active = step === n;
@@ -365,8 +374,8 @@ function Step1Form({
   setName: (v: string) => void;
   scopes: Scope[];
   toggleScope: (s: Scope) => void;
-  expiresInDays: ExpiryDays;
-  setExpiresInDays: (d: ExpiryDays) => void;
+  expiresInDays: ExpiryValue;
+  setExpiresInDays: (d: ExpiryValue) => void;
   submitting: boolean;
   submitError: string | null;
   canSubmit: boolean;
@@ -460,15 +469,15 @@ function Step1Form({
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium">Expiry</legend>
         <p className="text-xs text-muted-foreground">
-          We cap tokens at 90 days — short-lived secrets keep you safer.
+          Pick a window or choose <span className="font-medium text-foreground">No expiry</span> for long-lived integrations — you&rsquo;ll need to revoke manually.
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {EXPIRY_OPTIONS.map((opt) => {
-            const active = expiresInDays === opt.days;
+            const active = expiresInDays === opt.value;
             return (
               <label
-                key={opt.days}
-                htmlFor={`expiry-${opt.days}`}
+                key={opt.value}
+                htmlFor={`expiry-${opt.value}`}
                 className={cn(
                   "relative cursor-pointer rounded-xl border p-3 text-center transition-all",
                   active
@@ -477,14 +486,14 @@ function Step1Form({
                 )}
               >
                 <input
-                  id={`expiry-${opt.days}`}
-                  data-testid={`mint-expiry-${opt.days}`}
+                  id={`expiry-${opt.value}`}
+                  data-testid={`mint-expiry-${opt.value}`}
                   type="radio"
                   name="expiry"
                   className="sr-only"
-                  value={opt.days}
+                  value={String(opt.value)}
                   checked={active}
-                  onChange={() => setExpiresInDays(opt.days)}
+                  onChange={() => setExpiresInDays(opt.value)}
                   disabled={submitting}
                 />
                 <div className="text-sm font-semibold">{opt.label}</div>
@@ -585,7 +594,7 @@ function Step2Reveal({
     }
   };
 
-  const expiry = new Date(token.expiresAtIso);
+  const expiry = token.expiresAtIso ? new Date(token.expiresAtIso) : null;
 
   return (
     <div className="space-y-5" data-testid="mint-step-2">
@@ -696,12 +705,17 @@ function Step2Reveal({
           <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
             Expires
           </div>
-          <div className="text-sm font-medium" title={expiry.toISOString()}>
-            {expiry.toLocaleDateString(undefined, {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}
+          <div
+            className="text-sm font-medium"
+            title={expiry ? expiry.toISOString() : "This token does not expire"}
+          >
+            {expiry
+              ? expiry.toLocaleDateString(undefined, {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })
+              : "Never"}
           </div>
         </div>
       </div>
@@ -746,9 +760,7 @@ function humanizeError(code: string): string {
     case "token_expiry_too_short":
       return "Pick an expiry that&rsquo;s at least a day away.";
     case "token_expiry_exceeds_cap":
-      return "Tokens are capped at 90 days — pick a shorter window.";
-    case "token_expiry_required":
-      return "An expiry is required.";
+      return "Tokens are capped at 90 days — pick a shorter window or No expiry.";
     default:
       return "Something went wrong while minting. Please try again.";
   }

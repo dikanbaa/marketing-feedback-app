@@ -121,7 +121,7 @@ export async function resolvePersonalAccessToken(
     where: {
       prefix,
       revokedAt: null,
-      expiresAt: { gt: new Date() },
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
     },
     include: { user: true },
   });

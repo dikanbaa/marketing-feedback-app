@@ -11,7 +11,7 @@ type StoredToken = {
   lastUsedAt: Date | null;
   lastUsedIp: string | null;
   lastUsedUserAgent: string | null;
-  expiresAt: Date;
+  expiresAt: Date | null;
   revokedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -180,15 +180,15 @@ describe("mintToken — round-trip and shape", () => {
 });
 
 describe("mintToken — expiry validation", () => {
-  it("rejects null expiresAtIso with token_expiry_required", async () => {
-    await expect(
-      mintToken({
-        userId: "user-A",
-        name: "no-expiry",
-        scopes: ["feedback:read"],
-        expiresAtIso: null,
-      }),
-    ).rejects.toThrow("token_expiry_required");
+  it("mints a non-expiring token when expiresAtIso is null", async () => {
+    const minted = await mintToken({
+      userId: "user-A",
+      name: "no-expiry",
+      scopes: ["feedback:read"],
+      expiresAtIso: null,
+    });
+    expect(minted.token.expiresAt).toBeNull();
+    expect(minted.fullToken).toMatch(/^pulse_pat_/);
   });
 
   it("rejects expiry 91 days in the future with token_expiry_exceeds_cap", async () => {
@@ -447,7 +447,7 @@ describe("getTokenAuditPeek — cross-user defense", () => {
       id: "log-1",
       tokenId: minted.token.id,
       userId: "user-A",
-      toolName: "pulse_search_feedback",
+      toolName: "feedback_center_search_feedback",
       scope: "feedback:read",
       outcome: "ALLOWED",
       errorCode: null,
@@ -462,7 +462,7 @@ describe("getTokenAuditPeek — cross-user defense", () => {
       tokenId: minted.token.id,
     });
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.toolName).toBe("pulse_search_feedback");
+    expect(rows[0]?.toolName).toBe("feedback_center_search_feedback");
   });
 
   it("returns empty when querying another user's tokenId", async () => {
@@ -477,7 +477,7 @@ describe("getTokenAuditPeek — cross-user defense", () => {
       id: "log-b",
       tokenId: bToken.token.id,
       userId: "user-B",
-      toolName: "pulse_search_feedback",
+      toolName: "feedback_center_search_feedback",
       scope: "feedback:read",
       outcome: "ALLOWED",
       errorCode: null,
@@ -507,7 +507,7 @@ describe("getTokenAuditPeek — cross-user defense", () => {
         id: `log-${i}`,
         tokenId: minted.token.id,
         userId: "user-A",
-        toolName: "pulse_search_feedback",
+        toolName: "feedback_center_search_feedback",
         scope: "feedback:read",
         outcome: "ALLOWED",
         errorCode: null,

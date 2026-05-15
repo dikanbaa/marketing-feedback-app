@@ -2,7 +2,8 @@
  * Personal Access Token (PAT) service — user-facing mint/list/revoke surface.
  *
  * Hard contract:
- * - Hard expiry cap: 90 days (no never-expire tokens).
+ * - Expiry cap when set: 90 days. `expiresAtIso: null` mints a non-expiring
+ *   token; revocation is the only way to invalidate it.
  * - Cross-user isolation: every read/mutation filters by `userId` in the
  *   WHERE clause; one user can never touch another user's tokens.
  * - `tokenHash` is NEVER included in any returned shape — `toSummary` is a
@@ -24,7 +25,7 @@ export type TokenSummary = {
   prefix: string;
   last4: string;
   scopes: Scope[];
-  expiresAt: Date;
+  expiresAt: Date | null;
   lastUsedAt: Date | null;
   createdAt: Date;
   revokedAt: Date | null;
@@ -34,7 +35,7 @@ export type MintTokenInput = {
   userId: string;
   name: string;
   scopes: Scope[];
-  expiresAtIso: string | null; // ISO date string; null is REJECTED
+  expiresAtIso: string | null;
 };
 
 export type MintedToken = {
@@ -57,7 +58,7 @@ const mintInputSchema = z.object({
   userId: z.string().min(1),
   name: z.string().min(TOKEN_NAME_MIN).max(TOKEN_NAME_MAX),
   scopes: z.array(z.enum(SCOPES)).min(1),
-  expiresAtIso: z.string().datetime(),
+  expiresAtIso: z.string().datetime().nullable(),
 });
 
 /**
@@ -86,21 +87,17 @@ function tokenEnv(): "live" | "test" {
 /**
  * Mint a new PAT for `input.userId`.
  *
- * Validates name (1-64), scopes (subset of SCOPES, non-empty), and expiry
- * (must be ≥ 1 day and ≤ 90 days from now). Returns the full token for
- * one-time reveal. Caller is responsible for never re-displaying.
+ * Validates name (1-64), scopes (subset of SCOPES, non-empty), and expiry.
+ * When `expiresAtIso` is set it must be ≥ 1 day and ≤ 90 days from now.
+ * When `expiresAtIso` is `null` the token never expires and can only be
+ * invalidated by revocation. Returns the full token for one-time reveal.
  *
  * Throws:
- * - `Error("token_expiry_required")` when `expiresAtIso` is null
  * - `Error("token_expiry_too_short")` when expiry < now + 1 day
  * - `Error("token_expiry_exceeds_cap")` when expiry > now + 90 days
  * - Zod validation errors for malformed inputs
  */
 export async function mintToken(input: MintTokenInput): Promise<MintedToken> {
-  if (input.expiresAtIso === null) {
-    throw new Error("token_expiry_required");
-  }
-
   const parsed = mintInputSchema.parse({
     userId: input.userId,
     name: input.name,
@@ -108,14 +105,17 @@ export async function mintToken(input: MintTokenInput): Promise<MintedToken> {
     expiresAtIso: input.expiresAtIso,
   });
 
-  const expiresAt = new Date(parsed.expiresAtIso);
-  const now = Date.now();
+  let expiresAt: Date | null = null;
+  if (parsed.expiresAtIso !== null) {
+    expiresAt = new Date(parsed.expiresAtIso);
+    const now = Date.now();
 
-  if (expiresAt.getTime() <= now + TOKEN_EXPIRY_MIN_DAYS * DAY_MS) {
-    throw new Error("token_expiry_too_short");
-  }
-  if (expiresAt.getTime() > now + TOKEN_EXPIRY_MAX_DAYS * DAY_MS) {
-    throw new Error("token_expiry_exceeds_cap");
+    if (expiresAt.getTime() <= now + TOKEN_EXPIRY_MIN_DAYS * DAY_MS) {
+      throw new Error("token_expiry_too_short");
+    }
+    if (expiresAt.getTime() > now + TOKEN_EXPIRY_MAX_DAYS * DAY_MS) {
+      throw new Error("token_expiry_exceeds_cap");
+    }
   }
 
   const generated = generateToken(tokenEnv());

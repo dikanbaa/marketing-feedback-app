@@ -23,7 +23,7 @@ type StoredToken = {
   lastUsedAt: Date | null;
   lastUsedIp: string | null;
   lastUsedUserAgent: string | null;
-  expiresAt: Date;
+  expiresAt: Date | null;
   revokedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -44,13 +44,35 @@ vi.mock("@/lib/db", () => ({
             prefix?: string;
             revokedAt?: null;
             expiresAt?: { gt?: Date };
+            OR?: Array<
+              | { expiresAt: null }
+              | { expiresAt: { gt: Date } }
+            >;
           };
           include?: { user?: boolean };
         }) => {
           for (const tok of tokenStore.values()) {
             if (where.prefix !== undefined && tok.prefix !== where.prefix) continue;
             if (where.revokedAt === null && tok.revokedAt !== null) continue;
-            if (where.expiresAt?.gt && tok.expiresAt <= where.expiresAt.gt) continue;
+            if (where.expiresAt?.gt) {
+              if (tok.expiresAt === null) continue;
+              if (tok.expiresAt <= where.expiresAt.gt) continue;
+            }
+            if (where.OR) {
+              const matches = where.OR.some((clause) => {
+                if ("expiresAt" in clause) {
+                  if (clause.expiresAt === null) return tok.expiresAt === null;
+                  if (clause.expiresAt && "gt" in clause.expiresAt) {
+                    return (
+                      tok.expiresAt !== null &&
+                      tok.expiresAt > clause.expiresAt.gt
+                    );
+                  }
+                }
+                return false;
+              });
+              if (!matches) continue;
+            }
 
             if (include?.user) {
               const user = userStore.get(tok.userId) ?? null;

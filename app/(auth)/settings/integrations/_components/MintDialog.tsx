@@ -32,6 +32,7 @@ import {
   mintTokenAction,
   type SerializedMintedToken,
 } from "../_actions";
+import { ClientConfigStep } from "./ClientConfigStep";
 
 const EXPIRY_OPTIONS = [
   { days: 7, label: "7 days", subtitle: "Short trial" },
@@ -255,10 +256,10 @@ export function MintDialog({
                   animate="center"
                   exit="exit"
                 >
-                  <Step3Snippets
-                    token={mintedToken}
+                  <ClientConfigStep
                     fullToken={fullToken}
                     baseUrl={baseUrl}
+                    tokenName={mintedToken.name}
                     onDone={() => {
                       onOpenChange(false);
                       setTimeout(resetAll, 200);
@@ -730,55 +731,6 @@ function Step2Reveal({
           ) : (
             <>Continue ({secondsLeft})</>
           )}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function Step3Snippets({
-  token,
-  fullToken,
-  baseUrl,
-  onDone,
-}: {
-  token: SerializedMintedToken;
-  fullToken: string;
-  baseUrl: string;
-  onDone: () => void;
-}) {
-  return (
-    <div className="space-y-5" data-testid="mint-step-3">
-      <DialogHeader className="space-y-2 text-left">
-        <div className="flex size-11 items-center justify-center rounded-xl border border-border/70 bg-primary/10">
-          <Sparkles className="size-5 text-primary" aria-hidden />
-        </div>
-        <DialogTitle className="text-2xl font-semibold tracking-tight">
-          Connect your assistant
-        </DialogTitle>
-        <DialogDescription>
-          Drop these snippets into your AI client&rsquo;s config to start using
-          Pulse from natural language.
-        </DialogDescription>
-      </DialogHeader>
-
-      <div
-        data-testid="mint-snippets-placeholder"
-        data-token-name={token.name}
-        data-token-prefix={token.prefix}
-        data-base-url={baseUrl}
-        data-has-full-token={fullToken.length > 0 ? "yes" : "no"}
-        className="rounded-xl border border-dashed border-border/70 bg-muted/30 p-6 text-center"
-      >
-        <p className="text-sm font-medium">Client config snippets</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Claude Desktop · Cursor · Claude Code — landing in T28.
-        </p>
-      </div>
-
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" onClick={onDone} data-testid="mint-done-button">
-          Done
         </Button>
       </div>
     </div>

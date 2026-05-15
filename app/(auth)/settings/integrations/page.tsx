@@ -16,6 +16,7 @@ export const metadata = {
 export default async function IntegrationsPage() {
   const session = await requireSession();
   const tokens = await tokenService.listTokens(session.user.id);
+  const baseUrl = process.env.NEXTAUTH_URL ?? "";
 
   const serialized: SerializedToken[] = tokens.map((t) => ({
     id: t.id,
@@ -42,7 +43,7 @@ export default async function IntegrationsPage() {
         description="Connect Pulse to your AI assistant via Personal Access Tokens."
       />
 
-      <IntegrationsClient tokens={serialized} />
+      <IntegrationsClient tokens={serialized} baseUrl={baseUrl} />
     </section>
   );
 }

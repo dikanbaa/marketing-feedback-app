@@ -19,7 +19,6 @@ import * as React from "react";
 import { motion } from "motion/react";
 import {
   AlertCircle,
-  ArrowRight,
   CheckCircle2,
   ChevronDown,
   Copy,
@@ -35,6 +34,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
+import { SetupGuide } from "./SetupGuide";
+
 const COPY_FEEDBACK_MS = 1800;
 const EXPECTED_TOOL_COUNT = 14;
 
@@ -45,7 +46,6 @@ type ClientMeta = {
   label: string;
   blurb: string;
   pathHints: { os: string; path: string }[];
-  docsAnchor: string;
 };
 
 const CLIENTS: ClientMeta[] = [
@@ -64,7 +64,6 @@ const CLIENTS: ClientMeta[] = [
         path: "%APPDATA%\\Claude\\claude_desktop_config.json",
       },
     ],
-    docsAnchor: "/docs/MCP.md#claude-desktop",
   },
   {
     id: "cursor",
@@ -75,7 +74,6 @@ const CLIENTS: ClientMeta[] = [
       { os: "In-app", path: "Settings → Cursor Settings → MCP → Add HTTP server" },
       { os: "File", path: "~/.cursor/mcp.json" },
     ],
-    docsAnchor: "/docs/MCP.md#cursor",
   },
   {
     id: "claude-code",
@@ -86,7 +84,6 @@ const CLIENTS: ClientMeta[] = [
       { os: "CLI", path: "Run the `claude mcp add` command shown below" },
       { os: "Per-project", path: ".mcp.json (in your project root)" },
     ],
-    docsAnchor: "/docs/MCP.md#claude-code",
   },
 ];
 
@@ -276,66 +273,65 @@ export function ClientConfigStep({
 
         {CLIENTS.map((c) => (
           <TabsContent key={c.id} value={c.id} className="space-y-4">
-            <p className="text-sm text-muted-foreground">{c.blurb}</p>
-
-            <div className="rounded-xl border border-border/70 bg-muted/30 p-3 text-xs">
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Where this goes
-              </p>
-              <ul className="space-y-1">
-                {c.pathHints.map((hint) => (
-                  <li
-                    key={hint.os}
-                    className="flex items-start gap-2 font-mono text-[11px] leading-relaxed"
-                  >
-                    <span className="shrink-0 rounded-md border border-border/60 bg-background px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
-                      {hint.os}
-                    </span>
-                    <code className="select-all text-foreground/90">
-                      {hint.path}
-                    </code>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {buildSnippets(c.id, baseUrl, fullToken).map((snippet, idx) => (
-              <SnippetBlock
-                key={`${c.id}-${idx}`}
-                clientId={c.id}
-                snippet={snippet}
-                index={idx}
+            {c.id === "claude-desktop" ? (
+              <SetupGuide
+                variant="mint"
+                baseUrl={baseUrl}
+                fullToken={fullToken}
+                tokenName={tokenName}
               />
-            ))}
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">{c.blurb}</p>
 
-            <details className="group rounded-xl border border-border/60 bg-background/40">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/40 group-open:rounded-b-none group-open:border-b group-open:border-border/60 group-open:text-foreground">
-                <span className="flex items-center gap-2">
-                  <ExternalLink className="size-3.5" aria-hidden />
-                  How to install — full walkthrough
-                </span>
-                <ChevronDown
-                  className="size-3.5 transition-transform group-open:rotate-180"
-                  aria-hidden
-                />
-              </summary>
-              <div className="space-y-2 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-                {c.id === "claude-desktop" && (
-                  <ClaudeDesktopWalkthrough />
-                )}
-                {c.id === "cursor" && <CursorWalkthrough />}
-                {c.id === "claude-code" && <ClaudeCodeWalkthrough />}
-                <a
-                  href={c.docsAnchor}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
-                >
-                  Read the full docs
-                  <ArrowRight className="size-3" aria-hidden />
-                </a>
-              </div>
-            </details>
+                <div className="rounded-xl border border-border/70 bg-muted/30 p-3 text-xs">
+                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Where this goes
+                  </p>
+                  <ul className="space-y-1">
+                    {c.pathHints.map((hint) => (
+                      <li
+                        key={hint.os}
+                        className="flex items-start gap-2 font-mono text-[11px] leading-relaxed"
+                      >
+                        <span className="shrink-0 rounded-md border border-border/60 bg-background px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
+                          {hint.os}
+                        </span>
+                        <code className="select-all text-foreground/90">
+                          {hint.path}
+                        </code>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {buildSnippets(c.id, baseUrl, fullToken).map((snippet, idx) => (
+                  <SnippetBlock
+                    key={`${c.id}-${idx}`}
+                    clientId={c.id}
+                    snippet={snippet}
+                    index={idx}
+                  />
+                ))}
+
+                <details className="group rounded-xl border border-border/60 bg-background/40">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/40 group-open:rounded-b-none group-open:border-b group-open:border-border/60 group-open:text-foreground">
+                    <span className="flex items-center gap-2">
+                      <ExternalLink className="size-3.5" aria-hidden />
+                      How to install — full walkthrough
+                    </span>
+                    <ChevronDown
+                      className="size-3.5 transition-transform group-open:rotate-180"
+                      aria-hidden
+                    />
+                  </summary>
+                  <div className="space-y-2 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+                    {c.id === "cursor" && <CursorWalkthrough />}
+                    {c.id === "claude-code" && <ClaudeCodeWalkthrough />}
+                  </div>
+                </details>
+              </>
+            )}
           </TabsContent>
         ))}
       </Tabs>
@@ -523,18 +519,6 @@ function ConnectionStatusBanner({ state }: { state: ConnectionState }) {
       <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       {state.message}
     </motion.p>
-  );
-}
-
-function ClaudeDesktopWalkthrough() {
-  return (
-    <ol className="list-decimal space-y-1 pl-4">
-      <li>Open Claude Desktop.</li>
-      <li>Go to <strong>Settings → Developer → Edit Config</strong>.</li>
-      <li>Paste the JSON above into <code>claude_desktop_config.json</code>.</li>
-      <li>Save, then <strong>fully quit and reopen</strong> Claude Desktop.</li>
-      <li>Pulse appears under the tools menu (the wrench icon).</li>
-    </ol>
   );
 }
 

@@ -19,7 +19,9 @@ import {
 } from "@/lib/mcp/audit";
 import { ALL_CODES, type McpErrorCode } from "@/lib/mcp/errors";
 
-const createMock = vi.mocked(prisma.mcpAuditLog.create);
+const createMock = vi.mocked(prisma.mcpAuditLog.create) as unknown as ReturnType<
+  typeof vi.fn
+>;
 
 const VALID_OUTCOMES = new Set([
   "SUCCESS",
@@ -34,8 +36,7 @@ const TOKEN_LIKE_RE = /pulse_pat_(live|test)_[0-9a-zA-Z]{32}_[0-9a-zA-Z]{4}/;
 
 beforeEach(() => {
   createMock.mockReset();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  createMock.mockResolvedValue({} as any);
+  createMock.mockResolvedValue({});
 });
 
 describe("truncateIp", () => {

@@ -3,17 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { NotificationType } from "@prisma/client";
 
-import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/authz";
+import {
+  createFeedbackCore,
+  CreateFeedbackCoreError,
+} from "@/lib/feedback/create-core";
 import { feedbackTypeSchema } from "@/lib/feedback/types";
-import { parseMentionIds, processScreenshots, processAttachments } from "@/lib/feedback/uploads";
-import { watchFeedback } from "@/lib/feedback/watchers";
+import {
+  parseMentionIds,
+  processAttachments,
+  processScreenshots,
+} from "@/lib/feedback/uploads";
 import { SUCCESS_SUBTYPES } from "@/lib/feedback/success-subtype";
-import { POINTS } from "@/lib/gamification/rules";
-import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
-import { getPlatformBySlug } from "@/lib/platforms/queries";
 
 const successSubtypeSchema = z.enum(SUCCESS_SUBTYPES);
 
@@ -61,16 +63,10 @@ export async function createFeedback(formData: FormData): Promise<CreateFeedback
     };
   }
 
-  const platform = await getPlatformBySlug(parsed.data.platformSlug, {
-    id: true,
-    slug: true,
-  });
-  if (!platform) redirect("/platforms");
-
   const screenshots = await processScreenshots(formData);
   const attachments = await processAttachments(formData);
   const mentionIds = parseMentionIds(formData.get("mentions")).filter(
-    (id) => id !== session.user.id
+    (id) => id !== session.user.id,
   );
 
   const description =
@@ -78,53 +74,33 @@ export async function createFeedback(formData: FormData): Promise<CreateFeedback
       ? `${parsed.data.description}\n\n---\nClarifications\n${parsed.data.clarifications.trim()}\n`
       : parsed.data.description;
 
-  const feedback = await prisma.$transaction(async (tx) => {
-    const created = await tx.feedback.create({
-      data: {
-        title: parsed.data.title,
-        description,
-        type: parsed.data.type,
-        successSubtype:
-          parsed.data.type === "SUCCESS"
-            ? (parsed.data.successSubtype ?? "SUCCESS_STORY")
-            : null,
-        platformId: platform.id,
-        authorId: session.user.id,
-        screenshots: {
-          create: screenshots,
-        },
-        attachments: {
-          create: attachments,
-        },
-      },
-      select: { id: true },
-    });
-
-    if (mentionIds.length > 0) {
-      await tx.notification.createMany({
-        data: mentionIds.map((userId) => ({
-          userId,
-          feedbackId: created.id,
-          type: NotificationType.MENTION,
-        })),
-      });
-    }
-
-    await watchFeedback(tx, { feedbackId: created.id, userId: session.user.id });
-
-    const isSuccess = parsed.data.type === "SUCCESS";
-    await applyGamificationEvent(tx, {
+  let result;
+  try {
+    result = await createFeedbackCore({
       userId: session.user.id,
-      pointsDelta: isSuccess ? POINTS.success : POINTS.idea,
-      successDelta: isSuccess ? 1 : 0,
-      ideaDelta: isSuccess ? 0 : 1,
+      platformSlug: parsed.data.platformSlug,
+      type: parsed.data.type,
+      title: parsed.data.title,
+      description,
+      successSubtype: parsed.data.successSubtype ?? null,
+      screenshots,
+      attachments,
+      mentionIds,
+      forceCreate: true,
+      skipAi: true,
     });
+  } catch (err) {
+    if (err instanceof CreateFeedbackCoreError && err.code === "platform_not_found") {
+      redirect("/platforms");
+    }
+    throw err;
+  }
 
-    return created;
-  });
+  if (result.kind !== "created") {
+    redirect(`/feedback/${result.existing.id}`);
+  }
 
   revalidatePath("/leaderboard");
   const isAdmin = session.user.role === "ADMIN";
-  redirect(isAdmin ? `/admin/feedback/${feedback.id}` : `/feedback/${feedback.id}`);
+  redirect(isAdmin ? `/admin/feedback/${result.feedback.id}` : `/feedback/${result.feedback.id}`);
 }
-

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { NotificationType } from "@prisma/client";
 
 import { getSession } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { createReopenRequestCore } from "@/lib/feedback/reopen-core";
 import { isTerminalStatus, isWithinReopenWindow } from "@/lib/feedback/reopen";
 import { createReopenRequestSchema } from "@/lib/validations/schemas";
 
@@ -66,48 +66,36 @@ export async function POST(
     );
   }
 
-  const existingPending = await prisma.reopenRequest.findFirst({
-    where: { feedbackId, requesterId: session.user.id, status: "PENDING" },
-    select: { id: true },
-  });
-
-  if (existingPending) {
-    return NextResponse.json(
-      { error: "already_pending", message: "You already have a pending reopen request" },
-      { status: 409 }
-    );
-  }
-
-  const reopenRequest = await prisma.$transaction(async (tx) => {
-    const created = await tx.reopenRequest.create({
-      data: {
-        feedbackId,
-        requesterId: session.user.id,
-        reason: parsed.data.reason,
-      },
+  try {
+    const created = await createReopenRequestCore({
+      userId: session.user.id,
+      feedbackId,
+      reason: parsed.data.reason,
     });
 
-    const admins = await tx.user.findMany({
-      where: { role: "ADMIN" },
-      select: { id: true },
+    const row = await prisma.reopenRequest.findUnique({
+      where: { id: created.id },
     });
 
-    const adminIds = admins
-      .map((a) => a.id)
-      .filter((id) => id !== session.user.id);
-
-    if (adminIds.length > 0) {
-      await tx.notification.createMany({
-        data: adminIds.map((userId) => ({
-          userId,
-          feedbackId,
-          type: NotificationType.REOPEN_REQUEST,
-        })),
-      });
+    return NextResponse.json(row, { status: 201 });
+  } catch (err) {
+    if (err instanceof Error) {
+      if (err.message === "feedback_not_found") {
+        return NextResponse.json({ error: "not_found" }, { status: 404 });
+      }
+      if (err.message === "feedback_not_closed") {
+        return NextResponse.json(
+          { error: "not_terminal", message: "Item is not in a resolved status" },
+          { status: 400 }
+        );
+      }
+      if (err.message === "reopen_request_already_pending") {
+        return NextResponse.json(
+          { error: "already_pending", message: "You already have a pending reopen request" },
+          { status: 409 }
+        );
+      }
     }
-
-    return created;
-  });
-
-  return NextResponse.json(reopenRequest, { status: 201 });
+    throw err;
+  }
 }

@@ -218,6 +218,7 @@ describe("POST /api/feedback/[id]/reopen-request", () => {
       };
       return (fn as unknown as (tx: typeof mockTx) => Promise<unknown>)(mockTx);
     });
+    vi.mocked(prisma.reopenRequest.findUnique).mockResolvedValue(mockCreated as never);
 
     const res = await POST(
       makeRequest("http://localhost/api/feedback/fb-1/reopen-request", {
@@ -261,6 +262,7 @@ describe("POST /api/feedback/[id]/reopen-request", () => {
       };
       return (fn as unknown as (tx: typeof mockTx) => Promise<unknown>)(mockTx);
     });
+    vi.mocked(prisma.reopenRequest.findUnique).mockResolvedValue(mockCreated as never);
 
     const res = await POST(
       makeRequest("http://localhost/api/feedback/fb-1/reopen-request", {

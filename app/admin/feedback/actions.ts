@@ -6,7 +6,7 @@ import { NotificationType } from "@prisma/client";
 import { createServerAction } from "@/lib/actions/create-server-action";
 import { prisma } from "@/lib/db";
 import { parseMentionIds, processScreenshots } from "@/lib/feedback/uploads";
-import { isTerminalStatus } from "@/lib/feedback/reopen";
+import { updateFeedbackStatusCore } from "@/lib/feedback/status-core";
 import { POINTS } from "@/lib/gamification/rules";
 import { applyGamificationEvent } from "@/lib/gamification/update-user-stats";
 import { buildGithubIssueBody, createGithubIssue } from "@/lib/github";
@@ -53,7 +53,6 @@ export const updateFeedbackStatus = createServerAction({
         description: true,
         status: true,
         platformId: true,
-        authorId: true,
         platform: {
           select: {
             name: true,
@@ -69,38 +68,21 @@ export const updateFeedbackStatus = createServerAction({
 
     const shouldCreateIssues =
       input.status === "PLANNED" && feedback.status !== "PLANNED";
-    const statusChanged = feedback.status !== input.status;
 
-    await prisma.$transaction(async (tx) => {
-      const resolvedAtUpdate = isTerminalStatus(input.status)
-        ? { resolvedAt: new Date() }
-        : { resolvedAt: null };
-
-      await tx.feedback.update({
-        where: { id: input.feedbackId },
-        data: { status: input.status, ...resolvedAtUpdate },
+    try {
+      await updateFeedbackStatusCore({
+        adminUserId: session.user.id,
+        feedbackId: input.feedbackId,
+        status: input.status,
       });
-
-      if (statusChanged) {
-        const recipientIds = await getFeedbackRecipientIds(tx, {
-          feedbackId: input.feedbackId,
-          authorId: feedback.authorId,
-          actorUserId: session.user.id,
-        });
-
-        if (recipientIds.length > 0) {
-          await tx.notification.createMany({
-            data: recipientIds.map((userId) => ({
-              userId,
-              feedbackId: input.feedbackId,
-              type: NotificationType.STATUS_CHANGE,
-              statusFrom: feedback.status,
-              statusTo: input.status,
-            })),
-          });
-        }
+    } catch (err) {
+      if (err instanceof Error && err.message === "feedback_not_found") {
+        return {
+          redirectTo: `/admin/feedback/${input.feedbackId}?error=invalid`,
+        };
       }
-    });
+      throw err;
+    }
 
     if (shouldCreateIssues) {
       const platformRepos = await prisma.platformGithubRepo.findMany({

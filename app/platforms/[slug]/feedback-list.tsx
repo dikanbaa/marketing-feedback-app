@@ -17,6 +17,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type SuccessSubtype } from "@/lib/feedback/success-subtype";
 import { cn } from "@/lib/utils";
 import { LabelBadge } from "@/components/feedback/label-badge";
+import {
+  rememberScrollPosition,
+  useReturnToScrollPosition,
+} from "@/components/ui/back-link";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { hydrateVotes, selectVoteEntry, toggleVote } from "@/lib/store/slices/votes-slice";
 
@@ -93,6 +97,7 @@ export function FeedbackList({
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const returnTo = queryString ? `${pathname}?${queryString}` : pathname;
+  const isReturningToList = useReturnToScrollPosition(returnTo);
 
   React.useEffect(() => {
     dispatch(
@@ -109,7 +114,7 @@ export function FeedbackList({
   return (
     <motion.div
       variants={containerVariants}
-      initial="hidden"
+      initial={isReturningToList ? "visible" : "hidden"}
       animate="visible"
       className={cn(
         variant === "success" ? "grid gap-4 md:grid-cols-2" : "space-y-2"
@@ -164,6 +169,10 @@ function FeedbackCard({
     return base;
   })();
 
+  function handleDetailNavigate() {
+    rememberScrollPosition(returnTo);
+  }
+
   function handleVote(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
@@ -206,7 +215,11 @@ function FeedbackCard({
                   )}
                 </div>
                 <CardTitle className="text-lg leading-snug tracking-tight transition-colors group-hover:text-primary">
-                  <Link href={detailHref} className="after:absolute after:inset-0">
+                  <Link
+                    href={detailHref}
+                    onClick={handleDetailNavigate}
+                    className="after:absolute after:inset-0"
+                  >
                     {feedback.title}
                   </Link>
                 </CardTitle>
@@ -323,7 +336,11 @@ function FeedbackCard({
             <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="font-medium leading-snug text-foreground transition-colors group-hover:text-primary line-clamp-2">
-                  <Link href={detailHref} className="after:absolute after:inset-0">
+                  <Link
+                    href={detailHref}
+                    onClick={handleDetailNavigate}
+                    className="after:absolute after:inset-0"
+                  >
                     {feedback.title}
                   </Link>
                 </h3>

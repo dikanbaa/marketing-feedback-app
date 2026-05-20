@@ -15,15 +15,21 @@ export const metadata = {
 
 export default async function FeedbackDetailPage(props: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; from?: string }>;
 }) {
   const { id } = await props.params;
-  const { error } = await props.searchParams;
+  const { error, from } = await props.searchParams;
 
   const session = await getSession();
 
   if (session?.user?.role === "ADMIN") {
-    redirect(`/admin/feedback/${id}`);
+    const adminQuery = new URLSearchParams();
+    if (typeof from === "string" && from.length > 0) adminQuery.set("from", from);
+    if (typeof error === "string" && error.length > 0) adminQuery.set("error", error);
+    const adminQueryString = adminQuery.toString();
+    redirect(
+      `/admin/feedback/${id}${adminQueryString ? `?${adminQueryString}` : ""}`,
+    );
   }
 
   const feedback = await getFeedbackDetail(id, { includeScreenshots: true, includeAttachments: true });

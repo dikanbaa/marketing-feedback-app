@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  ArrowLeft,
   ArrowRightLeft,
   Calendar,
   CheckCircle2,
@@ -38,6 +37,7 @@ import { CommentScreenshotGallery } from "@/components/feedback/comment-screensh
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Input } from "@/components/ui/input";
@@ -321,13 +321,7 @@ export function FeedbackDetail({
     >
       {/* Back link */}
       <motion.div variants={itemVariants}>
-        <Link
-          href={backHref}
-          className="group inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-          Back to feedback
-        </Link>
+        <BackLink href={backHref}>Back to feedback</BackLink>
       </motion.div>
 
       {/* Header */}

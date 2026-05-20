@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  ArrowLeft,
   Calendar,
   Copy,
   MessageCircle,
@@ -32,6 +31,7 @@ import { SuccessSubtypeBadge } from "@/components/feedback/success-subtype-badge
 import { TypeBadge } from "@/components/feedback/type-badge";
 import { VoteButtons } from "@/components/feedback/vote-buttons";
 import { Badge } from "@/components/ui/badge";
+import { BackLink } from "@/components/ui/back-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
@@ -173,13 +173,7 @@ export function FeedbackDetail({
     >
       {/* Back link */}
       <motion.div variants={itemVariants}>
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {backLabel}
-        </Link>
+        <BackLink href={backHref}>{backLabel}</BackLink>
       </motion.div>
 
       {/* Header */}

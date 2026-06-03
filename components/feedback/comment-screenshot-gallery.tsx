@@ -33,6 +33,7 @@ export function CommentScreenshotGallery({
               fill
               sizes="(min-width: 1024px) 20vw, (min-width: 640px) 25vw, 50vw"
               className="object-cover transition-transform group-hover:scale-105"
+              unoptimized
             />
           </motion.button>
         ))}

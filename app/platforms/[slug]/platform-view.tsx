@@ -62,6 +62,8 @@ type PlatformViewProps = {
   platformLabels?: { name: string; color: string }[];
   activeLabel?: string;
   activeStatus?: FeedbackStatus;
+  authorOptions?: { id: string; name: string }[];
+  activeAuthorIds?: string[];
   hasPublishedRoadmap?: boolean;
 };
 
@@ -90,6 +92,8 @@ export function PlatformView({
   platformLabels,
   activeLabel,
   activeStatus,
+  authorOptions,
+  activeAuthorIds,
   hasPublishedRoadmap,
 }: PlatformViewProps) {
   const router = useRouter();
@@ -234,6 +238,8 @@ export function PlatformView({
         platformLabels={platformLabels ?? []}
         activeLabel={activeLabel ?? ""}
         activeStatus={activeStatus}
+        authorOptions={authorOptions ?? []}
+        activeAuthorIds={activeAuthorIds ?? []}
       />
     </div>
   );

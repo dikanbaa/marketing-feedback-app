@@ -51,6 +51,7 @@ import { MarkdownPreview } from "@/components/markdown/markdown-preview"
 import { FaqList } from "@/components/platforms/faq-list"
 import type { SuccessSubtype } from "@/lib/feedback/success-subtype"
 import { ExportFeedbackDialog } from "@/components/feedback/export-feedback-dialog"
+import { AuthorFilter, type AuthorOption } from "@/components/feedback/author-filter"
 
 export type FeedbackItem = {
   id: string
@@ -401,6 +402,8 @@ export function PlatformTabs({
   platformLabels,
   activeLabel,
   activeStatus,
+  authorOptions,
+  activeAuthorIds,
   platformName,
 }: {
   standardItems: FeedbackItem[]
@@ -431,6 +434,8 @@ export function PlatformTabs({
   platformLabels?: { name: string; color: string }[]
   activeLabel?: string
   activeStatus?: FeedbackStatus
+  authorOptions?: AuthorOption[]
+  activeAuthorIds?: string[]
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -594,6 +599,23 @@ export function PlatformTabs({
     })
   }
 
+  const [isAuthorPending, startAuthorTransition] = React.useTransition()
+  const selectedAuthorIds = activeAuthorIds ?? []
+
+  const handleAuthorChange = (ids: string[]) => {
+    startAuthorTransition(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (ids.length > 0) {
+        params.set("authors", ids.join(","))
+      } else {
+        params.delete("authors")
+      }
+      params.delete("page")
+      const queryString = params.toString()
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+    })
+  }
+
   return (
     <Tabs {...tabsProps} className="space-y-6">
       <TabsList>
@@ -644,7 +666,7 @@ export function PlatformTabs({
                 </Badge>
               </Button>
             </div>
-            {isViewLoading || isViewPending || isSortLoading || isSortPending || isStatusPending ? (
+            {isViewLoading || isViewPending || isSortLoading || isSortPending || isStatusPending || isAuthorPending ? (
               <span className="inline-flex items-center text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span className="sr-only">Updating</span>
@@ -730,6 +752,14 @@ export function PlatformTabs({
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
+              {isAdmin && authorOptions && authorOptions.length > 0 && (
+                <AuthorFilter
+                  options={authorOptions}
+                  selectedIds={selectedAuthorIds}
+                  onChange={handleAuthorChange}
+                  isPending={isAuthorPending}
+                />
+              )}
               {isAdmin && platformId && platformName && (
                 <ExportFeedbackDialog
                   mode="platform"
@@ -748,7 +778,7 @@ export function PlatformTabs({
             </div>
           </div>
 
-          {loadingTab === "feedback" || isViewLoading || isSortLoading || isStatusPending ? (
+          {loadingTab === "feedback" || isViewLoading || isSortLoading || isStatusPending || isAuthorPending ? (
             <FeedbackListSkeleton />
           ) : standardItems.length === 0 ? (
             searchQuery ? (
@@ -839,7 +869,7 @@ export function PlatformTabs({
           ) : (
             <div className="space-y-4">
               <FeedbackList
-                key={`feedback-${feedbackView}-${feedbackSort}-${standardPagination.page}-${searchQuery}-${activeStatus ?? ""}`}
+                key={`feedback-${feedbackView}-${feedbackSort}-${standardPagination.page}-${searchQuery}-${activeStatus ?? ""}-${selectedAuthorIds.join(",")}`}
                 items={standardItems}
                 canVote={canVote}
                 detailHrefBase={feedbackDetailBase}

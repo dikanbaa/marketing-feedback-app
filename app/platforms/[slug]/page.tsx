@@ -43,6 +43,7 @@ export default async function PlatformPage(props: {
     q?: string | string[];
     label?: string | string[];
     status?: string | string[];
+    authors?: string | string[];
   }>;
 }) {
   const { slug } = await props.params;
@@ -74,6 +75,20 @@ export default async function PlatformPage(props: {
     typeof statusParam === "string" && VALID_FEEDBACK_STATUSES.has(statusParam as FeedbackStatus)
       ? (statusParam as FeedbackStatus)
       : undefined;
+  const authorsParam = Array.isArray(resolvedSearchParams?.authors)
+    ? resolvedSearchParams?.authors.join(",")
+    : resolvedSearchParams?.authors;
+  const requestedAuthorIds =
+    typeof authorsParam === "string"
+      ? Array.from(
+          new Set(
+            authorsParam
+              .split(",")
+              .map((id) => id.trim())
+              .filter(Boolean)
+          )
+        )
+      : [];
   const activeTab: PlatformTabValue =
     tabParam === "feedback" ||
     tabParam === "success" ||
@@ -127,11 +142,17 @@ export default async function PlatformPage(props: {
     ? { feedbackLabels: { some: { label: { name: activeLabelFilter } } } }
     : {};
 
+  // Author filter is admin-only; ignore the param entirely for everyone else.
+  const activeAuthorIds = isAdmin ? requestedAuthorIds : [];
+  const authorCondition: Prisma.FeedbackWhereInput =
+    activeAuthorIds.length > 0 ? { authorId: { in: activeAuthorIds } } : {};
+
   const standardBaseWhere: Prisma.FeedbackWhereInput = {
     platformId: platform.id,
     type: { not: "SUCCESS" },
     ...searchCondition,
     ...labelCondition,
+    ...authorCondition,
   };
   const activeFeedbackWhere: Prisma.FeedbackWhereInput = {
     ...standardBaseWhere,
@@ -177,6 +198,21 @@ export default async function PlatformPage(props: {
   const hasPublishedRoadmap = await prisma.roadmapRelease.count({
     where: { platformId: platform.id, status: "PUBLISHED" },
   }) > 0;
+
+  // People who have authored feedback on this platform, for the admin-only
+  // author filter. Limited to named users so the dropdown shows names only.
+  const authorOptions = isAdmin
+    ? (
+        await prisma.user.findMany({
+          where: {
+            name: { not: null },
+            feedback: { some: { platformId: platform.id, type: { not: "SUCCESS" } } },
+          },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        })
+      ).map((user) => ({ id: user.id, name: user.name as string }))
+    : [];
 
   const statusFilteredWhere: Prisma.FeedbackWhereInput | null =
     activeStatusFilter && activeTab !== "success"
@@ -345,6 +381,8 @@ export default async function PlatformPage(props: {
       platformLabels={platformLabels}
       activeLabel={activeLabelFilter}
       activeStatus={activeStatusFilter}
+      authorOptions={authorOptions}
+      activeAuthorIds={activeAuthorIds}
       hasPublishedRoadmap={hasPublishedRoadmap}
     />
   );

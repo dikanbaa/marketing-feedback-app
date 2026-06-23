@@ -82,6 +82,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { getUserLabel, getUserInitials } from "@/lib/user-display";
 
 /* ═══════════════════════════════════════════════════════════════════
    Types
@@ -253,20 +254,6 @@ function formatRelativeTime(value?: string | null) {
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function getUserLabel(user: { name?: string | null; email?: string | null }) {
-  return user.name ?? user.email ?? "Unknown";
-}
-
-function getUserInitials(user: { name?: string | null; email?: string | null }) {
-  const base = user.name ?? user.email ?? "User";
-  const trimmed = base.includes("@") ? base.split("@")[0] : base;
-  const parts = (trimmed ?? "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0]!.slice(0, 1)}${parts[1]!.slice(0, 1)}`.toUpperCase();
-  }
-  return (trimmed ?? "").slice(0, 2).toUpperCase();
 }
 
 /* ═══════════════════════════════════════════════════════════════════

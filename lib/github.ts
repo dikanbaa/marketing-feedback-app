@@ -299,10 +299,6 @@ type GithubIssueSearchResult = {
   labels: string[];
 };
 
-type GithubIssueDetail = GithubIssueSearchResult & {
-  body: string;
-};
-
 export async function searchGithubIssues(
   owner: string,
   repo: string,
@@ -378,68 +374,5 @@ export async function searchGithubIssues(
       }`
     );
     return [];
-  }
-}
-
-export async function getGithubIssue(
-  owner: string,
-  repo: string,
-  issueNumber: number
-): Promise<GithubIssueDetail | null> {
-  const auth = await getGithubAuth();
-  const authLabel = formatAuthForLog(auth);
-
-  if (!auth.token) {
-    console.warn(
-      `[github-issues] get ${owner}/${repo}#${issueNumber} -> missing auth token`
-    );
-    return null;
-  }
-
-  console.info(
-    `[github-issues] get ${owner}/${repo}#${issueNumber} auth=${authLabel}`
-  );
-
-  const octokit = createOctokit(auth);
-
-  try {
-    const response = await octokit.rest.issues.get({
-      owner,
-      repo,
-      issue_number: issueNumber,
-    });
-
-    const issue = response.data;
-    return {
-      number: issue.number,
-      title: issue.title,
-      state: issue.state,
-      html_url: issue.html_url,
-      labels: issue.labels
-        .map((label) => (typeof label === "string" ? label : label.name ?? ""))
-        .filter((name) => name.length > 0),
-      body: issue.body ?? "",
-    };
-  } catch (error) {
-    const status =
-      typeof (error as { status?: number }).status === "number"
-        ? (error as { status?: number }).status
-        : undefined;
-
-    if (status === 404) {
-      console.warn(
-        `[github-issues] get ${owner}/${repo}#${issueNumber} -> not found`
-      );
-      return null;
-    }
-
-    const message =
-      (error as { message?: string }).message ?? "GitHub API error";
-    console.warn(
-      `[github-issues] get ${owner}/${repo}#${issueNumber} -> ${message}${
-        status ? ` (${status})` : ""
-      }`
-    );
-    return null;
   }
 }

@@ -13,6 +13,7 @@ import {
   type BadgeMetric,
 } from "@/lib/gamification/rules";
 import { BADGE_ICONS, getBadgeTone } from "@/lib/gamification/badge-visuals";
+import { getUserLabel, getUserInitials } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -146,20 +147,6 @@ const gridVariants: Variants = {
     },
   },
 };
-
-function getUserLabel(user: { name?: string | null; email?: string | null }) {
-  return user.name ?? user.email ?? "Unknown";
-}
-
-function getUserInitials(user: { name?: string | null; email?: string | null }) {
-  const base = user.name ?? user.email ?? "User";
-  const trimmed = base.includes("@") ? base.split("@")[0] : base;
-  const parts = trimmed.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
-  }
-  return trimmed.slice(0, 2).toUpperCase();
-}
 
 export function LeaderboardClient({
   topUsers,

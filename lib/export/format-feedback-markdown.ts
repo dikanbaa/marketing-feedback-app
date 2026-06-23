@@ -147,36 +147,6 @@ function buildSuggestedPrompts(): string {
   ].join("\n");
 }
 
-export function buildFilterDescription(filters: ExportFilters): string {
-  const parts: string[] = [];
-
-  if (filters.statuses.length > 0) {
-    parts.push(`Status: ${filters.statuses.map(formatLabel).join(", ")}`);
-  }
-
-  if (filters.types.length > 0) {
-    parts.push(`Type: ${filters.types.map(formatLabel).join(", ")}`);
-  }
-
-  if (filters.dateFrom && filters.dateTo) {
-    parts.push(`Date: ${filters.dateFrom} to ${filters.dateTo}`);
-  } else if (filters.dateFrom) {
-    parts.push(`Date: from ${filters.dateFrom}`);
-  } else if (filters.dateTo) {
-    parts.push(`Date: until ${filters.dateTo}`);
-  }
-
-  if (filters.labels.length > 0) {
-    parts.push(`Labels: ${filters.labels.join(", ")}`);
-  }
-
-  if (filters.search) {
-    parts.push(`Search: '${filters.search}'`);
-  }
-
-  return parts.length > 0 ? parts.join(" | ") : "None";
-}
-
 function formatLabel(value: string): string {
   return value
     .replace(/_/g, " ")

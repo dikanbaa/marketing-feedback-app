@@ -3,6 +3,7 @@ import { BadgeKey, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/authz";
 import { BADGE_DEFINITIONS } from "@/lib/gamification/rules";
+import { getUserLabel, getUserInitials } from "@/lib/user-display";
 
 import { LeaderboardClient } from "./leaderboard-client";
 
@@ -31,20 +32,6 @@ type BadgeShowcaseBadge = {
   title: string;
   description: string;
 };
-
-function getUserLabel(user: { name?: string | null; email?: string | null }) {
-  return user.name ?? user.email ?? "Unknown";
-}
-
-function getUserInitials(user: { name?: string | null; email?: string | null }) {
-  const base = user.name ?? user.email ?? "User";
-  const trimmed = base.includes("@") ? base.split("@")[0] : base;
-  const parts = trimmed.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
-  }
-  return trimmed.slice(0, 2).toUpperCase();
-}
 
 type LeaderboardPageProps = {
   searchParams?: Promise<{

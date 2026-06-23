@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   formatFeedbackMarkdown,
   escapeMarkdown,
-  buildFilterDescription,
 } from "../format-feedback-markdown";
 import type {
   FeedbackExportItem,
@@ -367,65 +366,5 @@ describe("escapeMarkdown", () => {
 
   it("leaves normal text unchanged", () => {
     expect(escapeMarkdown("Normal text")).toBe("Normal text");
-  });
-});
-
-describe("buildFilterDescription", () => {
-  it("returns 'None' when no filters applied", () => {
-    const filters = makeFilters();
-    expect(buildFilterDescription(filters)).toBe("None");
-  });
-
-  it("includes status filter", () => {
-    const filters = makeFilters({ statuses: ["NEW", "PLANNED"] });
-    expect(buildFilterDescription(filters)).toContain("Status: New, Planned");
-  });
-
-  it("includes type filter", () => {
-    const filters = makeFilters({ types: ["BUG", "FEATURE"] });
-    expect(buildFilterDescription(filters)).toContain("Type: Bug, Feature");
-  });
-
-  it("includes date range filter", () => {
-    const filters = makeFilters({
-      dateFrom: "2026-03-01",
-      dateTo: "2026-03-31",
-    });
-    expect(buildFilterDescription(filters)).toContain(
-      "Date: 2026-03-01 to 2026-03-31"
-    );
-  });
-
-  it("includes date from filter only", () => {
-    const filters = makeFilters({ dateFrom: "2026-03-01" });
-    expect(buildFilterDescription(filters)).toContain("Date: from 2026-03-01");
-  });
-
-  it("includes date to filter only", () => {
-    const filters = makeFilters({ dateTo: "2026-03-31" });
-    expect(buildFilterDescription(filters)).toContain("Date: until 2026-03-31");
-  });
-
-  it("includes labels filter", () => {
-    const filters = makeFilters({ labels: ["UI", "Performance"] });
-    expect(buildFilterDescription(filters)).toContain("Labels: UI, Performance");
-  });
-
-  it("includes search filter", () => {
-    const filters = makeFilters({ search: "crash" });
-    expect(buildFilterDescription(filters)).toContain("Search: 'crash'");
-  });
-
-  it("combines multiple filters with pipe separator", () => {
-    const filters = makeFilters({
-      statuses: ["NEW"],
-      types: ["BUG"],
-      search: "error",
-    });
-    const result = buildFilterDescription(filters);
-    expect(result).toContain("Status:");
-    expect(result).toContain("Type:");
-    expect(result).toContain("Search:");
-    expect(result).toContain(" | ");
   });
 });

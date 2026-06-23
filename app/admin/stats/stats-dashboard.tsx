@@ -404,6 +404,12 @@ export function StatsDashboard({ data }: { data: StatsData }) {
   /* ── State ────────────────────────────────────────────────────── */
   const [platformFilter, setPlatformFilter] = React.useState<string>("all");
   const [range, setRange] = React.useState<RangeKey>("30d");
+  const [hiddenSeries, setHiddenSeries] = React.useState<
+    Record<string, boolean>
+  >({});
+  const toggleSeries = React.useCallback((key: string) => {
+    setHiddenSeries((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
   const [platformMetric, setPlatformMetric] =
     React.useState<PlatformMetricKey>("feedback");
   const [activityFilter, setActivityFilter] =
@@ -1052,8 +1058,9 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                       }
                     />
                     <Area
-                      type="natural"
+                      type="linear"
                       dataKey="feedback"
+                      hide={hiddenSeries.feedback}
                       stroke="var(--color-feedback)"
                       strokeWidth={2.5}
                       fill="url(#areaGradFeedback)"
@@ -1062,8 +1069,9 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                       animationDuration={800}
                     />
                     <Area
-                      type="natural"
+                      type="linear"
                       dataKey="votes"
+                      hide={hiddenSeries.votes}
                       stroke="var(--color-votes)"
                       strokeWidth={2}
                       fill="url(#areaGradVotes)"
@@ -1072,8 +1080,9 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                       animationDuration={800}
                     />
                     <Area
-                      type="natural"
+                      type="linear"
                       dataKey="comments"
+                      hide={hiddenSeries.comments}
                       stroke="var(--color-comments)"
                       strokeWidth={2}
                       fill="url(#areaGradComments)"
@@ -1081,7 +1090,14 @@ export function StatsDashboard({ data }: { data: StatsData }) {
                       isAnimationActive
                       animationDuration={800}
                     />
-                    <ChartLegend content={<ChartLegendContent />} />
+                    <ChartLegend
+                      content={
+                        <ChartLegendContent
+                          hiddenSeries={hiddenSeries}
+                          onItemClick={toggleSeries}
+                        />
+                      }
+                    />
                   </AreaChart>
                 </ChartContainer>
               ) : (

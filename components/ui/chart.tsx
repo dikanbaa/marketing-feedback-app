@@ -256,16 +256,24 @@ function ChartLegendContent({
   payload,
   verticalAlign = "bottom",
   nameKey,
+  hiddenSeries,
+  onItemClick,
 }: React.ComponentProps<"div"> &
   Pick<RechartsPrimitive.LegendProps, "payload" | "verticalAlign"> & {
     hideIcon?: boolean
     nameKey?: string
+    /** Map of series key → whether the series is currently hidden. */
+    hiddenSeries?: Record<string, boolean>
+    /** Invoked with the series key when a legend item is clicked. */
+    onItemClick?: (key: string) => void
   }) {
   const { config } = useChart()
 
   if (!payload?.length) {
     return null
   }
+
+  const interactive = Boolean(onItemClick)
 
   return (
     <div
@@ -280,12 +288,21 @@ function ChartLegendContent({
         .map((item) => {
           const key = `${nameKey || item.dataKey || "value"}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
+          const isHidden = hiddenSeries?.[key] ?? false
 
           return (
-            <div
+            <button
               key={item.value}
+              type="button"
+              disabled={!interactive}
+              onClick={
+                interactive ? () => onItemClick?.(key) : undefined
+              }
               className={cn(
-                "[&>svg]:text-muted-foreground flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3"
+                "[&>svg]:text-muted-foreground flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3",
+                interactive &&
+                  "cursor-pointer transition-opacity hover:opacity-80",
+                isHidden && "opacity-40"
               )}
             >
               {itemConfig?.icon && !hideIcon ? (
@@ -299,7 +316,7 @@ function ChartLegendContent({
                 />
               )}
               {itemConfig?.label}
-            </div>
+            </button>
           )
         })}
     </div>
